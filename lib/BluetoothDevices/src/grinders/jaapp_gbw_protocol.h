@@ -162,7 +162,13 @@ struct Deadline {
         armed = true;
         at = now + afterMs;
     }
-    bool passed(uint32_t now) const { return !armed || static_cast<int32_t>(now - at) >= 0; }
+    // Disarms once passed, so a deadline that is never looked at again cannot flip back after 2^31 ms.
+    bool passed(uint32_t now) {
+        if (armed && static_cast<int32_t>(now - at) >= 0) {
+            armed = false;
+        }
+        return !armed;
+    }
 };
 
 class ProfileTransfer {
@@ -188,7 +194,7 @@ class ProfileTransfer {
     void onSent(Action action);
     // Response to the last request sent for action (get or set).
     void onProfileResponse(Action action, bool success, bool exists, const Profile &profile, const std::string &errorCode,
-                           uint32_t now);
+                           uint32_t now, bool changed = true);
     // No answer within RESPONSE_TIMEOUT_MS.
     void onTimeout(Action action, uint32_t now);
 

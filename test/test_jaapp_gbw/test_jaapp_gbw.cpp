@@ -772,7 +772,8 @@ static void test_transfer_latest_wish_wins() {
     transfer.want(profileOf(210));
     transfer.onProfileResponse(Action::SET, true, true, profileOf(200, 150, 600), "", 10);
     TEST_ASSERT_FALSE(transfer.isDelivered()); // the answer belongs to the older wish
-    TEST_ASSERT_TRUE(Action::SET == transfer.next(10));
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(10)); // the grinder stores one change per second
+    TEST_ASSERT_TRUE(Action::SET == transfer.next(10 + RATE_LIMIT_RETRY_MS));
     TEST_ASSERT_TRUE(profileOf(210) == transfer.getWanted());
 }
 
@@ -918,6 +919,47 @@ static void test_transfer_works_after_weeks_of_uptime() {
     TEST_ASSERT_TRUE(Action::SET == transfer.next(0x90000000u));
 }
 
+static void test_transfer_waits_after_a_stored_change_without_burning_an_attempt() {
+    ProfileTransfer transfer = readyTransfer();
+    transfer.want(profileOf(180));
+    transfer.onSent(transfer.next(0));
+    transfer.onProfileResponse(Action::SET, true, true, profileOf(180), "", 0, true);
+    transfer.want(profileOf(190));
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(500));
+    TEST_ASSERT_TRUE(Action::SET == transfer.next(RATE_LIMIT_RETRY_MS));
+    // An unchanged answer wrote nothing, so nothing to wait for.
+    ProfileTransfer unchanged = readyTransfer();
+    unchanged.want(profileOf(180));
+    unchanged.onSent(unchanged.next(0));
+    unchanged.onProfileResponse(Action::SET, true, true, profileOf(180), "", 0, false);
+    unchanged.want(profileOf(190));
+    TEST_ASSERT_TRUE(Action::SET == unchanged.next(1));
+}
+
+static void test_deadline_does_not_flip_after_2_pow_31_ms() {
+    Deadline deadline;
+    TEST_ASSERT_TRUE(deadline.passed(123)); // not armed
+    deadline.set(1000, 1100);
+    TEST_ASSERT_FALSE(deadline.passed(1500));
+    TEST_ASSERT_TRUE(deadline.passed(2100));
+    TEST_ASSERT_TRUE(deadline.passed(1000u + 0x90000000u)); // far later: still passed
+    TEST_ASSERT_TRUE(deadline.passed(1500));                // and never armed again by itself
+}
+
+static void test_profile_from_settings_rejects_non_finite_numbers() {
+    Profile profile;
+    std::string dropped;
+    GrinderSettings settings;
+    settings.dose = INFINITY;
+    TEST_ASSERT_FALSE(profileFromSettings(settings, fullCaps(), profile, dropped));
+    settings.dose = NAN;
+    TEST_ASSERT_FALSE(profileFromSettings(settings, fullCaps(), profile, dropped));
+    settings.dose = 18.0f;
+    settings.grindSize = INFINITY;
+    TEST_ASSERT_TRUE(profileFromSettings(settings, fullCaps(), profile, dropped));
+    TEST_ASSERT_FALSE(profile.hasGrindSize());
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     loadVectors();
@@ -970,5 +1012,8 @@ int main(int, char **) {
     RUN_TEST(test_transfer_ignores_a_wish_without_a_dose);
     RUN_TEST(test_transfer_clock_wrap);
     RUN_TEST(test_transfer_works_after_weeks_of_uptime);
+    RUN_TEST(test_transfer_waits_after_a_stored_change_without_burning_an_attempt);
+    RUN_TEST(test_deadline_does_not_flip_after_2_pow_31_ms);
+    RUN_TEST(test_profile_from_settings_rejects_non_finite_numbers);
     return UNITY_END();
 }

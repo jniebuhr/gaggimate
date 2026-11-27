@@ -76,6 +76,7 @@ class JaappGbwGrinder : public BluetoothGrinder {
     uint32_t lastResultSeq = 0;   // newest result seen, from a broadcast or a get
     uint32_t latestResultSeq = 0; // resultSeq of the last periodInfo
     bool resultGetNeeded = false;
+    bool stopAfterStart = false; // a stop went out while a start was in flight: send it again once that is answered
 
     bool discoverCharacteristics();
     void resetLinkState();
@@ -88,6 +89,7 @@ class JaappGbwGrinder : public BluetoothGrinder {
     bool sendJson(const std::string &json);
     void updateReported(bool exists, const jgbw::Profile &profile);
     void setResult(const GrindResult &result);
+    void releaseStopAfterStart();
 };
 
 class JaappGbwGrinderPlugin {

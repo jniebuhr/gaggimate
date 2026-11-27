@@ -54,7 +54,7 @@ bool profileFromSettings(const GrinderSettings &settings, const Capabilities &ca
         dropped = "no profile support";
         return false;
     }
-    if (settings.dose < 0.0f) {
+    if (!std::isfinite(settings.dose) || settings.dose < 0.0f) {
         dropped = "no dose";
         return false;
     }
@@ -72,7 +72,7 @@ bool profileFromSettings(const GrinderSettings &settings, const Capabilities &ca
         dropped += reason;
     };
     if (settings.hasGrindSize()) {
-        if (!caps.grindSize) {
+        if (!caps.grindSize || !std::isfinite(settings.grindSize)) {
             drop("grind size not supported");
         } else if (tenthsOf(settings.grindSize) > tenthsOf(caps.grindSizeMax)) {
             drop("grind size out of range");
@@ -383,7 +383,7 @@ void ProfileTransfer::failed(Action action, uint32_t retryAfterMs, uint32_t now)
 }
 
 void ProfileTransfer::onProfileResponse(Action action, bool success, bool exists, const Profile &profile,
-                                        const std::string &errorCode, uint32_t now) {
+                                        const std::string &errorCode, uint32_t now, bool changed) {
     if (action == Action::GET) {
         if (success || errorCode == "NOT_FOUND") {
             deviceKnown = true;
@@ -408,6 +408,9 @@ void ProfileTransfer::onProfileResponse(Action action, bool success, bool exists
         delivered = wantedValid && wanted == sentProfile; // a newer wish made meanwhile is still due
         attempts = 0;
         waitForStateChange = false;
+        if (changed) {
+            retryAt.set(now, RATE_LIMIT_RETRY_MS); // the grinder stores one change per second: a quick next wish waits
+        }
         return;
     }
     if (errorCode == "NOT_READY" || errorCode == "EDIT_IN_PROGRESS" || errorCode == "COMMAND_IN_FLIGHT" ||

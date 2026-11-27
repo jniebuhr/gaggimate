@@ -60,6 +60,7 @@ void JaappGbwGrinder::resetLinkState() {
     linkUp = false;
     startTenths = 0;
     stopRequested = false;
+    stopAfterStart = false;
     haveBaseInfo = false;
     ready = false;
     transfer.reset();
@@ -127,9 +128,14 @@ void JaappGbwGrinder::update() {
     }
 
     // A stop goes out at once, also while another request waits for its answer or before the handshake is done.
-    if (stopRequested.exchange(false) && !sendJson(jgbw::buildStopRequest())) {
-        log("Sending stop failed, retrying\n");
-        stopRequested = true;
+    if (stopRequested.exchange(false)) {
+        if (sendJson(jgbw::buildStopRequest())) {
+            // The grinder may take a start that is still in flight after this stop: stop again once it is answered.
+            stopAfterStart = stopAfterStart || inFlight == InFlight::START;
+        } else {
+            log("Sending stop failed, retrying\n");
+            stopRequested = true;
+        }
     }
 
     const uint32_t now = millis();
@@ -139,8 +145,11 @@ void JaappGbwGrinder::update() {
             transfer.onTimeout(profileAction, now);
         } else if (inFlight == InFlight::START) {
             // Unknown whether the grinder took it: periodInfo tells (STARTING or GRINDING), the profile transfer stays held.
-            std::lock_guard<std::mutex> lock(stateMutex);
-            progress.startError = "TIMEOUT";
+            {
+                std::lock_guard<std::mutex> lock(stateMutex);
+                progress.startError = "TIMEOUT";
+            }
+            releaseStopAfterStart();
         }
         inFlight = InFlight::NONE;
         profileAction = jgbw::ProfileTransfer::Action::NONE;
@@ -169,6 +178,15 @@ void JaappGbwGrinder::handleMessage(const std::string &json) {
             std::lock_guard<std::mutex> lock(stateMutex);
             caps = message.caps;
         }
+        if (!message.caps.usable) {
+            // Nothing is offered or sent until a usable baseInfo arrives again.
+            ready = false;
+            transfer.reset();
+            inFlight = InFlight::NONE;
+            profileAction = jgbw::ProfileTransfer::Action::NONE;
+        }
+        // Flags and limits may have changed: build the wanted profile again so no field goes out that is now refused.
+        settingsDirty = pendingSettings.dose >= 0.0f;
         if (message.caps.usable) {
             log("Firmware %s (build %u), serial %s\n", message.firmwareVersion.c_str(), static_cast<unsigned>(message.releaseVersion),
                 message.serialNumber.c_str());
@@ -220,6 +238,9 @@ void JaappGbwGrinder::handlePeriodInfo(const jgbw::Message &message) {
 }
 
 void JaappGbwGrinder::setResult(const GrindResult &result) {
+    if (result.seq < lastResultSeq) {
+        return; // older than a result already seen
+    }
     {
         std::lock_guard<std::mutex> lock(stateMutex);
         progress.hasResult = true;
@@ -227,10 +248,8 @@ void JaappGbwGrinder::setResult(const GrindResult &result) {
     }
     log("Grind %u finished: %s, %.1f g of %.1f g\n", static_cast<unsigned>(result.seq), result.code.c_str(),
         static_cast<double>(result.finalWeight), static_cast<double>(result.target));
-    if (result.seq >= lastResultSeq) {
-        lastResultSeq = result.seq;
-        resultGetNeeded = false;
-    }
+    lastResultSeq = result.seq;
+    resultGetNeeded = false;
 }
 
 // The grinder's profile as reported settings: dose always, grind size and rpm when it has them.
@@ -262,8 +281,14 @@ void JaappGbwGrinder::handleResponse(const jgbw::Message &message) {
             transfer.onProfileResponse(profileAction, false, false, jgbw::Profile(), message.errorCode, now);
         } else if (inFlight == InFlight::START) {
             transfer.onStartFailed();
-            std::lock_guard<std::mutex> lock(stateMutex);
-            progress.startError = message.errorCode;
+            {
+                std::lock_guard<std::mutex> lock(stateMutex);
+                progress.startError = message.errorCode;
+            }
+            releaseStopAfterStart();
+        } else if (inFlight == InFlight::RESULT_GET) {
+            resultGetNeeded = false; // do not ask again until resultSeq moves
+            lastResultSeq = latestResultSeq;
         }
         inFlight = InFlight::NONE;
         profileAction = jgbw::ProfileTransfer::Action::NONE;
@@ -280,7 +305,7 @@ void JaappGbwGrinder::handleResponse(const jgbw::Message &message) {
         inFlight = InFlight::NONE;
         profileAction = jgbw::ProfileTransfer::Action::NONE;
         const bool exists = message.success && message.hasProfile;
-        transfer.onProfileResponse(action, exists, exists, message.profile, message.errorCode, now);
+        transfer.onProfileResponse(action, exists, exists, message.profile, message.errorCode, now, message.changed);
         if (exists) {
             updateReported(true, message.profile);
             if (action == jgbw::ProfileTransfer::Action::SET) {
@@ -308,6 +333,7 @@ void JaappGbwGrinder::handleResponse(const jgbw::Message &message) {
             std::lock_guard<std::mutex> lock(stateMutex);
             progress.startError = message.errorCode;
         }
+        releaseStopAfterStart();
         return;
     case InFlight::RESULT_GET:
         if (message.reply != jgbw::Reply::RESULT) {
@@ -440,6 +466,10 @@ bool JaappGbwGrinder::startGrindByWeight(float grams) {
             return false;
         }
     }
+    {
+        std::lock_guard<std::mutex> lock(stateMutex);
+        progress.startError.clear(); // the error of an earlier refused start is stale now
+    }
     startTenths = tenths;
     return true;
 }
@@ -454,6 +484,13 @@ void JaappGbwGrinder::stopGrind() {
 GrindProgress JaappGbwGrinder::getGrindProgress() const {
     std::lock_guard<std::mutex> lock(stateMutex);
     return progress;
+}
+
+void JaappGbwGrinder::releaseStopAfterStart() {
+    if (stopAfterStart) {
+        stopAfterStart = false;
+        stopRequested = true;
+    }
 }
 
 bool JaappGbwGrinder::sendJson(const std::string &json) {
