@@ -65,6 +65,18 @@ static void test_target_range_uses_tenths_like_the_driver() {
     TEST_ASSERT_FALSE(isGrindTargetInRange(18.0f, 0.0f, 0.0f)); // grinder gave no limits
 }
 
+static void test_profile_dose_becomes_the_grind_target_only_for_a_capable_grinder() {
+    TEST_ASSERT_EQUAL_FLOAT(18.0f, grindTargetFromProfile(18.0f, true, 5.0f, 60.0f));
+    TEST_ASSERT_TRUE(grindTargetFromProfile(4.96f, true, 5.0f, 60.0f) > 0.0f); // rounds into range like the driver
+    TEST_ASSERT_TRUE(grindTargetFromProfile(18.0f, false, 5.0f, 60.0f) < 0.0f); // scale / time users: no change
+    TEST_ASSERT_TRUE(grindTargetFromProfile(0.0f, true, 5.0f, 60.0f) < 0.0f);   // profile without dose
+    TEST_ASSERT_TRUE(grindTargetFromProfile(-1.0f, true, 5.0f, 60.0f) < 0.0f);
+    TEST_ASSERT_TRUE(grindTargetFromProfile(NAN, true, 5.0f, 60.0f) < 0.0f);
+    TEST_ASSERT_TRUE(grindTargetFromProfile(4.94f, true, 5.0f, 60.0f) < 0.0f);  // out of range
+    TEST_ASSERT_TRUE(grindTargetFromProfile(70.0f, true, 5.0f, 60.0f) < 0.0f);
+    TEST_ASSERT_TRUE(grindTargetFromProfile(18.0f, true, 0.0f, 0.0f) < 0.0f);   // grinder gave no limits
+}
+
 static void test_start_is_not_sent_into_a_running_grind_or_a_blocked_grinder() {
     GrindProgress idle = progress(GrinderState::IDLE);
     TEST_ASSERT_EQUAL_STRING("", grindStartBlockReason(idle).c_str());
@@ -241,6 +253,7 @@ int main(int, char **) {
     RUN_TEST(test_grind_by_weight_wins_over_a_scale);
     RUN_TEST(test_weight_option_needs_a_grinder_or_a_scale);
     RUN_TEST(test_target_range_uses_tenths_like_the_driver);
+    RUN_TEST(test_profile_dose_becomes_the_grind_target_only_for_a_capable_grinder);
     RUN_TEST(test_start_is_not_sent_into_a_running_grind_or_a_blocked_grinder);
     RUN_TEST(test_normal_grind_runs_lead_in_grinding_and_ends_with_the_result);
     RUN_TEST(test_missing_result_does_not_hold_the_process_for_ever);

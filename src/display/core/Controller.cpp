@@ -130,10 +130,21 @@ void Controller::setup() {
         String id = event.getString("id");
         if (id == profileManager->getSelectedProfile().id) {
             this->handleProfileUpdate();
+            this->applyProfileDoseToGrindTarget();
         }
     });
 
-    pluginManager->on("profiles:profile:select", [this](Event const &event) { this->handleProfileUpdate(); });
+    pluginManager->on("profiles:profile:select", [this](Event const &event) {
+        this->handleProfileUpdate();
+        this->applyProfileDoseToGrindTarget();
+    });
+
+    // A grinder that gained grind by weight (connect, handshake done) takes the selected profile's dose as the grind target.
+    pluginManager->on("bluetooth:grinder:capability:change", [this](Event const &event) {
+        if (event.getInt("value") != 0) {
+            this->applyProfileDoseToGrindTarget();
+        }
+    });
 
     buttons.setCallback([this](uint8_t index, ButtonHandler::Event event) { onButtonEvent(index, event); });
 
@@ -1988,6 +1999,18 @@ void Controller::handleProfileUpdate() {
     pluginManager->trigger("boiler:targetTemperature:change", "value", profileManager->getSelectedProfile().temperature);
     pluginManager->trigger("controller:targetDuration:change", "value", profileManager->getSelectedProfile().getTotalDuration());
     pluginManager->trigger("controller:targetVolume:change", "value", profileManager->getSelectedProfile().getTotalVolume());
+}
+
+// Only profile select/save and the grinder gaining grind by weight call this, so the +/- on the grind screen stays a
+// transient per-grind value that never touches the profile and is not undone by periodic events.
+void Controller::applyProfileDoseToGrindTarget() {
+    double minGrams, maxGrams;
+    getGrindTargetRange(minGrams, maxGrams);
+    const float target = grindTargetFromProfile(profileManager->getSelectedProfile().dose, isGrindByWeightAvailable(),
+                                                static_cast<float>(minGrams), static_cast<float>(maxGrams));
+    if (target > 0.0f && std::fabs(settings.getTargetGrindVolume() - target) >= 0.001) {
+        setTargetGrindVolume(target);
+    }
 }
 
 void Controller::loopLogicTask(void *arg) {

@@ -53,6 +53,15 @@ inline bool isGrindTargetInRange(float grams, float minGrams, float maxGrams) {
            tenths <= std::lround(static_cast<double>(maxGrams) * 10.0);
 }
 
+// The grind target a selected profile asks for, or a negative value for "leave the target unchanged". Only a connected
+// grind-by-weight grinder takes it, and only a dose (> 0) inside the grinder's range (so scale/time users see no change).
+inline float grindTargetFromProfile(float dose, bool grindByWeightAvailable, float minGrams, float maxGrams) {
+    if (!grindByWeightAvailable || !std::isfinite(dose) || !(dose > 0.0f)) {
+        return -1.0f;
+    }
+    return isGrindTargetInRange(dose, minGrams, maxGrams) ? dose : -1.0f;
+}
+
 // Why a start must not even be sent, or an empty string. The grinder may be grinding already (physical start) or
 // reports why it would refuse; a stop for a refused start must never hit a grind that was not ours.
 inline std::string grindStartBlockReason(const GrindProgress &progress) {

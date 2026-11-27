@@ -254,6 +254,7 @@ class Controller {
     void handleFlushButton(bool pressed);
     void handleProfileButton(bool pressed, const String &id);
     void handleProfileUpdate();
+    void applyProfileDoseToGrindTarget();
 
     // Private Attributes
     Driver *driver = nullptr;
