@@ -232,6 +232,8 @@ export default class ApiService {
     map('gtv', 'grindTargetVolume', v => v || 0);
     map('gt', 'grindTarget', v => v || 0);
     map('gact', 'grindActive', v => v || false);
+    map('gwa', 'grindWeightAvailable', v => !!v);
+    map('gbw', 'grindByWeight', v => !!v);
     map('cw', 'currentWeight', v => v || 0);
     map('smartDose', 'smartDose');
     map('bc', 'bluetoothConnected', v => v || false);
@@ -340,6 +342,8 @@ export const createMachineState = () =>
       grindTargetVolume: 0,
       grindTarget: 0,
       grindActive: false,
+      grindWeightAvailable: false,
+      grindByWeight: false,
       process: null,
       update: false,
       warnings: [],

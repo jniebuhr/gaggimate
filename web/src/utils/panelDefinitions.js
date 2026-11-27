@@ -157,6 +157,7 @@ export const PANEL_DEFINITIONS = [
       raiseTarget: ds.raiseTarget,
       lowerTarget: ds.lowerTarget,
       volumetricAvailable: ds.volumetricAvailable,
+      grindWeightAvailable: ds.grindWeightAvailable,
     }),
   },
 ].map(withTranslatedLabel);
