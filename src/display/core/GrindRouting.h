@@ -16,6 +16,17 @@ enum class GrindRoute {
     GRIND_BY_WEIGHT, // the grinder runs to the target on its own scale; GaggiMate drives no relay
 };
 
+// Whether GaggiMate itself can switch a grinder (smart-grind plug or the alt relay set to grind).
+inline bool grindRelayAvailable(bool smartGrindActive, bool dualBoiler, bool altRelayIsGrind) {
+    return smartGrindActive || (!dualBoiler && altRelayIsGrind);
+}
+
+// The weight mode in force: the user's choice, or forced when a grinder that weighs on its own is the only way to grind
+// (a timed grind would energise nothing).
+inline bool effectiveGrindWeightMode(bool weightTarget, bool grindByWeightAvailable, bool relayAvailable) {
+    return weightTarget || (grindByWeightAvailable && !relayAvailable);
+}
+
 // Grind by weight wins over a scale; without a weight mode or without any weight source the grind is timed.
 inline GrindRoute chooseGrindRoute(bool weightMode, bool grindByWeightAvailable, bool scaleHealthy) {
     if (!weightMode) {

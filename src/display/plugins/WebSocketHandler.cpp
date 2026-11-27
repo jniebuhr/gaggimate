@@ -543,7 +543,7 @@ void WebSocketHandler::publishState(unsigned long now) {
     // Grind paths follow the grind rules: a grinder that weighs on its own enables the weight mode there, never on brew.
     doc["gwa"] = controller->isGrindWeightAvailable() ? 1 : 0;
     doc["gbw"] = controller->isGrindByWeightAvailable() ? 1 : 0;
-    doc["gt"] = controller->isGrindWeightAvailable() && controller->getSettings().isVolumetricTarget() ? 1 : 0;
+    doc["gt"] = controller->isGrindWeightAvailable() && controller->isGrindWeightMode() ? 1 : 0;
     doc["gact"] = controller->isGrindActive() ? 1 : 0;
     doc["up"] = updateAvailableProvider ? updateAvailableProvider() : false;
     // Same text as the display's standby label, so headless users see starting/waiting/error states too.
@@ -656,10 +656,14 @@ void WebSocketHandler::publishTelemetry() {
                 pObj["l"] = "Grinding";
                 break;
             default:
-                pObj["l"] = tracker.endReason() == GbwGrindTracker::End::LINK_LOST       ? "Grinder lost"
-                            : tracker.endReason() == GbwGrindTracker::End::START_REFUSED ? "Start refused"
-                            : tracker.endReason() == GbwGrindTracker::End::START_TIMEOUT ? "No answer"
-                                                                                         : "Finished";
+                // An unanswered start (TIMEOUT / SEND_FAILED) is not a refusal: the grinder never said no.
+                if (tracker.endReason() == GbwGrindTracker::End::START_REFUSED) {
+                    pObj["l"] = tracker.error() == "TIMEOUT" || tracker.error() == "SEND_FAILED" ? "No answer" : "Start refused";
+                } else {
+                    pObj["l"] = tracker.endReason() == GbwGrindTracker::End::LINK_LOST       ? "Grinder lost"
+                                : tracker.endReason() == GbwGrindTracker::End::START_TIMEOUT ? "No answer"
+                                                                                             : "Finished";
+                }
                 break;
             }
             pObj["e"] = end - tracker.startTime();

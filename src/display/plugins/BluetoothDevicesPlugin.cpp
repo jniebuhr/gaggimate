@@ -120,6 +120,13 @@ void BluetoothDevicesPlugin::loop() {
             if (device == nullptr) {
                 continue;
             }
+            // A grinder's own grind may have been stopped just now (standby, error): send that stop before the link goes.
+            if (type == BluetoothDeviceType::GRINDER && device->isConnected()) {
+                BluetoothGrinder *connected = device->asGrinder();
+                if (connected != nullptr && connected->supportsGrindByWeight()) {
+                    connected->update();
+                }
+            }
             // Entering standby powers the device off too; a no-op for drivers without shutdown support.
             if (shutdownPending && device->isConnected()) {
                 device->shutdown();

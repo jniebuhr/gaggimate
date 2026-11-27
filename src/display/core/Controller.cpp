@@ -815,6 +815,15 @@ bool Controller::isVolumetricAvailable() const {
 
 bool Controller::isGrindByWeightAvailable() const { return BLEDevices.isGrindByWeightAvailable(); }
 
+bool Controller::isGrindRelayAvailable() const {
+    return grindRelayAvailable(settings.isSmartGrindActive(), systemInfo.capabilities.dualBoiler,
+                               settings.getAltRelayFunction() == ALT_RELAY_GRIND);
+}
+
+bool Controller::isGrindWeightMode() const {
+    return effectiveGrindWeightMode(settings.isVolumetricTarget(), isGrindByWeightAvailable(), isGrindRelayAvailable());
+}
+
 bool Controller::isGrindWeightAvailable() const {
     return ::isGrindWeightAvailable(isGrindByWeightAvailable(), isVolumetricAvailable());
 }
@@ -1058,13 +1067,11 @@ void Controller::lowerBrewTarget() {
 }
 
 void Controller::raiseGrindTarget() {
-    if (settings.isVolumetricTarget() && isGrindWeightAvailable()) {
+    if (isGrindWeightMode() && isGrindWeightAvailable()) {
         double minGrams, maxGrams;
         getGrindTargetRange(minGrams, maxGrams);
         double newTarget = settings.getTargetGrindVolume() + 0.5;
-        if (newTarget > maxGrams) {
-            newTarget = maxGrams;
-        }
+        newTarget = std::clamp(newTarget, minGrams, maxGrams);
         setTargetGrindVolume(newTarget);
     } else {
         int newDuration = getTargetGrindDuration() + 1000;
@@ -1076,13 +1083,11 @@ void Controller::raiseGrindTarget() {
 }
 
 void Controller::lowerGrindTarget() {
-    if (settings.isVolumetricTarget() && isGrindWeightAvailable()) {
+    if (isGrindWeightMode() && isGrindWeightAvailable()) {
         double minGrams, maxGrams;
         getGrindTargetRange(minGrams, maxGrams);
         double newTarget = settings.getTargetGrindVolume() - 0.5;
-        if (newTarget < minGrams) {
-            newTarget = minGrams;
-        }
+        newTarget = std::clamp(newTarget, minGrams, maxGrams);
         setTargetGrindVolume(newTarget);
     } else {
         int newDuration = getTargetGrindDuration() - 1000;
@@ -1371,7 +1376,7 @@ void Controller::clearLocked(std::vector<const char *> &events) {
 
 void Controller::activateGrind() {
     const auto grindScaleSource = getGrindScaleSource();
-    const GrindRoute route = chooseGrindRoute(settings.isVolumetricTarget(), isGrindByWeightAvailable(),
+    const GrindRoute route = chooseGrindRoute(isGrindWeightMode(), isGrindByWeightAvailable(),
                                               grindScaleSource != VolumetricMeasurementSource::INACTIVE);
     if (route == GrindRoute::GRIND_BY_WEIGHT) {
         // The grinder's own grind: no grind-start event (smart-grind plug, scale tare) and no relay.
@@ -1424,7 +1429,7 @@ void Controller::activateGrindByWeight() {
     link.progress = [] { return BLEDevices.getGrindProgress(); };
     link.available = [] { return BLEDevices.isGrindByWeightAvailable(); };
     link.stop = [] { BLEDevices.stopGrind(); };
-    lastGbwWeight = NAN; // the next reading is published even when it equals the last grind's
+    lastGbwWeight.store(NAN); // the next reading is published even when it equals the last grind's
     startProcess(new GrindByWeightProcess(grams, before.hasResult ? before.result.seq : 0, std::move(link)));
     if (!isGrindActive()) {
         BLEDevices.stopGrind(); // the process did not start (not ready, or one was running): do not leave a grind behind
@@ -1447,10 +1452,10 @@ void Controller::publishGrindByWeightWeight() {
         }
         weight = tracker.weight();
     }
-    if (weight == lastGbwWeight) {
+    if (weight == lastGbwWeight.load()) {
         return;
     }
-    lastGbwWeight = weight;
+    lastGbwWeight.store(weight);
     pluginManager->trigger(F("controller:volumetric-measurement:active:change"), "value", normalizeWeightForDisplay(weight));
 }
 
@@ -1467,8 +1472,9 @@ void Controller::deactivateGrind() {
 }
 
 void Controller::activateStandby() {
-    setMode(MODE_STANDBY);
+    // End the process first: a grinder's own grind gets its stop before the Bluetooth plugin goes down with the mode change.
     deactivate();
+    setMode(MODE_STANDBY);
 }
 
 void Controller::deactivateStandby() {

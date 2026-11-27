@@ -787,7 +787,7 @@ void DefaultUI::updateState() {
                                                                            : controller->isActive());
     uiFlags.grind_active(controller->isGrindActive());
     // Only the grind screen reads grind_volumetric; a grinder that weighs on its own enables the weight mode there.
-    uiFlags.grind_volumetric(controller->isGrindWeightAvailable() && settings.isVolumetricTarget());
+    uiFlags.grind_volumetric(controller->isGrindWeightAvailable() && controller->isGrindWeightMode());
     uiFlags.heating_flash(heatingFlash);
     uiFlags.temperature_stable(controller->getWarnings().isTemperatureStable());
     uiFlags.has_prev_profile(currentProfileIdx > 0);
@@ -832,7 +832,7 @@ void DefaultUI::updateSystemStatus() {
         systemStatus.error_label(errorLabel.c_str());
     // volumetric_available and bluetooth_scales are shared with the brew screens, so a grinder that weighs on its own only
     // counts while the grind screen is the one shown: its weight toggle appears there and never on the brew screens.
-    const bool grindByWeight = currentScreen == SCREEN_ID_GRIND_SCREEN && controller->isGrindByWeightAvailable();
+    const bool grindByWeight = targetScreen == SCREEN_ID_GRIND_SCREEN && controller->isGrindByWeightAvailable();
     systemStatus.volumetric_available(grindByWeight || controller->isVolumetricAvailable());
     const auto dosing = SmartDose.getUIState();
     systemStatus.bluetooth_scales(grindByWeight || (currentScreen == SCREEN_ID_BREW_SCREEN && dosing.state != 0) ||

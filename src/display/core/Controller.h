@@ -80,6 +80,9 @@ class Controller {
     // screen / web grind card may offer the weight mode at all (grinder or scale).
     bool isGrindByWeightAvailable() const;
     bool isGrindWeightAvailable() const;
+    bool isGrindRelayAvailable() const;
+    // The grind's weight mode: the user's choice, forced on when only a grinder that weighs on its own can grind.
+    bool isGrindWeightMode() const;
     // Weight range the grind target may take; the grinder's dose range when it grinds by weight, else the brew range.
     void getGrindTargetRange(double &minGrams, double &maxGrams) const;
     bool isSDCard() const { return sdcard; }
@@ -313,7 +316,7 @@ class Controller {
     std::unique_ptr<Process> lastProcess;
 
     unsigned long grindActiveUntil = 0;
-    float lastGbwWeight = NAN; // last grinder weight published to the display/web, loop task only
+    std::atomic<float> lastGbwWeight{NAN}; // last grinder weight published; reset by UI/web tasks, compared in the loop task
     unsigned long lastPing = 0;
     unsigned long lastProgress = 0;
     unsigned long lastAction = 0;

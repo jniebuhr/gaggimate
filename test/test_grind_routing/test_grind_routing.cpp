@@ -218,6 +218,22 @@ static void test_invalid_weight_keeps_the_last_reading() {
     TEST_ASSERT_EQUAL_FLOAT(6.0f, t.weight());
 }
 
+static void test_relay_availability_matches_the_grind_tab_rule() {
+    TEST_ASSERT_TRUE(grindRelayAvailable(true, true, false));   // smart-grind plug
+    TEST_ASSERT_TRUE(grindRelayAvailable(false, false, true));  // alt relay set to grind
+    TEST_ASSERT_FALSE(grindRelayAvailable(false, true, true));  // dual boiler has no alt relay for grinding
+    TEST_ASSERT_FALSE(grindRelayAvailable(false, false, false));
+}
+
+static void test_a_grinder_without_a_relay_forces_the_weight_mode() {
+    TEST_ASSERT_TRUE(effectiveGrindWeightMode(false, true, false));  // time chosen, but nothing could run it
+    TEST_ASSERT_FALSE(effectiveGrindWeightMode(false, true, true));  // relay present: the user's choice stands
+    TEST_ASSERT_FALSE(effectiveGrindWeightMode(false, false, false)); // no grinder: unchanged
+    TEST_ASSERT_TRUE(effectiveGrindWeightMode(true, false, false));
+    TEST_ASSERT_EQUAL(GrindRoute::GRIND_BY_WEIGHT,
+                      chooseGrindRoute(effectiveGrindWeightMode(false, true, false), true, false));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_time_mode_always_runs_the_relay);
@@ -238,5 +254,7 @@ int main(int, char **) {
     RUN_TEST(test_user_stop_ends_at_once_and_is_final);
     RUN_TEST(test_stop_during_lead_in_before_any_grinding);
     RUN_TEST(test_invalid_weight_keeps_the_last_reading);
+    RUN_TEST(test_relay_availability_matches_the_grind_tab_rule);
+    RUN_TEST(test_a_grinder_without_a_relay_forces_the_weight_mode);
     return UNITY_END();
 }

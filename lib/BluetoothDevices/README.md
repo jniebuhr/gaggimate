@@ -63,7 +63,7 @@ weight mode while the grinder is capable (it wins over a Bluetooth scale), and S
 `startGrindByWeight(grams)` with the grind target as its transient grams: the Profile Dose is never written from there and
 GaggiMate's grind relay does not run. A relay-less grind process (`GrindByWeightProcess`) follows `getGrindProgress()`
 (lead-in, grinding, weight, result); STOP sends `stopGrind()` at once, and a refused or lost start, a lost link or a grinder
-that leaves the grind end it. It never feeds the predictive grind delay and fires no `controller:grind:*` events.
+that leaves the grind end it. Standby and errors end the process first, and the plugin flushes the pending stop before it disconnects. A lost controller link only switches to standby: the Bluetooth link drops, the process ends as lost and the grinder finishes by itself. It never feeds the predictive grind delay and fires no `controller:grind:*` events.
 
 The scanner lists a grinder only if its name starts with `jaapp-gbw`; a board still on firmware with the older name
 `GrindByWeight` speaks another protocol and is not claimed.
