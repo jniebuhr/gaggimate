@@ -10,7 +10,7 @@ lives in the GaggiMate repository, generalised from scales to typed devices.
 |---|---|
 | `BluetoothDevice` | What every device has: name, address, RSSI, connect/disconnect/update, optional battery level and power-off. |
 | `BluetoothScale` | Sub-interface for scales: weight callback, tare, optional flow rate, stopwatch and weight unit. |
-| `BluetoothGrinder` | Sub-interface for grinders: `applySettings()` (grind size, rpm, feed rpm), reported settings and state. |
+| `BluetoothGrinder` | Sub-interface for grinders: `applySettings()` (dose, grind size, rpm, feed rpm), reported settings and state, and for grinders with a scale of their own grind by weight (`startGrindByWeight()`, `stopGrind()`, `getGrindProgress()`). Every capability has a `supports...()` query that defaults to false. |
 | `BluetoothDeviceRegistry` | Maps an advertised device to the driver that implements its protocol. |
 | `BluetoothDeviceScanner` | Continuous scan that collects every device a registered driver claims, tagged with its type. |
 
@@ -32,6 +32,33 @@ uid, added behind the user's presets) and then selects; its name is the recipe l
 no dose field. Values the recipe leaves unset come from the grinder's general settings. With all 10 presets in use the
 driver writes the general settings instead. The grinder exposes no start/stop command, and its burr gap is manual: the
 grind size only sets the displayed value.
+
+Smart Grind By Weight (`grinders/jaapp_gbw_grinder.*`, protocol `jaapp-gbw`, advertised as `jaapp-gbw`). A grinder with
+its own load cell, built on the Bookoo Motto 80 transport (fragment frame v1, JSON request/response/broadcast,
+`appHello` handshake), so framing comes from `bookoo_motto_protocol.*`. The contract is `docs/JAAPP-GBW-PROTOCOL.md` in the
+Smart Grind By Weight repository, with the conformance vectors `tools/tests/jgbw_vectors.json`; `test/test_jaapp_gbw` runs a
+copy of them. It differs from the Motto in these ways:
+
+- The grinder announces what it accepts in `baseInfo.caps`: `grindByWeight`, `profile`, and `grindSize` and `rpm` with
+  limits. `supportsGrindByWeight()`, `supportsDose()`, `supportsGrindSize()` and `supportsRpm()` follow those flags, and
+  are false before the handshake, for any other `device` value and after the link is lost. The grinder has no feed rpm.
+- Start and stop: `startGrindByWeight(grams)` (5.0 to 60.0 g, the grinder waits 3 s in a lead-in that a person at the
+  grinder can cancel) and `stopGrind()`, which goes out at once even while another request waits. Weight, phase, target and
+  the result of the last grind are in `getGrindProgress()`. Both calls may come from any task; `update()` sends them, as no
+  NimBLE call may be made elsewhere.
+- Profile transfer: `applySettings()` hands over the recipe's dose (required), grind size and rpm, which become the
+  grinder's Profile Dose and appear on its PROFILE page (`select`). The grinder replaces the whole profile, so a size or rpm
+  the recipe lacks is cleared there. The driver reads the grinder's profile first and sends nothing when it already
+  matches, sends only while the grinder is on its READY screen or in a menu, never from a start until its end, and keeps
+  only the latest recipe. `RATE_LIMITED` is retried after 1.1 s, `BUSY` and `UI_BUSY` shortly, each at most 3 times; a
+  refusal because of the grinder's state (`NOT_READY`, `EDIT_IN_PROGRESS`, `COMMAND_IN_FLIGHT`, `UPDATING`) waits for the
+  next state change. A change made on the grinder itself (`profileRev`) is only read back, never overwritten.
+- A dose outside the grinder's range is not sent (a log line says so); a size or rpm it does not take, or that is
+  outside its limits, is left out and the rest still goes.
+- The protocol has no authentication; anyone in Bluetooth range can start the grinder while its link is on.
+
+The scanner lists a grinder only if its name starts with `jaapp-gbw`; a board still on firmware with the older name
+`GrindByWeight` speaks another protocol and is not claimed.
 
 ## Adding a device
 
