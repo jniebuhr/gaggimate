@@ -960,6 +960,202 @@ static void test_profile_from_settings_rejects_non_finite_numbers() {
     TEST_ASSERT_FALSE(profile.hasGrindSize());
 }
 
+// ---- step 8 tester additions: hostile baseInfo, hold release, retry timing -------------------------------------------------
+
+static Message baseInfoWith(const char *fields) { return parse(std::string(R"({"broadcast":{"baseInfo":{)") + fields + "}}}"); }
+
+static void test_hostile_base_info_wrong_types_are_not_usable_or_false() {
+    // proto must be the number 1
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw","proto":"1","caps":{"grindByWeight":true})").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw","proto":2,"caps":{"grindByWeight":true})").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw","proto":1.5,"caps":{"grindByWeight":true})").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw","proto":null)").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw")").caps.usable);
+    // device must match exactly
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"jaapp-gbw2","proto":1)").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":"JAAPP-GBW","proto":1)").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("device":5,"proto":1)").caps.usable);
+    TEST_ASSERT_FALSE(baseInfoWith(R"("proto":1)").caps.usable);
+    // flags must be real booleans
+    const Message strings = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"grindByWeight":"true","profile":1,"grindSize":"yes","rpm":[true]})");
+    TEST_ASSERT_TRUE(strings.caps.usable);
+    TEST_ASSERT_FALSE(strings.caps.grindByWeight);
+    TEST_ASSERT_FALSE(strings.caps.profile);
+    TEST_ASSERT_FALSE(strings.caps.grindSize);
+    TEST_ASSERT_FALSE(strings.caps.rpm);
+    // caps missing or not an object: usable, every flag false, limits stay at the protocol values
+    for (const char *fields : {R"("device":"jaapp-gbw","proto":1)", R"("device":"jaapp-gbw","proto":1,"caps":[true,true])",
+                               R"("device":"jaapp-gbw","proto":1,"caps":"all")", R"("device":"jaapp-gbw","proto":1,"caps":null)"}) {
+        const Message message = baseInfoWith(fields);
+        TEST_ASSERT_TRUE_MESSAGE(message.caps.usable, fields);
+        TEST_ASSERT_FALSE_MESSAGE(message.caps.grindByWeight || message.caps.profile || message.caps.grindSize || message.caps.rpm, fields);
+        TEST_ASSERT_FLOAT_WITHIN(0.001f, DOSE_MAX_G, message.caps.doseMax);
+    }
+    // grindSize/rpm need the profile flag
+    const Message noProfile = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"grindByWeight":true,"profile":false,"grindSize":true,"rpm":true})");
+    TEST_ASSERT_TRUE(noProfile.caps.grindByWeight);
+    TEST_ASSERT_FALSE(noProfile.caps.grindSize);
+    TEST_ASSERT_FALSE(noProfile.caps.rpm);
+}
+
+static void test_hostile_base_info_limits_are_clamped_never_widened() {
+    const Message wide = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"profile":true,"grindSize":true,"rpm":true,"doseMin":1.0,"doseMax":1e308,"grindSizeMax":5000,"rpmMax":99999})");
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, DOSE_MIN_G, wide.caps.doseMin);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, DOSE_MAX_G, wide.caps.doseMax);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, GRIND_SIZE_MAX, wide.caps.grindSizeMax);
+    TEST_ASSERT_EQUAL(RPM_MAX, wide.caps.rpmMax);
+    const Message negative = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"profile":true,"grindSize":true,"rpm":true,"grindSizeMax":-3,"rpmMax":-5})");
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, negative.caps.grindSizeMax);
+    TEST_ASSERT_EQUAL(0, negative.caps.rpmMax);
+    // a fractional rpmMax is ignored (protocol value stays), strings are ignored
+    const Message odd = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"profile":true,"rpm":true,"rpmMax":5.5,"doseMax":"30","doseMin":"10"})");
+    TEST_ASSERT_EQUAL(RPM_MAX, odd.caps.rpmMax);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, DOSE_MAX_G, odd.caps.doseMax);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, DOSE_MIN_G, odd.caps.doseMin);
+    // a narrowed range is honoured
+    const Message narrow = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"profile":true,"doseMin":10.0,"doseMax":40.0})");
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 10.0f, narrow.caps.doseMin);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 40.0f, narrow.caps.doseMax);
+    // an inverted range switches every capability off
+    const Message inverted = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"grindByWeight":true,"profile":true,"grindSize":true,"rpm":true,"doseMin":50.0,"doseMax":10.0})");
+    TEST_ASSERT_TRUE(inverted.caps.usable);
+    TEST_ASSERT_FALSE(inverted.caps.grindByWeight || inverted.caps.profile || inverted.caps.grindSize || inverted.caps.rpm);
+}
+
+static void test_hostile_base_info_non_object_and_truncated() {
+    Message message;
+    TEST_ASSERT_TRUE(parseMessage(R"({"broadcast":{"baseInfo":"jaapp-gbw"}})", message));
+    TEST_ASSERT_FALSE(message.hasBaseInfo);
+    Message arrayCase;
+    TEST_ASSERT_TRUE(parseMessage(R"({"broadcast":{"baseInfo":[1,2]}})", arrayCase));
+    TEST_ASSERT_FALSE(arrayCase.hasBaseInfo);
+    Message truncated;
+    TEST_ASSERT_FALSE(parseMessage(R"({"broadcast":{"baseInfo":{"device":"jaapp-gbw","proto":1,"caps":{"grindByWe)", truncated));
+    TEST_ASSERT_FALSE(truncated.caps.usable);
+    // hostile limits applied to a recipe: nothing outside the narrowed range is sent
+    const Message narrow = baseInfoWith(R"("device":"jaapp-gbw","proto":1,"caps":{"profile":true,"doseMin":10.0,"doseMax":40.0})");
+    GrinderSettings settings;
+    settings.dose = 8.0f;
+    Profile profile;
+    std::string dropped;
+    TEST_ASSERT_FALSE(profileFromSettings(settings, narrow.caps, profile, dropped));
+    settings.dose = 40.0f;
+    TEST_ASSERT_TRUE(profileFromSettings(settings, narrow.caps, profile, dropped));
+    settings.dose = 40.1f;
+    TEST_ASSERT_FALSE(profileFromSettings(settings, narrow.caps, profile, dropped));
+}
+
+static void test_hold_blocks_get_as_well_and_a_second_start_rearms_it() {
+    ProfileTransfer transfer;
+    transfer.want(profileOf(180));
+    transfer.onPeriod(DevState::IDLE, 0, 0);
+    transfer.onStartRequested(0); // before the first get
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(0)); // not even a get while a start is pending
+    transfer.onStartFailed();
+    TEST_ASSERT_TRUE(Action::GET == transfer.next(0));
+}
+
+static void test_hold_long_lead_in_grace_and_active_rearm() {
+    ProfileTransfer transfer = readyTransfer();
+    transfer.want(profileOf(180));
+    transfer.onStartRequested(0);
+    transfer.onStartAccepted(0, 10000);
+    transfer.onPeriod(DevState::IDLE, 0, 11999);
+    TEST_ASSERT_TRUE(transfer.isHeldByStart()); // 10 s lead-in + 2 s grace not over
+    transfer.onPeriod(DevState::IDLE, 0, 12001);
+    TEST_ASSERT_FALSE(transfer.isHeldByStart());
+    // a zero lead-in in the answer falls back to the protocol lead-in
+    ProfileTransfer other = readyTransfer();
+    other.want(profileOf(180));
+    other.onStartRequested(0);
+    other.onStartAccepted(0, 0);
+    other.onPeriod(DevState::IDLE, 0, 4999);
+    TEST_ASSERT_TRUE(other.isHeldByStart());
+    other.onPeriod(DevState::IDLE, 0, 5001);
+    TEST_ASSERT_FALSE(other.isHeldByStart());
+    // a second start request re-arms: the active state seen earlier does not count
+    ProfileTransfer again = readyTransfer();
+    again.onStartRequested(0);
+    again.onPeriod(DevState::GRINDING, 0, 100);
+    again.onPeriod(DevState::IDLE, 0, 200);
+    TEST_ASSERT_FALSE(again.isHeldByStart());
+    again.onStartRequested(300);
+    TEST_ASSERT_TRUE(again.isHeldByStart());
+    again.onPeriod(DevState::IDLE, 0, 400);
+    TEST_ASSERT_TRUE(again.isHeldByStart());
+}
+
+static void test_hold_stays_through_starting_grinding_and_done() {
+    ProfileTransfer transfer = readyTransfer();
+    transfer.want(profileOf(180));
+    transfer.onStartRequested(0);
+    transfer.onStartAccepted(0, 3000);
+    for (const DevState state : {DevState::STARTING, DevState::GRINDING, DevState::GRINDING, DevState::DONE}) {
+        transfer.onPeriod(state, 0, 60000); // even far beyond the grace: a visible grind keeps the hold
+        TEST_ASSERT_TRUE(transfer.isHeldByStart());
+        TEST_ASSERT_TRUE(Action::NONE == transfer.next(60000));
+    }
+    transfer.onPeriod(DevState::IDLE, 0, 60100);
+    TEST_ASSERT_FALSE(transfer.isHeldByStart());
+    TEST_ASSERT_TRUE(Action::SET == transfer.next(60100));
+}
+
+static void test_hold_a_profile_rev_during_the_grind_rereads_after_release() {
+    ProfileTransfer transfer = readyTransfer();
+    transfer.onStartRequested(0);
+    transfer.onStartAccepted(0, 3000);
+    transfer.onPeriod(DevState::GRINDING, 5, 100); // profileRev moved while grinding
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(100));
+    transfer.onPeriod(DevState::IDLE, 5, 200);
+    TEST_ASSERT_TRUE(Action::GET == transfer.next(200)); // read again, nothing is pushed (no wish)
+}
+
+static void test_hostile_grinder_state_unknown_never_sets() {
+    ProfileTransfer transfer;
+    transfer.want(profileOf(180));
+    transfer.onPeriod(DevState::UNKNOWN, 0, 0);
+    TEST_ASSERT_TRUE(Action::GET == transfer.next(0));
+    transfer.onSent(Action::GET);
+    transfer.onProfileResponse(Action::GET, false, false, Profile(), "NOT_FOUND", 0);
+    for (const DevState state : {DevState::UNKNOWN, DevState::STARTING, DevState::GRINDING, DevState::DONE, DevState::UPDATING}) {
+        transfer.onPeriod(state, 0, 10);
+        TEST_ASSERT_TRUE(Action::NONE == transfer.next(10));
+    }
+    transfer.onPeriod(DevState::WARNING, 0, 20);
+    TEST_ASSERT_TRUE(Action::SET == transfer.next(20));
+}
+
+static void test_stored_change_delays_next_set_unchanged_does_not() {
+    ProfileTransfer transfer = readyTransfer(1000);
+    transfer.want(profileOf(180));
+    transfer.onSent(transfer.next(1000));
+    transfer.onProfileResponse(Action::SET, true, true, profileOf(180), "", 1000, true);
+    transfer.want(profileOf(190));
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(1500));
+    TEST_ASSERT_TRUE(Action::NONE == transfer.next(2099));
+    TEST_ASSERT_TRUE(Action::SET == transfer.next(2100));
+    // an unchanged answer costs no wait
+    ProfileTransfer quiet = readyTransfer(1000);
+    quiet.want(profileOf(180));
+    quiet.onSent(quiet.next(1000));
+    quiet.onProfileResponse(Action::SET, true, true, profileOf(180), "", 1000, false);
+    quiet.want(profileOf(190));
+    TEST_ASSERT_TRUE(Action::SET == quiet.next(1001));
+}
+
+static void test_get_updating_does_not_count_attempts() {
+    ProfileTransfer transfer;
+    transfer.want(profileOf(180));
+    transfer.onPeriod(DevState::IDLE, 0, 0);
+    for (int i = 0; i < 6; i++) {
+        const uint32_t now = static_cast<uint32_t>(i) * RATE_LIMIT_RETRY_MS;
+        TEST_ASSERT_TRUE(Action::GET == transfer.next(now));
+        transfer.onSent(Action::GET);
+        transfer.onProfileResponse(Action::GET, false, false, Profile(), "UPDATING", now);
+    }
+    TEST_ASSERT_TRUE(Action::GET == transfer.next(6 * RATE_LIMIT_RETRY_MS));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     loadVectors();
@@ -1015,5 +1211,15 @@ int main(int, char **) {
     RUN_TEST(test_transfer_waits_after_a_stored_change_without_burning_an_attempt);
     RUN_TEST(test_deadline_does_not_flip_after_2_pow_31_ms);
     RUN_TEST(test_profile_from_settings_rejects_non_finite_numbers);
+    RUN_TEST(test_hostile_base_info_wrong_types_are_not_usable_or_false);
+    RUN_TEST(test_hostile_base_info_limits_are_clamped_never_widened);
+    RUN_TEST(test_hostile_base_info_non_object_and_truncated);
+    RUN_TEST(test_hold_blocks_get_as_well_and_a_second_start_rearms_it);
+    RUN_TEST(test_hold_long_lead_in_grace_and_active_rearm);
+    RUN_TEST(test_hold_stays_through_starting_grinding_and_done);
+    RUN_TEST(test_hold_a_profile_rev_during_the_grind_rereads_after_release);
+    RUN_TEST(test_hostile_grinder_state_unknown_never_sets);
+    RUN_TEST(test_stored_change_delays_next_set_unchanged_does_not);
+    RUN_TEST(test_get_updating_does_not_count_attempts);
     return UNITY_END();
 }
