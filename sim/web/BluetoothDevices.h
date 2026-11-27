@@ -1,6 +1,7 @@
 // Host shim for lib/BluetoothDevices (NimBLE-only): plain data devices that sim/web/bluetooth_devices_stub.cpp fakes.
 #pragma once
 
+#include "../../lib/BluetoothDevices/src/GrindProgress.h"
 #include "../../lib/BluetoothDevices/src/GrinderSettings.h"
 #include "WString.h"
 #include <cstddef>
@@ -80,6 +81,17 @@ class BluetoothGrinder : public BluetoothDevice {
     BluetoothGrinder *asGrinder() override { return this; }
     const GrinderSettings &getReportedSettings() const { return reported; }
     GrinderState getState() const { return GrinderState::IDLE; }
+    // The simulated grinder is a plain Motto-style one: no dose, no grind by weight.
+    bool supportsGrindSize() const { return true; }
+    bool supportsRpm() const { return true; }
+    bool supportsFeedRpm() const { return true; }
+    bool supportsDose() const { return false; }
+    float getDoseMin() const { return 0.0f; }
+    float getDoseMax() const { return 0.0f; }
+    bool supportsGrindByWeight() const { return false; }
+    bool startGrindByWeight(float) { return false; }
+    void stopGrind() {}
+    GrindProgress getGrindProgress() const { return GrindProgress{}; }
 
     GrinderSettings reported;
 };

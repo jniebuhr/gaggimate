@@ -9,12 +9,25 @@
 #include <vector>
 
 constexpr unsigned long UPDATE_INTERVAL_MS = 1000;
+// A connected grind-by-weight grinder is updated this often, so a stop goes out promptly and the progress stays fresh.
+constexpr unsigned long GRINDER_FAST_UPDATE_INTERVAL_MS = 50;
 // Listening window after a scan request before bluetooth:scan:complete; the scan itself is continuous.
 constexpr unsigned long SCAN_WINDOW_MS = 5000;
 // Restart period of the continuous scan; NimBLE keeps advertisers whose scan response never arrived until the scan ends.
 constexpr unsigned long SCAN_REFRESH_MS = 60000;
 
 class Settings;
+
+// What the connected grinder can take; all false/0 without one. Grind by weight only counts once the driver knows it.
+struct GrinderCapabilities {
+    bool grindByWeight = false;
+    bool dose = false;
+    bool grindSize = false;
+    bool rpm = false;
+    bool feedRpm = false;
+    float doseMin = 0.0f;
+    float doseMax = 0.0f;
+};
 
 // Connects up to one Bluetooth device per type (scale, grinder) and bridges them to the controller.
 class BluetoothDevicesPlugin : public Plugin {
@@ -67,6 +80,41 @@ class BluetoothDevicesPlugin : public Plugin {
     GrinderSettings getGrinderSettings() const {
         return grinder() != nullptr ? grinder()->getReportedSettings() : GrinderSettings{};
     }
+    // True while a connected grinder reports that it can grind to a target weight itself.
+    bool isGrindByWeightAvailable() const {
+        const BluetoothGrinder *connected = grinder();
+        return connected != nullptr && isGrinderConnected() && connected->supportsGrindByWeight();
+    }
+    GrinderCapabilities getGrinderCapabilities() const {
+        GrinderCapabilities caps;
+        const BluetoothGrinder *connected = grinder();
+        if (connected == nullptr || !isGrinderConnected()) {
+            return caps;
+        }
+        caps.grindByWeight = connected->supportsGrindByWeight();
+        caps.dose = connected->supportsDose();
+        caps.grindSize = connected->supportsGrindSize();
+        caps.rpm = connected->supportsRpm();
+        caps.feedRpm = connected->supportsFeedRpm();
+        caps.doseMin = connected->getDoseMin();
+        caps.doseMax = connected->getDoseMax();
+        return caps;
+    }
+    // Grind by weight; safe from any task, the driver hands them to its update(). No-ops without a capable grinder.
+    bool startGrindByWeight(float grams) const {
+        BluetoothGrinder *connected = grinder();
+        return isGrindByWeightAvailable() && connected->startGrindByWeight(grams);
+    }
+    void stopGrind() const {
+        BluetoothGrinder *connected = grinder();
+        if (connected != nullptr) {
+            connected->stopGrind();
+        }
+    }
+    GrindProgress getGrindProgress() const {
+        const BluetoothGrinder *connected = grinder();
+        return connected != nullptr ? connected->getGrindProgress() : GrindProgress{};
+    }
 
   private:
     struct DeviceSlot {
@@ -96,6 +144,8 @@ class BluetoothDevicesPlugin : public Plugin {
     void update();
     void onProcessStart() const;
     void pollDeviceMetadata(BluetoothDeviceType type);
+    void updateGrinderFast(unsigned long now);
+    void pollGrinderCapability();
     void syncGrinderProfile(bool force);
 
     void requestScan(bool userRequested);
@@ -119,6 +169,8 @@ class BluetoothDevicesPlugin : public Plugin {
     unsigned long scanRunningSince = 0; // 0 = scanner not running
 
     unsigned long lastUpdate = 0;
+    unsigned long lastGrinderUpdate = 0;
+    bool lastGrindByWeight = false; // capability last announced with bluetooth:grinder:capability:change
 
     // Rate limiting for scale measurement callbacks
     unsigned long lastMeasurementTime = 0;

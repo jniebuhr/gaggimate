@@ -356,6 +356,19 @@ void WebSocketHandler::handleBluetoothRequest(uint32_t clientId, const String &t
                     device["rpm"] = reported.rpm;
                 if (reported.hasFeedRpm())
                     device["feedRpm"] = reported.feedRpm;
+                if (reported.hasDose())
+                    device["dose"] = reported.dose;
+                // What the grinder accepts; grindByWeight is only true once it has announced it.
+                const GrinderCapabilities caps = BLEDevices.getGrinderCapabilities();
+                device["grindByWeight"] = caps.grindByWeight;
+                device["supportsDose"] = caps.dose;
+                device["supportsGrindSize"] = caps.grindSize;
+                device["supportsRpm"] = caps.rpm;
+                device["supportsFeedRpm"] = caps.feedRpm;
+                if (caps.dose) {
+                    device["doseMin"] = caps.doseMin;
+                    device["doseMax"] = caps.doseMax;
+                }
             }
         }
         JsonArray discovered = resp["discovered"].to<JsonArray>();
