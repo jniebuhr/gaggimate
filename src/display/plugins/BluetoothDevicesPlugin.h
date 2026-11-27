@@ -144,7 +144,7 @@ class BluetoothDevicesPlugin : public Plugin {
     void update();
     void onProcessStart() const;
     void pollDeviceMetadata(BluetoothDeviceType type);
-    void updateGrinderFast(unsigned long now);
+    void updateGrinderFast();
     void pollGrinderCapability();
     void syncGrinderProfile(bool force);
 
@@ -170,6 +170,8 @@ class BluetoothDevicesPlugin : public Plugin {
 
     unsigned long lastUpdate = 0;
     unsigned long lastGrinderUpdate = 0;
+    bool syncedGrindByWeight = false; // capabilities at the last poll; a gain resends the profile
+    bool syncedDose = false;
     bool lastGrindByWeight = false; // capability last announced with bluetooth:grinder:capability:change
 
     // Rate limiting for scale measurement callbacks

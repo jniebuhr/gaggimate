@@ -365,7 +365,7 @@ void WebSocketHandler::handleBluetoothRequest(uint32_t clientId, const String &t
                 device["supportsGrindSize"] = caps.grindSize;
                 device["supportsRpm"] = caps.rpm;
                 device["supportsFeedRpm"] = caps.feedRpm;
-                if (caps.dose) {
+                if (caps.dose || caps.grindByWeight) {
                     device["doseMin"] = caps.doseMin;
                     device["doseMax"] = caps.doseMax;
                 }

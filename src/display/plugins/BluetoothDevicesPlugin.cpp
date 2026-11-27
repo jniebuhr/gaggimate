@@ -149,11 +149,12 @@ void BluetoothDevicesPlugin::loop() {
         lastUpdate = now;
         update();
     }
-    updateGrinderFast(now);
+    updateGrinderFast();
 }
 
 // A grind-by-weight grinder is updated between the 1 s rounds; it must be connected, as update() would reconnect it blocking.
-void BluetoothDevicesPlugin::updateGrinderFast(unsigned long now) {
+void BluetoothDevicesPlugin::updateGrinderFast() {
+    const unsigned long now = millis(); // not the loop's: update() stamps lastGrinderUpdate later than that
     if (!active || now - lastGrinderUpdate < GRINDER_FAST_UPDATE_INTERVAL_MS) {
         return;
     }
@@ -169,15 +170,21 @@ void BluetoothDevicesPlugin::updateGrinderFast(unsigned long now) {
 // Announces a change of the grind-by-weight capability once, e.g. after the handshake or when the link drops.
 void BluetoothDevicesPlugin::pollGrinderCapability() {
     const bool available = isGrindByWeightAvailable();
-    if (available == lastGrindByWeight) {
-        return;
+    const BluetoothGrinder *connected = grinder();
+    const bool takesDose = connected != nullptr && isGrinderConnected() && connected->supportsDose();
+    if (available != lastGrindByWeight) {
+        lastGrindByWeight = available;
+        if (pluginManager != nullptr) {
+            pluginManager->trigger("bluetooth:grinder:capability:change", "value", available ? 1 : 0);
+        }
     }
-    lastGrindByWeight = available;
-    if (pluginManager != nullptr) {
-        pluginManager->trigger("bluetooth:grinder:capability:change", "value", available ? 1 : 0);
-    }
-    if (available) {
-        // The connect-time sync runs before the handshake told what the grinder takes, so a dose-only profile was skipped.
+    // The connect-time sync runs before the handshake told what the grinder takes, so a dose-only profile was skipped.
+    // Dose support and grind by weight are separate flags: either one turning on triggers the resend (the event is only
+    // about grind by weight).
+    const bool gained = (available && !syncedGrindByWeight) || (takesDose && !syncedDose);
+    syncedGrindByWeight = available;
+    syncedDose = takesDose;
+    if (gained) {
         syncGrinderProfile(true);
     }
 }
