@@ -14,7 +14,11 @@ import { faBatteryQuarter } from '@fortawesome/free-solid-svg-icons/faBatteryQua
 import { faBatteryEmpty } from '@fortawesome/free-solid-svg-icons/faBatteryEmpty';
 import { BluetoothTabSkeleton } from '../../../components/skeletons/SettingsSkeletons.jsx';
 import { GrinderIcon } from '../../../components/GrinderIcon.jsx';
-import { buildDeviceList, deviceModelName } from '../../../utils/bluetoothDevices.js';
+import {
+  buildDeviceList,
+  deviceModelName,
+  isGrindByWeightGrinder,
+} from '../../../utils/bluetoothDevices.js';
 
 const DISCONNECT_BANNER_MS = 60000;
 const CONNECT_PENDING_MS = 15000;
@@ -315,8 +319,9 @@ function DeviceTypeIcon({ type, size }) {
 // What the grinder itself reports, e.g. to check that the selected profile's settings arrived.
 function GrinderSummary({ device }) {
   const { t } = useLingui();
-  const { grindSize, rpm, feedRpm } = device;
+  const { dose, grindSize, rpm, feedRpm } = device;
   const parts = [];
+  if (typeof dose === 'number') parts.push(t`Dose ${dose} g`);
   if (typeof grindSize === 'number') parts.push(t`Grind size ${grindSize}`);
   if (typeof rpm === 'number') parts.push(t`${rpm} rpm`);
   if (typeof feedRpm === 'number') parts.push(t`Feed ${feedRpm} rpm`);
@@ -392,6 +397,11 @@ function DeviceList(props) {
                       {device.saved && !device.connected && (
                         <span className='badge badge-ghost badge-xs'>
                           <Trans context='scale state'>Saved</Trans>
+                        </span>
+                      )}
+                      {isGrindByWeightGrinder(device) && (
+                        <span className='badge badge-info badge-xs'>
+                          <Trans>Grind by weight</Trans>
                         </span>
                       )}
                       {device.connected && typeof device.battery === 'number' && (

@@ -1562,6 +1562,10 @@ msgstr "Done"
 msgid "Dose"
 msgstr "Dose"
 
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Dose {dose} g"
+msgstr "Dose {dose} g"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Dose In"
 msgstr "Dose In"
@@ -2288,6 +2292,10 @@ msgstr "Grind"
 msgctxt "relay function"
 msgid "Grind"
 msgstr "Grind"
+
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Grind by weight"
+msgstr "Grind by weight"
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "Grind once with GbS to see which recipe number your grinder reports."
