@@ -777,7 +777,8 @@ void DefaultUI::updateState() {
     pressureAvailable = controller->getSystemInfo().capabilities.pressure ? 1 : 0;
     wifiConnected = WiFi.status() == WL_CONNECTED;
     grindAvailable = settings.isSmartGrindActive() ||
-                     (!controller->getSystemInfo().capabilities.dualBoiler && settings.getAltRelayFunction() == ALT_RELAY_GRIND);
+                     (!controller->getSystemInfo().capabilities.dualBoiler && settings.getAltRelayFunction() == ALT_RELAY_GRIND) ||
+                     controller->isGrindByWeightAvailable();
     dualBoiler = controller->getSystemInfo().capabilities.dualBoiler ? 1 : 0;
 
     uiFlags.brew_adjustments(brewScreenState == BrewScreenState::Settings);
@@ -785,7 +786,8 @@ void DefaultUI::updateState() {
                    : dualBoiler && currentScreen == SCREEN_ID_WATER_SCREEN ? controller->isWaterValveActive()
                                                                            : controller->isActive());
     uiFlags.grind_active(controller->isGrindActive());
-    uiFlags.grind_volumetric(controller->isVolumetricAvailable() && settings.isVolumetricTarget());
+    // Only the grind screen reads grind_volumetric; a grinder that weighs on its own enables the weight mode there.
+    uiFlags.grind_volumetric(controller->isGrindWeightAvailable() && settings.isVolumetricTarget());
     uiFlags.heating_flash(heatingFlash);
     uiFlags.temperature_stable(controller->getWarnings().isTemperatureStable());
     uiFlags.has_prev_profile(currentProfileIdx > 0);
@@ -828,9 +830,12 @@ void DefaultUI::updateSystemStatus() {
     const String errorLabel = error ? getErrorMessage() : "";
     if (stringChanged(systemStatus.error_label(), errorLabel.c_str()))
         systemStatus.error_label(errorLabel.c_str());
-    systemStatus.volumetric_available(controller->isVolumetricAvailable());
+    // volumetric_available and bluetooth_scales are shared with the brew screens, so a grinder that weighs on its own only
+    // counts while the grind screen is the one shown: its weight toggle appears there and never on the brew screens.
+    const bool grindByWeight = currentScreen == SCREEN_ID_GRIND_SCREEN && controller->isGrindByWeightAvailable();
+    systemStatus.volumetric_available(grindByWeight || controller->isVolumetricAvailable());
     const auto dosing = SmartDose.getUIState();
-    systemStatus.bluetooth_scales((currentScreen == SCREEN_ID_BREW_SCREEN && dosing.state != 0) ||
+    systemStatus.bluetooth_scales(grindByWeight || (currentScreen == SCREEN_ID_BREW_SCREEN && dosing.state != 0) ||
                                   controller->isScaleSourceHealthy(controller->getEffectiveScaleSource()));
     systemStatus.controller_version(controller->getSystemInfo().version.c_str());
     systemStatus.display_version(BUILD_GIT_VERSION);

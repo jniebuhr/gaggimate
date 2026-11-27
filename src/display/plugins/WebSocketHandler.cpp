@@ -3,6 +3,7 @@
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/process/BrewProcess.h>
+#include <display/core/process/GrindByWeightProcess.h>
 #include <display/core/process/GrindProcess.h>
 #include <display/models/profile.h>
 #include <display/plugins/BluetoothDevicesPlugin.h>
@@ -539,7 +540,10 @@ void WebSocketHandler::publishState(unsigned long now) {
     doc["btd"] = profile.getTotalDuration();
     doc["gtd"] = controller->getTargetGrindDuration();
     doc["gtv"] = controller->getSettings().getTargetGrindVolume();
-    doc["gt"] = controller->isVolumetricAvailable() && controller->getSettings().isVolumetricTarget() ? 1 : 0;
+    // Grind paths follow the grind rules: a grinder that weighs on its own enables the weight mode there, never on brew.
+    doc["gwa"] = controller->isGrindWeightAvailable() ? 1 : 0;
+    doc["gbw"] = controller->isGrindByWeightAvailable() ? 1 : 0;
+    doc["gt"] = controller->isGrindWeightAvailable() && controller->getSettings().isVolumetricTarget() ? 1 : 0;
     doc["gact"] = controller->isGrindActive() ? 1 : 0;
     doc["up"] = updateAvailableProvider ? updateAvailableProvider() : false;
     // Same text as the display's standby label, so headless users see starting/waiting/error states too.
@@ -635,6 +639,35 @@ void WebSocketHandler::publishTelemetry() {
             } else {
                 pObj["pt"] = brew->getPhaseDuration();
                 pObj["pp"] = ts - brew->currentPhaseStarted;
+            }
+        } else if (process->getType() == MODE_GRIND && process->isDelegated()) {
+            // The grinder's own grind: its phase and weight, no GaggiMate relay.
+            const GbwGrindTracker &tracker = static_cast<GrindByWeightProcess *>(process)->getTracker();
+            const uint32_t end = tracker.isActive() ? millis() : tracker.endTime();
+            pObj["s"] = "grind";
+            switch (tracker.phase()) {
+            case GbwGrindTracker::Phase::STARTING:
+                pObj["l"] = "Starting";
+                break;
+            case GbwGrindTracker::Phase::LEAD_IN:
+                pObj["l"] = "Lead-in";
+                break;
+            case GbwGrindTracker::Phase::GRINDING:
+                pObj["l"] = "Grinding";
+                break;
+            default:
+                pObj["l"] = tracker.endReason() == GbwGrindTracker::End::LINK_LOST       ? "Grinder lost"
+                            : tracker.endReason() == GbwGrindTracker::End::START_REFUSED ? "Start refused"
+                            : tracker.endReason() == GbwGrindTracker::End::START_TIMEOUT ? "No answer"
+                                                                                         : "Finished";
+                break;
+            }
+            pObj["e"] = end - tracker.startTime();
+            pObj["tt"] = "volumetric";
+            pObj["pt"] = tracker.targetWeight();
+            pObj["pp"] = tracker.weight();
+            if (!tracker.error().empty()) {
+                pObj["err"] = tracker.error();
             }
         } else if (process->getType() == MODE_GRIND) {
             auto *grind = static_cast<GrindProcess *>(process);

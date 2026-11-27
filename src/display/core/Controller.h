@@ -7,6 +7,7 @@
 #include "SystemInfo.h"
 #include <WiFi.h>
 #include <atomic>
+#include <cmath>
 #include <display/core/ButtonHandler.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
@@ -75,6 +76,12 @@ class Controller {
     bool isAutotuning() const;
     bool isReady() const;
     bool isVolumetricAvailable() const;
+    // Grind paths only (never brew): a connected grinder that grinds to a weight on its own scale, and whether the grind
+    // screen / web grind card may offer the weight mode at all (grinder or scale).
+    bool isGrindByWeightAvailable() const;
+    bool isGrindWeightAvailable() const;
+    // Weight range the grind target may take; the grinder's dose range when it grinds by weight, else the brew range.
+    void getGrindTargetRange(double &minGrams, double &maxGrams) const;
     bool isSDCard() const { return sdcard; }
     virtual float getTargetPressure() const { return targetPressure; }
     virtual float getTargetFlow() const { return targetFlow; }
@@ -217,6 +224,9 @@ class Controller {
     // so plugin handlers never run under the lock (avoids lock-order inversions).
     bool isActiveLocked() const { return currentProcess != nullptr && currentProcess->isActive(); }
     void startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events);
+    void activateGrindByWeight();
+    void publishGrindByWeightWeight();
+    bool grindByWeightOwnsWeight() const;
     void deactivateLocked(std::vector<const char *> &events);
     void afterDeactivate();
     // Relax the BLE interval only once the stop command has been acknowledged (see afterDeactivate()).
@@ -303,6 +313,7 @@ class Controller {
     std::unique_ptr<Process> lastProcess;
 
     unsigned long grindActiveUntil = 0;
+    float lastGbwWeight = NAN; // last grinder weight published to the display/web, loop task only
     unsigned long lastPing = 0;
     unsigned long lastProgress = 0;
     unsigned long lastAction = 0;

@@ -57,6 +57,14 @@ copy of them. It differs from the Motto in these ways:
   outside its limits, is left out and the rest still goes.
 - The protocol has no authentication; anyone in Bluetooth range can start the grinder while its link is on.
 
+How GaggiMate uses it (`Controller::isGrindByWeightAvailable()`, `display/core/GrindRouting.h`): only the grind paths
+see the capability, never brew-by-weight or `isVolumetricAvailable()`. The grind screen and the web grind card offer the
+weight mode while the grinder is capable (it wins over a Bluetooth scale), and START in weight mode sends
+`startGrindByWeight(grams)` with the grind target as its transient grams: the Profile Dose is never written from there and
+GaggiMate's grind relay does not run. A relay-less grind process (`GrindByWeightProcess`) follows `getGrindProgress()`
+(lead-in, grinding, weight, result); STOP sends `stopGrind()` at once, and a refused or lost start, a lost link or a grinder
+that leaves the grind end it. It never feeds the predictive grind delay and fires no `controller:grind:*` events.
+
 The scanner lists a grinder only if its name starts with `jaapp-gbw`; a board still on firmware with the older name
 `GrindByWeight` speaks another protocol and is not claimed.
 

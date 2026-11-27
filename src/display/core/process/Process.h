@@ -24,6 +24,11 @@ class Process {
     virtual int getType() = 0;
 
     virtual void updateVolume(double volume) = 0;
+
+    // A process that an external device runs (grind by weight): GaggiMate drives no output and its grind relay
+    // events and delay learning do not apply. cancel() tells that device to stop; called when the process is ended early.
+    virtual bool isDelegated() const { return false; }
+    virtual void cancel() {}
 };
 
 enum class ProcessTarget { VOLUMETRIC, TIME };
