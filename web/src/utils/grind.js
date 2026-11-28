@@ -14,3 +14,10 @@ export function grindTabAvailable(settings, capabilities, grindByWeight) {
 export function grindWeightEnabled(grindWeightAvailable, grindTarget) {
   return !!grindWeightAvailable && Number(grindTarget) === 1;
 }
+
+// Short firmware text for a refused or failed grind-by-weight start, shown as plain text on the grind card.
+// Anything but a string (including the explicit null that clears the notice) gives no notice.
+export function grindNoticeText(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, 60);
+}

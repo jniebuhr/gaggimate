@@ -9,6 +9,7 @@ import TargetToggle from '../TargetToggle.jsx';
 import Adjuster from '../Adjuster.jsx';
 import { FlushButton } from '../FlushButton.jsx';
 import { grindWeightEnabled } from '../../../utils/grind.js';
+import { Notice } from '../../../app/Notice.jsx';
 
 export function ActionCard({
   mode,
@@ -28,6 +29,7 @@ export function ActionCard({
   changeTarget,
   grindTarget,
   grindWeightAvailable = false,
+  grindNotice = '',
   grindTargetDuration,
   grindTargetVolume,
   raiseTarget,
@@ -81,6 +83,7 @@ export function ActionCard({
             onDecrease={lowerTarget}
             onIncrease={raiseTarget}
           />
+          {grindNotice && <Notice variant='warning'>{grindNotice}</Notice>}
         </div>
       )}
       {!showStandby && (
@@ -140,6 +143,7 @@ ActionCard.propTypes = {
   isGrinding: PropTypes.bool.isRequired,
   isGrindAvailable: PropTypes.bool.isRequired,
   grindWeightAvailable: PropTypes.bool,
+  grindNotice: PropTypes.string,
   isFlushing: PropTypes.bool.isRequired,
   activate: PropTypes.func.isRequired,
   deactivate: PropTypes.func.isRequired,

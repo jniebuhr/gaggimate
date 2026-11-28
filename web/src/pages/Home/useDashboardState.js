@@ -161,6 +161,7 @@ export function useDashboardState() {
     brewTarget: !!s.brewTarget,
     grindTarget: s.grindTarget,
     grindWeightAvailable: !!s.grindWeightAvailable,
+    grindNotice: s.grindNotice || '',
     grindTargetDuration: s.grindTargetDuration,
     grindTargetVolume: s.grindTargetVolume,
     selectedProfile: s.selectedProfile,
