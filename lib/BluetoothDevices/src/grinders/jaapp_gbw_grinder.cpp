@@ -223,6 +223,7 @@ void JaappGbwGrinder::handlePeriodInfo(const jgbw::Message &message) {
         progress.target = period.target;
         progress.phase = period.phase;
         progress.blocked = period.blocked;
+        progress.devState = jgbw::devStateName(period.state);
     }
     setState(jgbw::toGrinderState(period.state));
     transfer.onPeriod(period.state, period.profileRev, millis());

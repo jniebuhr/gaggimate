@@ -44,7 +44,8 @@ copy of them. It differs from the Motto in these ways:
   are false before the handshake, for any other `device` value and after the link is lost. The grinder has no feed rpm.
 - Start and stop: `startGrindByWeight(grams)` (5.0 to 60.0 g, the grinder waits 3 s in a lead-in that a person at the
   grinder can cancel) and `stopGrind()`, which goes out at once even while another request waits. Weight, phase, target and
-  the result of the last grind are in `getGrindProgress()`. Both calls may come from any task; `update()` sends them, as no
+  the result of the last grind are in `getGrindProgress()`; its `devState` names the grinder's own state (`IDLE`, `DONE`,
+  `SETTING`, `WARNING`, ...), which tells a `NOT_READY` on the result screen from one in a menu. Both calls may come from any task; `update()` sends them, as no
   NimBLE call may be made elsewhere.
 - Profile transfer: `applySettings()` hands over the recipe's dose (required), grind size and rpm, which become the
   grinder's Profile Dose and appear on its PROFILE page (`select`). The grinder replaces the whole profile, so a size or rpm
@@ -63,7 +64,7 @@ weight mode while the grinder is capable (it wins over a Bluetooth scale), and S
 `startGrindByWeight(grams)` with the grind target as its transient grams: the Profile Dose is never written from there and
 GaggiMate's grind relay does not run. A relay-less grind process (`GrindByWeightProcess`) follows `getGrindProgress()`
 (lead-in, grinding, weight, result); STOP sends `stopGrind()` at once, and a refused or lost start, a lost link or a grinder
-that leaves the grind end it. Standby and errors end the process first, and the plugin flushes the pending stop before it disconnects. A lost controller link only switches to standby: the Bluetooth link drops, the process ends as lost and the grinder finishes by itself. It never feeds the predictive grind delay and fires no `controller:grind:*` events.
+that leaves the grind end it. Standby and errors end the process first, and the plugin flushes the pending stop before it disconnects. A lost controller link only switches to standby: the Bluetooth link drops, the process ends as lost and the grinder finishes by itself. It never feeds the predictive grind delay and fires no `controller:grind:*` events. A refused start or a grinder fault shows one short text for 3 s (`display/core/GrindNotice.h`, web telemetry key `gn`): a fixed table, never anything the grinder sends, and "GBW fault, unknown reason" for codes it does not know. A normal result or a stop from GaggiMate shows none.
 
 The scanner lists a grinder only if its name starts with `jaapp-gbw`; a board still on firmware with the older name
 `GrindByWeight` speaks another protocol and is not claimed.

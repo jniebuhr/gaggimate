@@ -42,6 +42,8 @@ constexpr uint32_t START_HOLD_GRACE_MS = 2000; // added to the lead-in before a 
 // Grinder state as announced by periodInfo.devState; strings this client does not know map to UNKNOWN.
 enum class DevState : uint8_t { UNKNOWN, IDLE, STARTING, GRINDING, DONE, SETTING, UPDATING, WARNING };
 DevState parseDevState(const char *devState);
+// The wire name of a state ("UNKNOWN" for anything else); the inverse of parseDevState().
+const char *devStateName(DevState state);
 // STARTING counts as BUSY: the motor is not running yet.
 GrinderState toGrinderState(DevState state);
 

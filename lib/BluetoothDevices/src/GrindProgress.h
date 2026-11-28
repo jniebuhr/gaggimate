@@ -21,7 +21,8 @@ struct GrindProgress {
     float target = -1.0f;      // grams, negative when no grind is running or about to
     std::string phase;         // driver-specific grind phase while grinding, else empty
     std::string blocked;       // why a start would be refused right now, empty when it would not
-    std::string startError;    // error code of the last refused start, cleared by the next start
+    std::string devState;      // driver-specific detail of the grinder's own state (e.g. "DONE", "SETTING"), empty if unknown
+    std::string startError;   // error code of the last refused start, cleared by the next start
     bool hasResult = false;    // result holds the last grind finished since connecting
     GrindResult result;
 };

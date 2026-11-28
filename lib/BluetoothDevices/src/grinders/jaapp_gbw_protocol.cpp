@@ -27,6 +27,28 @@ DevState parseDevState(const char *devState) {
     return DevState::UNKNOWN;
 }
 
+const char *devStateName(DevState state) {
+    switch (state) {
+    case DevState::IDLE:
+        return "IDLE";
+    case DevState::STARTING:
+        return "STARTING";
+    case DevState::GRINDING:
+        return "GRINDING";
+    case DevState::DONE:
+        return "DONE";
+    case DevState::SETTING:
+        return "SETTING";
+    case DevState::UPDATING:
+        return "UPDATING";
+    case DevState::WARNING:
+        return "WARNING";
+    case DevState::UNKNOWN:
+    default:
+        return "UNKNOWN";
+    }
+}
+
 GrinderState toGrinderState(DevState state) {
     switch (state) {
     case DevState::IDLE:

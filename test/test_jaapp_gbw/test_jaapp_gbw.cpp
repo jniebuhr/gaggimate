@@ -466,6 +466,26 @@ static void test_dev_state_mapping() {
     TEST_ASSERT_TRUE(GrinderState::UNKNOWN == toGrinderState(DevState::UNKNOWN));
 }
 
+static void test_dev_state_name_round_trips() {
+    const DevState all[] = {DevState::UNKNOWN, DevState::IDLE,    DevState::STARTING, DevState::GRINDING,
+                            DevState::DONE,    DevState::SETTING, DevState::UPDATING, DevState::WARNING};
+    for (DevState state : all) {
+        TEST_ASSERT_TRUE(state == parseDevState(devStateName(state)));
+    }
+    TEST_ASSERT_EQUAL_STRING("IDLE", devStateName(DevState::IDLE));
+    TEST_ASSERT_EQUAL_STRING("STARTING", devStateName(DevState::STARTING));
+    TEST_ASSERT_EQUAL_STRING("GRINDING", devStateName(DevState::GRINDING));
+    TEST_ASSERT_EQUAL_STRING("DONE", devStateName(DevState::DONE));
+    TEST_ASSERT_EQUAL_STRING("SETTING", devStateName(DevState::SETTING));
+    TEST_ASSERT_EQUAL_STRING("UPDATING", devStateName(DevState::UPDATING));
+    TEST_ASSERT_EQUAL_STRING("WARNING", devStateName(DevState::WARNING));
+    TEST_ASSERT_EQUAL_STRING("UNKNOWN", devStateName(DevState::UNKNOWN));
+    // An unknown wire string ends up as "UNKNOWN", never echoed.
+    TEST_ASSERT_EQUAL_STRING("UNKNOWN", devStateName(parseDevState("FUTURE_STATE")));
+    TEST_ASSERT_EQUAL_STRING("UNKNOWN", devStateName(parseDevState(nullptr)));
+    TEST_ASSERT_EQUAL_STRING("UNKNOWN", devStateName(static_cast<DevState>(200)));
+}
+
 static void test_parse_tolerates_unknown_and_invalid_input() {
     Message message;
     TEST_ASSERT_FALSE(parseMessage("not json", message));
@@ -1177,6 +1197,7 @@ int main(int, char **) {
     RUN_TEST(test_capabilities_are_false_without_base_info);
     RUN_TEST(test_capabilities_for_another_device_or_flag_false);
     RUN_TEST(test_dev_state_mapping);
+    RUN_TEST(test_dev_state_name_round_trips);
     RUN_TEST(test_parse_tolerates_unknown_and_invalid_input);
     RUN_TEST(test_profile_from_settings_dose_only);
     RUN_TEST(test_profile_from_settings_full);

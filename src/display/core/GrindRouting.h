@@ -115,6 +115,7 @@ class GbwGrindTracker {
         }
         if (progress.state == GrinderState::GRINDING) {
             sawActivity = true;
+            grindingSeen_ = true;
             phase_ = Phase::GRINDING;
             return false;
         }
@@ -138,6 +139,8 @@ class GbwGrindTracker {
     }
 
     bool isActive() const { return phase_ != Phase::ENDED; }
+    // The grinder reported GRINDING at some point (the lead-in alone does not count).
+    bool grindingSeen() const { return grindingSeen_; }
     // Result window over: nothing more to learn from the grinder.
     bool isComplete(uint32_t now) const {
         return phase_ == Phase::ENDED && (hasResult_ || end_ != End::DONE || now - endedAt >= RESULT_WAIT_MS);
@@ -174,6 +177,7 @@ class GbwGrindTracker {
     Phase phase_ = Phase::STARTING;
     End end_ = End::NONE;
     bool sawActivity = false;
+    bool grindingSeen_ = false;
     bool weightKnown = false;
     float weight_ = 0.0f;
     bool hasResult_ = false;
