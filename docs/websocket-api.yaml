@@ -807,13 +807,15 @@ components:
             type: boolean
         required: [tp]
     LiveBrewStartRequest:
-      summary: Request manual Live Brew. Only firmware advertising lb=true and valid lbl bounds may execute it; otherwise the response is unsupported and no pump command is issued. Start may omit pressure/flow; firmware starts with both outputs at zero until a set request arrives.
+      summary: Start manual Live Brew from the first deliberate pressure gesture. Entering Brew mode alone never starts a process or timer; pressure is the primary target and flow is telemetry.
       payload:
         type: object
         properties:
           tp: {type: string, enum: ['req:live-brew:start']}
           rid: {type: string}
-        required: [tp]
+          pressure: {type: number}
+          flow: {type: number}
+        required: [tp, pressure, flow]
     LiveBrewStopRequest:
       summary: Stop a firmware-supported manual Live Brew session. Implementations must fail safe on disconnect.
       payload:
@@ -834,6 +836,15 @@ components:
         required: [tp, pressure, flow]
     LiveBrewStartResponse:
       $ref: '#/components/messages/LiveBrewResponse'
+    LiveBrewPressureRequest:
+      summary: Change only the manual pressure target; measured flow remains telemetry and is never a co-equal UI target.
+      payload:
+        type: object
+        properties:
+          tp: {type: string, enum: ['req:live-brew:set-pressure']}
+          rid: {type: string}
+          pressure: {type: number}
+        required: [tp, pressure]
     LiveBrewStopResponse:
       $ref: '#/components/messages/LiveBrewResponse'
     LiveBrewSetResponse:
@@ -842,7 +853,7 @@ components:
       payload:
         type: object
         properties:
-          tp: {type: string, enum: ['res:live-brew:start', 'res:live-brew:stop', 'res:live-brew:set']}
+          tp: {type: string, enum: ['res:live-brew:start', 'res:live-brew:stop', 'res:live-brew:set', 'res:live-brew:set-pressure']}
           rid: {type: string}
           success: {type: boolean}
           error: {type: string, enum: [unsupported, rejected, invalid, notReady, busy]}

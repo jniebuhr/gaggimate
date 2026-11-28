@@ -6,7 +6,7 @@ import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { MODES } from './utils.js';
 import { t } from '@lingui/core/macro';
 import { computeWaterLevel } from '../../utils/waterLevel.js';
-import { clampLiveBrewSetpoint, liveBrewLimitsAreValid, liveBrewStartIsSafe } from '../../utils/liveBrew.js';
+import { liveBrewLimitsAreValid, liveBrewPressureRequest, liveBrewStartIsSafe } from '../../utils/liveBrew.js';
 
 const status = computed(() => machine.value.status);
 const capabilities = computed(() => machine.value.capabilities);
@@ -104,22 +104,23 @@ export function useDashboardState() {
     setFlushPending(false);
   };
 
-  const startLiveBrew = () => {
+  // Live Brew is prepared by entering Brew mode, but only a deliberate pressure
+  // gesture sends the start request and therefore starts the firmware timer.
+  const startLiveBrew = pressure => {
     if (!liveBrewStartIsSafe({ connected: connected.value, systemReady, available: liveBrewAvailable, limits: liveBrewLimits })) return false;
-    if (!window.confirm('Start Live Brew? You will control pressure and flow manually.')) return false;
-    send('req:live-brew:start');
+    const request = liveBrewPressureRequest({ active: false, pressure, limits: liveBrewLimits });
+    if (request === null) return false;
+    send(request);
     return true;
   };
   const stopLiveBrew = () => {
     if (connected.value && liveBrewActive) send('req:live-brew:stop');
   };
-  const setLiveBrew = (pressure, flow) => {
+  const setLiveBrewPressure = pressure => {
     if (!liveBrewActive || !liveBrewLimitsAreValid(liveBrewLimits)) return;
-    apiService.send({
-      tp: 'req:live-brew:set',
-      pressure: clampLiveBrewSetpoint(pressure, liveBrewLimits.minPressure, liveBrewLimits.maxPressure),
-      flow: clampLiveBrewSetpoint(flow, liveBrewLimits.minFlow, liveBrewLimits.maxFlow),
-    });
+    const request = liveBrewPressureRequest({ active: true, pressure, limits: liveBrewLimits });
+    if (request === null) return;
+    apiService.send(request);
   };
 
   const startFlush = () => {
@@ -224,6 +225,6 @@ export function useDashboardState() {
     changeTarget,
     startLiveBrew,
     stopLiveBrew,
-    setLiveBrew,
+    setLiveBrewPressure,
   };
 }

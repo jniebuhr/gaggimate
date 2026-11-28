@@ -19,6 +19,21 @@ export function clampLiveBrewSetpoint(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Convert a vertical control position (0 = bottom, 1 = top) to pressure.
+export function pressureFromVerticalPosition(position, min, max) {
+  const clampedPosition = clampLiveBrewSetpoint(position, 0, 1);
+  if (clampedPosition === null) return null;
+  const value = min + clampedPosition * (max - min);
+  return clampLiveBrewSetpoint(Math.round(value * 10) / 10, min, max);
+}
+
+export function liveBrewPressureRequest({ active, pressure, limits }) {
+  const nextPressure = clampLiveBrewSetpoint(pressure, limits?.minPressure, limits?.maxPressure);
+  if (nextPressure === null) return null;
+  return active
+    ? { tp: 'req:live-brew:set-pressure', pressure: nextPressure }
+    : { tp: 'req:live-brew:start', pressure: nextPressure, flow: limits.minFlow };
+}
 export function liveBrewStartIsSafe({ connected, systemReady, available, limits }) {
   return !!connected && !!systemReady && !!available && liveBrewLimitsAreValid(limits);
 }

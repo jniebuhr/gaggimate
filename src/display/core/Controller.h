@@ -79,6 +79,7 @@ class Controller {
     float getLiveBrewMaxFlow() const;
     bool startLiveBrew(float pressure, float flow);
     bool setLiveBrewSetpoints(float pressure, float flow);
+    bool setLiveBrewPressure(float pressure);
     void stopLiveBrew();
     bool isUpdating() const;
     bool isAutotuning() const;

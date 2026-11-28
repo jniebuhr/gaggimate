@@ -308,7 +308,7 @@ void WebSocketHandler::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocke
                 } else if (msgType == "req:flush:stop") {
                     handleFlushStop(client->id(), doc);
                 } else if (msgType == "req:live-brew:start" || msgType == "req:live-brew:stop" ||
-                           msgType == "req:live-brew:set") {
+                           msgType == "req:live-brew:set" || msgType == "req:live-brew:set-pressure") {
                     handleLiveBrewRequest(client->id(), doc);
                 } else if (auto it = pluginRequestHandlers.find(msgType); it != pluginRequestHandlers.end()) {
                     it->second(cid, doc);
@@ -651,8 +651,8 @@ void WebSocketHandler::handleLiveBrewRequest(uint32_t clientId, JsonDocument &re
     bool success = false;
     const bool available = controller->isLiveBrewAvailable();
     if (requestType == "req:live-brew:start" && available && liveBrewOwner == 0) {
-        // Start is intentionally zero-output until the operator sends the first setpoint.
-        // The set request is the only path that can enable pump pressure/flow.
+        // The first deliberate UI gesture supplies the initial pressure and starts
+        // the process/timer. Entering Brew mode never reaches this handler.
         const float pressure = request["pressure"] | 0.0f;
         const float flow = request["flow"] | 0.0f;
         success = controller->startLiveBrew(pressure, flow);
@@ -662,6 +662,8 @@ void WebSocketHandler::handleLiveBrewRequest(uint32_t clientId, JsonDocument &re
         controller->stopLiveBrew();
         liveBrewOwner = 0;
         success = true;
+    } else if (requestType == "req:live-brew:set-pressure" && liveBrewOwner == clientId && request["pressure"].is<float>()) {
+        success = controller->setLiveBrewPressure(request["pressure"].as<float>());
     } else if (requestType == "req:live-brew:set" && liveBrewOwner == clientId && request["pressure"].is<float>() &&
                request["flow"].is<float>()) {
         success = controller->setLiveBrewSetpoints(request["pressure"].as<float>(), request["flow"].as<float>());
@@ -669,7 +671,7 @@ void WebSocketHandler::handleLiveBrewRequest(uint32_t clientId, JsonDocument &re
     response["success"] = success;
     if (!success)
         response["error"] = available ? "rejected" : "unsupported";
-    if (requestType == "req:live-brew:set" && success) {
+    if ((requestType == "req:live-brew:set" || requestType == "req:live-brew:set-pressure") && success) {
         response["pressure"] = controller->getTargetPressure();
         response["flow"] = controller->getTargetFlow();
     }

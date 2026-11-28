@@ -266,6 +266,10 @@ msgstr "お気に入りに追加"
 msgid "Address"
 msgstr "アドレス"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Adjust pressure or choose a preset to arm the shot. The timer starts on that first action."
+msgstr ""
+
 #: src/pages/Statistics/components/toolbar/subcomponents.jsx
 msgid "Advanced"
 msgstr "詳細設定"
@@ -383,6 +387,10 @@ msgstr "適用してコントローラーを待機中…"
 #: src/pages/ShotAnalyzer/components/library/LibraryPanel.jsx
 msgid "Are you sure you want to delete \"{itemName}\"?"
 msgstr "「{itemName}」を削除してもよろしいですか？"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Armed"
+msgstr ""
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "At how many bars should the pump assist stop. This makes it so the pump will only run when steam is flowing."
@@ -585,6 +593,10 @@ msgstr "バランス/味"
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Balanced"
 msgstr "バランス良好"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "bar"
+msgstr ""
 
 #: src/pages/ShotAnalyzer/utils/constants.js
 msgid "Basic Metrics"
@@ -1163,6 +1175,10 @@ msgstr "<1>Caffinnova S.r.l.</1> がイタリアで <0>{randomIcon}</0> を込�
 #: src/pages/ProfileEdit/index.jsx
 msgid "Create Profile"
 msgstr "プロファイルを作成"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Current"
+msgstr ""
 
 #: src/utils/pumpFlowCalibration.js
 msgid "Current coefficients are not numeric: \"{raw}\""
@@ -2654,6 +2670,14 @@ msgstr "液体抵抗"
 msgid "Liquid Resistance (bar·s/mL)"
 msgstr "液体抵抗 (bar·s/mL)"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Live Brew · manual pressure"
+msgstr ""
+
+#: src/utils/panelDefinitions.js
+msgid "Live Brew (manual)"
+msgstr ""
+
 #: src/app/machines.js
 msgid "live connection failed ({reason})"
 msgstr "ライブ接続に失敗しました（{reason}）"
@@ -2919,6 +2943,10 @@ msgstr "最大圧力（0 = 無視）"
 msgid "Maximum Pump Power (0 - 1)"
 msgstr "最大ポンプ出力（0 - 1）"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Measured flow"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/services/ReplayVideoExportService.js
 msgid "MediaRecorder is not supported in this browser."
 msgstr "このブラウザーは MediaRecorder に対応していません。"
@@ -2973,6 +3001,10 @@ msgstr "最小/最大"
 msgid "Minimum Pump Power (0 - 1)"
 msgstr "ポンプ最小出力 (0 - 1)"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "ml/s"
+msgstr ""
+
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
 msgid "Mode"
@@ -3012,6 +3044,10 @@ msgstr "{label} を一番下へ移動"
 #: src/pages/ProfileList/index.jsx
 msgid "Move {label} to top"
 msgstr "{label} を一番上へ移動"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Move the pressure control at any time. Flow is measured telemetry."
+msgstr ""
 
 #: src/pages/ProfileList/index.jsx
 msgid "Move to bottom"
@@ -3475,6 +3511,10 @@ msgstr "パスワード"
 msgid "Password"
 msgstr "パスワード"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Pause"
+msgstr ""
+
 #: src/pages/Home/utils.js
 msgctxt "process action"
 msgid "Pause"
@@ -3692,6 +3732,10 @@ msgstr "優先するスケールソース"
 #: src/pages/Home/cards/ActionCard.jsx
 msgid "Preheating..."
 msgstr "予熱中..."
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Preinfuse"
+msgstr ""
 
 #: src/pages/Home/utils.js
 msgid "Preinfusion"
@@ -4196,6 +4240,10 @@ msgstr "比率の目標"
 msgid "Raw Data Points"
 msgstr "生データポイント"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Ready — touch to start"
+msgstr ""
+
 #: src/app/notifications.js
 msgid "Ready to brew"
 msgstr "抽出の準備ができました"
@@ -4415,6 +4463,10 @@ msgstr "もう一度実行"
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Run Setup Wizard"
 msgstr "セットアップウィザードを実行"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Running"
+msgstr ""
 
 #: src/components/PumpFlowCalibration/Footer.jsx
 msgid "Running shot..."
@@ -5335,6 +5387,10 @@ msgctxt "shot stop"
 msgid "Stop"
 msgstr "停止"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Stop Live Brew"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableChrome.jsx
 msgid "Stop reason"
 msgstr "停止理由"
@@ -5495,6 +5551,10 @@ msgstr "風袋引き"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Tare the scale, then place a known weight and calibrate each load cell."
 msgstr "スケールの風袋引きを行ってから既知の重さの分銅を載せ、各ロードセルをキャリブレーションします。"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Target"
+msgstr ""
 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgctxt "process"

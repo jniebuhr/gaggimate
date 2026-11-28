@@ -266,6 +266,10 @@ msgstr "Zu Favoriten hinzufügen"
 msgid "Address"
 msgstr "Adresse"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Adjust pressure or choose a preset to arm the shot. The timer starts on that first action."
+msgstr ""
+
 #: src/pages/Statistics/components/toolbar/subcomponents.jsx
 msgid "Advanced"
 msgstr "Erweitert"
@@ -383,6 +387,10 @@ msgstr "Wird angewendet, warte auf Controller…"
 #: src/pages/ShotAnalyzer/components/library/LibraryPanel.jsx
 msgid "Are you sure you want to delete \"{itemName}\"?"
 msgstr "Möchtest du „{itemName}“ wirklich löschen?"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Armed"
+msgstr ""
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "At how many bars should the pump assist stop. This makes it so the pump will only run when steam is flowing."
@@ -585,6 +593,10 @@ msgstr "Balance/Geschmack"
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Balanced"
 msgstr "Ausgewogen"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "bar"
+msgstr ""
 
 #: src/pages/ShotAnalyzer/utils/constants.js
 msgid "Basic Metrics"
@@ -1163,6 +1175,10 @@ msgstr "Mit <0>{randomIcon}</0> in Italien gefertigt von <1>Caffinnova S.r.l.</1
 #: src/pages/ProfileEdit/index.jsx
 msgid "Create Profile"
 msgstr "Profil erstellen"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Current"
+msgstr ""
 
 #: src/utils/pumpFlowCalibration.js
 msgid "Current coefficients are not numeric: \"{raw}\""
@@ -2654,6 +2670,14 @@ msgstr "Flüssigkeitswiderstand"
 msgid "Liquid Resistance (bar·s/mL)"
 msgstr "Flüssigkeitswiderstand (bar·s/mL)"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Live Brew · manual pressure"
+msgstr ""
+
+#: src/utils/panelDefinitions.js
+msgid "Live Brew (manual)"
+msgstr ""
+
 #: src/app/machines.js
 msgid "live connection failed ({reason})"
 msgstr "Live-Verbindung fehlgeschlagen ({reason})"
@@ -2919,6 +2943,10 @@ msgstr "Maximaler Druck (0 = ignorieren)"
 msgid "Maximum Pump Power (0 - 1)"
 msgstr "Maximale Pumpenleistung (0 - 1)"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Measured flow"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/services/ReplayVideoExportService.js
 msgid "MediaRecorder is not supported in this browser."
 msgstr "MediaRecorder wird in diesem Browser nicht unterstützt."
@@ -2973,6 +3001,10 @@ msgstr "Min./Max."
 msgid "Minimum Pump Power (0 - 1)"
 msgstr "Minimale Pumpenleistung (0 - 1)"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "ml/s"
+msgstr ""
+
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
 msgid "Mode"
@@ -3012,6 +3044,10 @@ msgstr "{label} nach unten verschieben"
 #: src/pages/ProfileList/index.jsx
 msgid "Move {label} to top"
 msgstr "{label} nach oben verschieben"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Move the pressure control at any time. Flow is measured telemetry."
+msgstr ""
 
 #: src/pages/ProfileList/index.jsx
 msgid "Move to bottom"
@@ -3475,6 +3511,10 @@ msgstr "Passwort"
 msgid "Password"
 msgstr "Passwort"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Pause"
+msgstr ""
+
 #: src/pages/Home/utils.js
 msgctxt "process action"
 msgid "Pause"
@@ -3692,6 +3732,10 @@ msgstr "Bevorzugte Waagenquelle"
 #: src/pages/Home/cards/ActionCard.jsx
 msgid "Preheating..."
 msgstr "Heizt vor..."
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Preinfuse"
+msgstr ""
 
 #: src/pages/Home/utils.js
 msgid "Preinfusion"
@@ -4196,6 +4240,10 @@ msgstr "Verhältnisziel"
 msgid "Raw Data Points"
 msgstr "Rohdatenpunkte"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Ready — touch to start"
+msgstr ""
+
 #: src/app/notifications.js
 msgid "Ready to brew"
 msgstr "Bereit zum Bezug"
@@ -4415,6 +4463,10 @@ msgstr "Erneut ausführen"
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Run Setup Wizard"
 msgstr "Einrichtungsassistent starten"
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Running"
+msgstr ""
 
 #: src/components/PumpFlowCalibration/Footer.jsx
 msgid "Running shot..."
@@ -5335,6 +5387,10 @@ msgctxt "shot stop"
 msgid "Stop"
 msgstr "Stopp"
 
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Stop Live Brew"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableChrome.jsx
 msgid "Stop reason"
 msgstr "Stoppgrund"
@@ -5495,6 +5551,10 @@ msgstr "Tarieren"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Tare the scale, then place a known weight and calibrate each load cell."
 msgstr "Tariere die Waage, lege dann ein bekanntes Gewicht auf und kalibriere jede Wägezelle."
+
+#: src/pages/Home/cards/LiveBrewCard.jsx
+msgid "Target"
+msgstr ""
 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgctxt "process"

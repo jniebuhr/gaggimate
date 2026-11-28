@@ -1447,6 +1447,12 @@ bool Controller::setLiveBrewSetpoints(float pressureTarget, float flowTarget) {
     return true;
 }
 
+bool Controller::setLiveBrewPressure(float pressureTarget) {
+    if (!isLiveBrewActive() || !std::isfinite(pressureTarget))
+        return false;
+    return setLiveBrewSetpoints(pressureTarget, getTargetFlow());
+}
+
 void Controller::stopLiveBrew() {
     if (isLiveBrewActive())
         deactivate();

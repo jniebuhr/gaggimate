@@ -170,10 +170,12 @@ export const PANEL_DEFINITIONS = [
     props: ds => ({
       active: ds.liveBrewActive,
       limits: ds.liveBrewLimits,
+      currentPressure: ds.currentPressure,
+      currentFlow: ds.currentPuckFlow,
+      targetPressure: ds.targetPressure,
       start: ds.startLiveBrew,
       stop: ds.stopLiveBrew,
-      setpoints: { pressure: ds.targetPressure, flow: ds.targetFlow },
-      setSetpoints: ds.setLiveBrew,
+      setPressure: ds.setLiveBrewPressure,
     }),
   },
 ].map(withTranslatedLabel);
