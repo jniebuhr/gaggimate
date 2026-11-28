@@ -607,6 +607,13 @@ void WebSocketHandler::publishTelemetry() {
     statusDoc["pkr"] = 0;
     statusDoc["pf"] = 0;
     statusDoc["tf"] = 0;
+    // Short text for a refused grind-by-weight start or a grinder fault; an explicit null clears it on merging clients.
+    const std::string grindNotice = controller->getGrindNotice();
+    if (grindNotice.empty()) {
+        statusDoc["gn"] = nullptr;
+    } else {
+        statusDoc["gn"] = grindNotice;
+    }
 
     // Deref under the process lock — other tasks delete the process at any time (GM-147).
     // Released before broadcastJson so the ws send never runs under the lock.

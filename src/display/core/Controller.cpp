@@ -743,6 +743,7 @@ void Controller::loopLogic() {
         settings.setGrindDelay(newGrindDelay);
     }
     publishGrindByWeightWeight();
+    publishGrindByWeightNotice();
 
     unsigned long now = millis();
 
@@ -1423,17 +1424,20 @@ void Controller::activateGrindByWeight() {
     if (!isGrindTargetInRange(grams, static_cast<float>(minGrams), static_cast<float>(maxGrams))) {
         ESP_LOGW(LOG_TAG, "Grind target %.1f g is outside the grinder's range %.1f to %.1f g, not started", grams, minGrams,
                  maxGrams);
+        showGrindNotice(grindRefusalNotice(GRIND_REFUSAL_OUT_OF_RANGE, BLEDevices.getGrindProgress()));
         return;
     }
     const GrindProgress before = BLEDevices.getGrindProgress();
     const std::string blocked = grindStartBlockReason(before);
     if (!blocked.empty()) {
         ESP_LOGW(LOG_TAG, "Grinder cannot start a grind now (%s), not started", blocked.c_str());
+        showGrindNotice(grindRefusalNotice(blocked, before));
         return;
     }
     clear();
     if (!BLEDevices.startGrindByWeight(grams)) {
         ESP_LOGW(LOG_TAG, "Grinder did not take the start of %.1f g", grams);
+        showGrindNotice(grindRefusalNotice(GRIND_REFUSAL_NOT_CONNECTED, before));
         return;
     }
     GrindByWeightProcess::Link link;
@@ -1468,6 +1472,39 @@ void Controller::publishGrindByWeightWeight() {
     }
     lastGbwWeight.store(weight);
     pluginManager->trigger(F("controller:volumetric-measurement:active:change"), "value", normalizeWeightForDisplay(weight));
+}
+
+// Picks up the end-of-grind notice of the grinder's process (once per grind) and shows it.
+void Controller::publishGrindByWeightNotice() {
+    std::string text;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        Process *proc = currentProcess != nullptr ? currentProcess.get() : lastProcess.get();
+        if (proc == nullptr || !proc->isDelegated()) {
+            return;
+        }
+        if (!static_cast<GrindByWeightProcess *>(proc)->takeNotice(text)) {
+            return;
+        }
+    }
+    showGrindNotice(text);
+}
+
+void Controller::showGrindNotice(const std::string &text) {
+    if (text.empty()) {
+        return;
+    }
+    std::lock_guard<std::mutex> guard(grindNoticeMutex);
+    grindNotice = text;
+    grindNoticeSince = millis();
+}
+
+std::string Controller::getGrindNotice() const {
+    std::lock_guard<std::mutex> guard(grindNoticeMutex);
+    if (grindNotice.empty() || millis() - grindNoticeSince >= GRIND_NOTICE_MS) {
+        return "";
+    }
+    return grindNotice;
 }
 
 // True while a grind that a grinder runs shows its weight, so a Bluetooth scale does not fight it for the display.

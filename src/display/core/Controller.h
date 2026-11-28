@@ -85,6 +85,8 @@ class Controller {
     bool isGrindWeightMode() const;
     // Weight range the grind target may take; the grinder's dose range when it grinds by weight, else the brew range.
     void getGrindTargetRange(double &minGrams, double &maxGrams) const;
+    // Short text for a refused grind-by-weight start or a fault, empty once its GRIND_NOTICE_MS are over. Safe from any task.
+    std::string getGrindNotice() const;
     bool isSDCard() const { return sdcard; }
     virtual float getTargetPressure() const { return targetPressure; }
     virtual float getTargetFlow() const { return targetFlow; }
@@ -229,6 +231,9 @@ class Controller {
     void startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events);
     void activateGrindByWeight();
     void publishGrindByWeightWeight();
+    void publishGrindByWeightNotice();
+    // Stores the text for GRIND_NOTICE_MS (empty is ignored); a new one replaces and re-arms the old.
+    void showGrindNotice(const std::string &text);
     bool grindByWeightOwnsWeight() const;
     void deactivateLocked(std::vector<const char *> &events);
     void afterDeactivate();
@@ -317,6 +322,9 @@ class Controller {
     std::unique_ptr<Process> lastProcess;
 
     unsigned long grindActiveUntil = 0;
+    mutable std::mutex grindNoticeMutex; // guards the three fields below; never held across LVGL or WebSocket calls
+    std::string grindNotice;
+    unsigned long grindNoticeSince = 0; // millis() when it was shown; compared by difference, so the wrap is harmless
     std::atomic<float> lastGbwWeight{NAN}; // last grinder weight published; reset by UI/web tasks, compared in the loop task
     unsigned long lastPing = 0;
     unsigned long lastProgress = 0;

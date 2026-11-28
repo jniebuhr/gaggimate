@@ -2,6 +2,7 @@
 #define GRINDBYWEIGHTPROCESS_H
 
 #include <Arduino.h>
+#include <display/core/GrindNotice.h>
 #include <display/core/GrindRouting.h>
 #include <display/core/constants.h>
 #include <display/core/process/Process.h>
@@ -27,6 +28,7 @@ class GrindByWeightProcess : public Process {
 
     void progress() override {
         if (tracker.isComplete(millis())) {
+            computeNotice();
             return;
         }
         const bool sendStop = tracker.update(millis(), link.available(), link.progress());
@@ -38,6 +40,20 @@ class GrindByWeightProcess : public Process {
             ESP_LOGI("GrindByWeight", "Grind ended (reason %d, %s), %.1f g of %.1f g", static_cast<int>(tracker.endReason()),
                      tracker.error().c_str(), tracker.weight(), tracker.targetWeight());
         }
+        computeNotice();
+    }
+
+    // The short text for how this grind ended (see GrindNotice.h), once and only once; false when there is none, it is
+    // not known yet or it was taken already. Caller holds the process lock. The notice is computed here as well because
+    // the controller stops calling progress() as soon as the result window is over.
+    bool takeNotice(std::string &out) {
+        computeNotice();
+        if (!noticeReady || noticeTaken) {
+            return false;
+        }
+        noticeTaken = true;
+        out = notice;
+        return true;
     }
 
     bool isActive() override { return tracker.isActive(); }
@@ -57,9 +73,23 @@ class GrindByWeightProcess : public Process {
     const GbwGrindTracker &getTracker() const { return tracker; }
 
   private:
+    // Decided once, when the tracker is complete (for a DONE grind that is after its result window).
+    void computeNotice() {
+        if (noticeDecided || !tracker.isComplete(millis())) {
+            return;
+        }
+        noticeDecided = true;
+        notice = grindEndNotice(tracker, link.progress());
+        noticeReady = !notice.empty();
+    }
+
     Link link;
     GbwGrindTracker tracker;
     bool logged = false;
+    bool noticeDecided = false;
+    bool noticeReady = false;
+    bool noticeTaken = false;
+    std::string notice;
 };
 
 #endif // GRINDBYWEIGHTPROCESS_H
