@@ -13,6 +13,7 @@
 #include <display/drivers/common/LV_Helper.h>
 #endif
 #include <cmath>
+#include <cstring>
 #include <display/main.h>
 #include <display/plugins/SmartDosePlugin.h>
 #include <display/ui/utils/effects.h>
@@ -423,6 +424,18 @@ void DefaultUI::loop() {
             const lv_opa_t opacity = dosing.state == i + 1 && dosing.blinking && (millis() / 400u) % 2u ? 64 : LV_OPA_COVER;
             if (lv_obj_get_style_img_opa(icon, LV_PART_MAIN) != opacity)
                 lv_obj_set_style_img_opa(icon, opacity, LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
+    }
+    // A refused grind-by-weight start or a grinder fault borrows the grind screen's title line (there is no EEZ label for it).
+    // Stateless: the label is compared with the wanted text, so a recreated screen heals itself and "Grind" returns by itself.
+    static uint32_t lastGrindNoticeUpdate = 0;
+    if (currentScreen == SCREEN_ID_GRIND_SCREEN && objects.main_label4 != nullptr && millis() - lastGrindNoticeUpdate >= 100u) {
+        lastGrindNoticeUpdate = millis();
+        const std::string notice = controller->getGrindNotice(); // copy; its lock is not held here
+        const char *wanted = notice.empty() ? "Grind" : notice.c_str();
+        const char *shown = lv_label_get_text(objects.main_label4);
+        if (shown == nullptr || strcmp(shown, wanted) != 0) {
+            lv_label_set_text(objects.main_label4, wanted);
         }
     }
     lv_task_handler();
