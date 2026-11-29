@@ -142,8 +142,12 @@ void Heater::recordFlow() {
     inputIntervalMs += tickMs;
     if (elementOn)
         elementOnMs += tickMs;
-    if (pumpFlowRate != nullptr && flow > 0.01f)
+    if (pumpFlowRate != nullptr && flow > 0.01f) {
         waterMl += flow * tickMs / 1000.0f;
+        // No valve state known: count it as through the valve, as before.
+        if (valveStatus == nullptr || *valveStatus != 0)
+            valveFlowSeen = true;
+    }
     // Without measured flow (Standard boards) any pump running counts: the boost can't tell a flush from pump assist
     // there, and holding it back after either is the safe side.
     if (pumpFlowRate != nullptr ? flow > HeatUpBoost::FLUSH_FLOW : flowing) {
@@ -156,6 +160,7 @@ void Heater::resetPredictorInputs() {
     inputIntervalMs = 0.0f;
     elementOnMs = 0.0f;
     waterMl = 0.0f;
+    valveFlowSeen = false;
 }
 
 // Caller holds lagMutex (loopPid keeps it through the PID update, so one configuration applies to the whole step).
@@ -181,7 +186,7 @@ void Heater::updateLagCompensation() {
         const float dt = static_cast<float>(now - lastPredictorMs) / 1000.0f;
         lastPredictorMs = now;
         const float duty = inputIntervalMs > 0.0f ? elementOnMs / inputIntervalMs : output / TUNER_OUTPUT_SPAN;
-        predictor.update(dt, duty, waterMl / dt, temperature, setpoint);
+        predictor.update(dt, duty, waterMl / dt, temperature, setpoint, valveFlowSeen);
         resetPredictorInputs();
     }
     controlTemperature = temperature + predictor.getCorrection();

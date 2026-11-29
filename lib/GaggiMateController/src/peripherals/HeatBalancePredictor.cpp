@@ -41,13 +41,13 @@ void HeatBalancePredictor::reset() {
     window.clear();
     windowTime = 0.0f;
     correction = 0.0f;
-    lastFlow = 0.0f;
+    lastValveFlow = false;
 }
 
-float HeatBalancePredictor::update(float dt, float duty, float flow, float measuredTemp, float setpoint) {
+float HeatBalancePredictor::update(float dt, float duty, float flow, float measuredTemp, float setpoint, bool throughValve) {
     if (!isEnabled() || !(dt > 0.0f) || !std::isfinite(measuredTemp)) {
         correction = 0.0f;
-        lastFlow = 0.0f;
+        lastValveFlow = false;
         return correction;
     }
     dt = std::min(dt, MAX_STEP_S);
@@ -56,11 +56,14 @@ float HeatBalancePredictor::update(float dt, float duty, float flow, float measu
 
     const float heaterPower = heaterWatts * duty;
     const float waterPower = flow * WATER_SPECIFIC_HEAT * std::max(measuredTemp - inletTemp, 0.0f);
-    // When the water stops the valve dumps the group's water into the drip tray: boiler water the flow didn't count.
+    // When flow through the valve ends, the valve dumps the group's water into the drip tray: boiler water the flow
+    // didn't count. That holds whether the water stops or carries on with the valve shut (steam pump assist started
+    // straight after a shot); flow with the valve shut (pump assist, a boiler refill) never dumps.
     float waterJ = waterPower * dt;
-    if (flow == 0.0f && lastFlow > 0.0f)
+    const bool valveFlow = flow > 0.0f && throughValve;
+    if (lastValveFlow && !valveFlow)
         waterJ += valveDumpMl * WATER_SPECIFIC_HEAT * std::max(measuredTemp - inletTemp, 0.0f);
-    lastFlow = flow;
+    lastValveFlow = valveFlow;
 
     // Standing losses: at rest near setpoint the heater power that holds temperature is the loss. Learning it
     // keeps the steady-state correction at zero, so the PID still settles the real sensor on setpoint.

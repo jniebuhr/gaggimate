@@ -136,6 +136,7 @@ class Heater {
     float inputIntervalMs = 0.0f;
     float elementOnMs = 0.0f;
     float waterMl = 0.0f;
+    bool valveFlowSeen = false; // some of this step's water went through the open brew valve (see recordFlow())
 
     // Thermal model constants
     static constexpr float WATER_DENSITY = 1.0f;        // g/ml

@@ -47,8 +47,9 @@ class HeatBalancePredictor {
     void seedLoss(float savedWatts);
 
     // Advance the model by dt seconds and return the correction (°C) to add to the measured temperature.
-    // duty: heater on-fraction 0..1 over dt; flow: ml/s of fresh water entering the boiler.
-    float update(float dt, float duty, float flow, float measuredTemp, float setpoint);
+    // duty: heater on-fraction 0..1 over dt; flow: ml/s of fresh water entering the boiler; throughValve: the brew
+    // valve was open while it flowed (false: steam pump assist or a boiler refill, which the valve doesn't dump after).
+    float update(float dt, float duty, float flow, float measuredTemp, float setpoint, bool throughValve = true);
     float getCorrection() const { return correction; }
     float getLossWatts() const { return lossPerC * LOSS_REFERENCE_DELTA_C; } // at the reference temperature
     // Water the valve dumps into the drip tray as the flow stops (ml, <= 0 = none): boiler water the flow didn't count.
@@ -67,7 +68,7 @@ class HeatBalancePredictor {
     float lossPerC = 0.0f; // W per °C above AMBIENT_C
     float valveDumpMl = 0.0f;
     bool lossSeeded = false;
-    float lastFlow = 0.0f; // ml/s at the previous step: its fall to 0 is the valve's dump
+    bool lastValveFlow = false; // the previous step's flow went through the open brew valve: its end is the dump
 
     float heaterWatts = 0.0f;
     float heatCapacity = 0.0f; // J/°C
