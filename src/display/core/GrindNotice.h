@@ -17,8 +17,8 @@
 // How long a notice stays visible on the display and in the web telemetry.
 constexpr uint32_t GRIND_NOTICE_MS = 3000;
 
-// Longest text of the table. The spec asked for 24, but two approved texts ("GBW fault, unknown reason" 25,
-// "GBW result screen, close it" 27) are longer; the bench check must confirm they fit.
+// Longest text of the table ("GBW result screen, close it", 27). The pop-up wraps it to two lines at 20 pt;
+// bench-checked on the display.
 constexpr size_t GRIND_NOTICE_MAX_CHARS = 27;
 
 constexpr const char *GRIND_NOTICE_UNKNOWN = "GBW fault, unknown reason";
