@@ -426,16 +426,51 @@ void DefaultUI::loop() {
                 lv_obj_set_style_img_opa(icon, opacity, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
     }
-    // A refused grind-by-weight start or a grinder fault borrows the grind screen's title line (there is no EEZ label for it).
-    // Stateless: the label is compared with the wanted text, so a recreated screen heals itself and "Grind" returns by itself.
+    // A refused grind-by-weight start or a grinder fault shows as a pop-up in the middle of the grind screen (there is no EEZ
+    // object for it). Created lazily on that screen; the pop-up dies with the screen, so a delete handler clears the pointers.
+    static lv_obj_t *grindNoticeBox = nullptr;
+    static lv_obj_t *grindNoticeLabel = nullptr;
     static uint32_t lastGrindNoticeUpdate = 0;
-    if (currentScreen == SCREEN_ID_GRIND_SCREEN && objects.main_label4 != nullptr && millis() - lastGrindNoticeUpdate >= 100u) {
+    if (currentScreen == SCREEN_ID_GRIND_SCREEN && objects.grind_screen != nullptr && millis() - lastGrindNoticeUpdate >= 100u) {
         lastGrindNoticeUpdate = millis();
         const std::string notice = controller->getGrindNotice(); // copy; its lock is not held here
-        const char *wanted = notice.empty() ? "Grind" : notice.c_str();
-        const char *shown = lv_label_get_text(objects.main_label4);
-        if (shown == nullptr || strcmp(shown, wanted) != 0) {
-            lv_label_set_text(objects.main_label4, wanted);
+        if (!notice.empty() && grindNoticeBox == nullptr) {
+            grindNoticeBox = lv_obj_create(objects.grind_screen);
+            lv_obj_remove_style_all(grindNoticeBox);
+            lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_set_width(grindNoticeBox, 252); // ~70% of the 360 px round screen
+            lv_obj_set_height(grindNoticeBox, LV_SIZE_CONTENT);
+            lv_obj_align(grindNoticeBox, LV_ALIGN_CENTER, 0, 0);
+            lv_obj_set_style_bg_color(grindNoticeBox, lv_color_hex(0xff746c), LV_PART_MAIN);
+            lv_obj_set_style_bg_opa(grindNoticeBox, LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_style_radius(grindNoticeBox, 16, LV_PART_MAIN);
+            lv_obj_set_style_pad_all(grindNoticeBox, 10, LV_PART_MAIN);
+            lv_obj_add_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_event_cb(
+                grindNoticeBox,
+                [](lv_event_t *e) {
+                    grindNoticeBox = nullptr;
+                    grindNoticeLabel = nullptr;
+                },
+                LV_EVENT_DELETE, nullptr);
+            grindNoticeLabel = lv_label_create(grindNoticeBox);
+            lv_obj_set_width(grindNoticeLabel, lv_pct(100));
+            lv_label_set_long_mode(grindNoticeLabel, LV_LABEL_LONG_WRAP);
+            lv_obj_set_style_text_align(grindNoticeLabel, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+            lv_obj_set_style_text_color(grindNoticeLabel, lv_color_hex(0x202020), LV_PART_MAIN);
+        }
+        if (grindNoticeBox != nullptr) {
+            if (notice.empty()) {
+                if (!lv_obj_has_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN))
+                    lv_obj_add_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            } else {
+                const char *shown = lv_label_get_text(grindNoticeLabel);
+                if (shown == nullptr || strcmp(shown, notice.c_str()) != 0)
+                    lv_label_set_text(grindNoticeLabel, notice.c_str());
+                if (lv_obj_has_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN))
+                    lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            }
         }
     }
     lv_task_handler();

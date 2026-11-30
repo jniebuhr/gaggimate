@@ -10,7 +10,7 @@
 // The short text shown when a grind-by-weight start is refused or the grinder's grind ends in a fault. Pure and free of
 // Arduino so it runs in a host test (test_grind_notice).
 //
-// Every text comes from a fixed table (short enough for the grind screen's title line). Nothing the
+// Every text comes from a fixed table (short enough for the grind screen's pop-up, two lines at most). Nothing the
 // grinder sends is ever copied into a text: the link is unauthenticated, so unknown codes and strings map to the generic
 // text. An empty string means "no notice".
 
