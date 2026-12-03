@@ -27,7 +27,7 @@
       "type": "string"
     },
     "doseIn": {
-      "description": "Dose in grams; written automatically at the end of a shot from the profile's dose when empty",
+      "description": "Dose in grams; written automatically at the end of a shot from the last grind's ground weight when there is one, otherwise from the profile's dose, when empty",
       "$ref": "#/definitions/numericString"
     },
     "doseOut": {

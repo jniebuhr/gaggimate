@@ -144,6 +144,12 @@ When a shot is saved and its profile has a dose, the firmware writes that dose t
 the notes already contain one. The dose comes from the profile as it was when the shot started, including any
 temporary adjustments.
 
+If a finished grind left a dose (a Smart Grind By Weight grind with a settled result, or a Bluetooth-scale
+grind that ended within 1.0 g below its target or above it), the next saved shot writes that ground weight
+(rounded to 0.1 g) instead of the profile dose. The value is used once, by the first shot that is saved: a
+shot of 7.5 s or less, which is discarded, a flush, steam or water does not use it. A new grind replaces it and
+entering standby clears it. The profile dose and the brew target are never changed.
+
 ## Shot JSON export
 
 The Shot History card download (`shot-<id>.json`) and the Shot Analyzer export contain the parsed shot log

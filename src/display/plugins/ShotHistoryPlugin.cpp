@@ -288,18 +288,25 @@ void ShotHistoryPlugin::record() {
         isFileOpen = false;
         pluginManager->trigger("history:shot:recorded"); // final weight and pumped water are written
         unsigned long duration = header.durationMs;
-        if (duration <= 7500) { // Exclude failed shots and flushes
+        // The shot's grind dose is used only if this shot is kept and the dose is still the peeked one
+        const float peekedGrindDose = shotGrindDose;
+        const uint16_t peekedGrindGeneration = shotGrindGeneration;
+        shotGrindDose = 0.0f;
+        if (duration <= 7500) { // Exclude failed shots and flushes (a discarded shot does not consume the grind dose)
             fs->remove("/h/" + currentId + ".slog");
         } else {
+            const float grindDose =
+                (peekedGrindDose > 0.0f && controller->consumePendingGrindDose(peekedGrindGeneration)) ? peekedGrindDose : 0.0f;
             controller->getSettings().setHistoryIndex(controller->getSettings().getHistoryIndex() + 1);
             cleanupHistory();
 
             // Merge so notes saved during extended recording keep a user-entered dose
-            if (shotDose > 0.0f) {
+            const float noteDose = shotNoteDose(grindDose, shotDose);
+            if (noteDose > 0.0f) {
                 JsonDocument notes(&psramAllocator);
                 loadNotes(currentId, notes);
                 if (notes["doseIn"].isNull() || notes["doseIn"].as<String>().isEmpty()) {
-                    notes["doseIn"] = String(shotDose, 1);
+                    notes["doseIn"] = String(noteDose, 1);
                     saveNotes(currentId, notes);
                 }
             }
@@ -382,6 +389,11 @@ void ShotHistoryPlugin::startRecording() {
     lastRecordedPhase = 0xFF;                                      // Invalid value to detect first phase
     finalExitReason = static_cast<uint8_t>(PhaseExitReason::NONE); // Reset shot-end reason
     shotDose = 0.0f;
+
+    // Peek (never consume) the dose of the last grind; the shot consumes it only when it is kept (see loop)
+    const auto grindDose = controller->peekPendingGrindDose();
+    pendingShotGrindDose = grindDose.grams;
+    pendingShotGrindGeneration = grindDose.generation;
 }
 
 unsigned long ShotHistoryPlugin::getTime() {
@@ -406,6 +418,14 @@ void ShotHistoryPlugin::endRecording() {
             shotDose = brewProcess->profile.dose; // process copy, unaffected by later temporary adjustments
         }
     }
+
+    // Hand the peeked grind dose over to the shot being saved. Only a recorded (non-utility) shot has one; an older
+    // unsaved value is kept when this shot saw none. shotGrindDose is cleared when its shot is saved or discarded.
+    if (recording && pendingShotGrindDose > 0.0f) {
+        shotGrindDose = pendingShotGrindDose;
+        shotGrindGeneration = pendingShotGrindGeneration;
+    }
+    pendingShotGrindDose = 0.0f;
 
     if (recording && controller && controller->isVolumetricAvailable() && currentActiveWeight > 0) {
         // Start extended recording for any shot with active weight data
