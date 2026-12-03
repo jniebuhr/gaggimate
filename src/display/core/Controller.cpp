@@ -732,6 +732,7 @@ void Controller::loopLogic() {
                 }
             }
         }
+        captureGrindDoseLocked(false);
     }
     if (processEnded)
         afterDeactivate();
@@ -883,6 +884,10 @@ void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vecto
         return;
     }
     processCompleted = false;
+    captureGrindDoseLocked(true); // the process it replaces as lastProcess is decided now, before a new grind clears the value
+    if (process->getType() == MODE_GRIND) {
+        pendingGrindDose.clear(); // a new grind replaces the dose of the last one, also when it fails or is stopped
+    }
     this->currentProcess = std::move(process);
     applyConnectionPriority(); // shot started -> tight BLE interval
     events.push_back("controller:process:start");
@@ -1344,6 +1349,7 @@ void Controller::deactivateLocked(std::vector<const char *> &events) {
     }
     currentProcess->cancel(); // a grinder that runs its own grind is told to stop; no-op for every other process
     lastProcess = std::move(currentProcess);
+    grindDoseDecided = false; // the new lastProcess gets its own decision
     bool utility = false;
     if (lastProcess->getType() == MODE_BREW) {
         utility = static_cast<BrewProcess *>(lastProcess.get())->isUtility();
@@ -1368,7 +1374,35 @@ void Controller::clear() {
     dispatchEvents(events);
 }
 
+// Decides the dose a finished grind leaves for the next shot's history note (chg007). Runs under processMutex, once per
+// grind: from the loop when the grind is complete, or early (final) when lastProcess is about to go: Finish, a new
+// process, standby. A final decision uses what is known by then: the scale weight so far, or no value for a grinder whose
+// result has not arrived. Never writes the profile dose or a target.
+void Controller::captureGrindDoseLocked(bool final) {
+    if (grindDoseDecided || lastProcess == nullptr || lastProcess->getType() != MODE_GRIND) {
+        return;
+    }
+    float dose = 0.0f;
+    if (lastProcess->isDelegated()) {
+        const GbwGrindTracker &tracker = static_cast<GrindByWeightProcess *>(lastProcess.get())->getTracker();
+        if (!final && !tracker.isComplete(millis())) {
+            return;
+        }
+        dose = gbwGrindDose(tracker);
+    } else {
+        auto *grind = static_cast<GrindProcess *>(lastProcess.get());
+        if (!final && !grind->isComplete()) {
+            return;
+        }
+        dose = scaleGrindDose(grind->target == ProcessTarget::VOLUMETRIC, static_cast<float>(grind->grindVolume),
+                              static_cast<float>(grind->currentVolume));
+    }
+    pendingGrindDose.set(dose);
+    grindDoseDecided = true;
+}
+
 void Controller::clearLocked(std::vector<const char *> &events) {
+    captureGrindDoseLocked(true); // before lastProcess is reset
     processCompleted = true;
     if (lastProcess != nullptr && lastProcess->getType() == MODE_BREW) {
         events.push_back("controller:brew:clear");
@@ -1557,6 +1591,12 @@ void Controller::setMode(int newMode) {
     Event modeEvent = pluginManager->trigger("controller:mode:change", "value", newMode);
     const int previousMode = mode;
     mode = modeEvent.getInt("value");
+    if (mode == MODE_STANDBY) {
+        // The grind dose expires on standby (chg007). Decide an undecided grind first so it cannot set the value afterwards.
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        captureGrindDoseLocked(true);
+        pendingGrindDose.clear();
+    }
     if (systemInfo.capabilities.dualBoiler) {
         if (mode == MODE_STANDBY) {
             if (previousMode != MODE_STANDBY && settings.getDefaultSteamMode() == 2)

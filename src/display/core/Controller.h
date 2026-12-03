@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cmath>
 #include <display/core/ButtonHandler.h>
+#include <display/core/GrindDose.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
 #include <display/core/process/Process.h>
@@ -108,6 +109,10 @@ class Controller {
     Process *getProcess() const { return currentProcess.get(); }
     Process *getLastProcess() const { return lastProcess.get(); }
     std::recursive_mutex &getProcessLock() const { return processMutex; }
+    // The grind dose the next shot may use (chg007): lock-free, any task. Peek at the start of a shot, consume it once the
+    // shot is kept, only while the generation still matches.
+    PendingGrindDose::Peek peekPendingGrindDose() const { return pendingGrindDose.peek(); }
+    bool consumePendingGrindDose(PendingGrindDose::Generation generation) { return pendingGrindDose.consumeIfGeneration(generation); }
     Settings &getSettings() { return settings; }
     ProfileManager *getProfileManager() { return profileManager; }
 #ifndef GAGGIMATE_HEADLESS
@@ -242,6 +247,7 @@ class Controller {
     unsigned long relaxRequestedAt = 0;
     static const unsigned long RELAX_TIMEOUT_MS = 1000;
     void clearLocked(std::vector<const char *> &events);
+    void captureGrindDoseLocked(bool final);
     void dispatchEvents(const std::vector<const char *> &events);
 
     // Event handlers
@@ -320,6 +326,10 @@ class Controller {
     mutable std::recursive_mutex processMutex;
     std::unique_ptr<Process> currentProcess;
     std::unique_ptr<Process> lastProcess;
+    // Dose-in left by the last finished grind for the next shot's history note (chg007). Written under processMutex,
+    // read lock-free by the history task. grindDoseDecided: lastProcess's grind has been decided (processMutex).
+    PendingGrindDose pendingGrindDose;
+    bool grindDoseDecided = false;
 
     unsigned long grindActiveUntil = 0;
     mutable std::mutex grindNoticeMutex; // guards the three fields below; never held across LVGL or WebSocket calls
