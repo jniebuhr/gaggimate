@@ -686,7 +686,8 @@ void WebSocketHandler::publishTelemetry() {
             pObj["s"] = "grind";
             pObj["l"] = grind->isActive() ? "Grinding" : "Finished";
             // A grind stopped without a recorded end time has finished == 0; never let the subtraction wrap.
-            pObj["e"] = ts >= grind->started ? ts - grind->started : 0;
+            const unsigned long elapsed = ts >= grind->started ? ts - grind->started : 0;
+            pObj["e"] = elapsed;
             const bool isVolumetric = grind->target == ProcessTarget::VOLUMETRIC && controller->isVolumetricAvailable();
             pObj["tt"] = isVolumetric ? "volumetric" : "time";
             if (isVolumetric) {
@@ -694,7 +695,7 @@ void WebSocketHandler::publishTelemetry() {
                 pObj["pp"] = grind->currentVolume;
             } else {
                 pObj["pt"] = grind->time;
-                pObj["pp"] = ts - grind->started;
+                pObj["pp"] = elapsed;
             }
         }
     }
