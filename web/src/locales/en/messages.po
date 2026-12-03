@@ -3367,6 +3367,10 @@ msgstr "Notifications are blocked. Allow them for GaggiMate in your phone's sett
 msgid "Now Brewing"
 msgstr "Now Brewing"
 
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr "Now Grinding"
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"

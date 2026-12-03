@@ -3367,6 +3367,10 @@ msgstr "通知がブロックされています。スマートフォンの設定
 msgid "Now Brewing"
 msgstr "抽出中"
 
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr ""
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"

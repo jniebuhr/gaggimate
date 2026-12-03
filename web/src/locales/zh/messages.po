@@ -3367,6 +3367,10 @@ msgstr "通知已被阻止。请在手机设置中允许 GaggiMate 发送通知�
 msgid "Now Brewing"
 msgstr "正在冲煮"
 
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr ""
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"

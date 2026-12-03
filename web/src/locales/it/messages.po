@@ -3371,6 +3371,10 @@ msgstr "Le notifiche sono bloccate. Consentile per GaggiMate nelle impostazioni 
 msgid "Now Brewing"
 msgstr "Erogazione in corso"
 
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr ""
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"

@@ -60,7 +60,8 @@ export const PANEL_DEFINITIONS = [
     labelMsg: msg`Profile Selector`,
     required: false,
     supportsCompact: true,
-    available: ds => ds.mode !== 4,
+    // Hidden on the Grind tab, except to show the finished-grind card after a grind.
+    available: ds => ds.mode !== 4 || (ds.isGrindProcess && ds.isFinished),
     component: ProfileCard,
     props: ds => ({
       selectedProfile: ds.selectedProfile,
@@ -70,6 +71,7 @@ export const PANEL_DEFINITIONS = [
       isFinished: ds.isFinished,
       isBrewing: ds.isBrewing,
       isGrinding: ds.isGrinding,
+      isGrindProcess: ds.isGrindProcess,
     }),
   },
   {

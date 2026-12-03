@@ -6,6 +6,7 @@ import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { MODES } from './utils.js';
 import { t } from '@lingui/core/macro';
 import { computeWaterLevel } from '../../utils/waterLevel.js';
+import { processKind } from '../../utils/finishedProcess.js';
 
 const status = computed(() => machine.value.status);
 const capabilities = computed(() => machine.value.capabilities);
@@ -40,6 +41,7 @@ export function useDashboardState() {
   const isFinished = !!p?.e && !isActive;
   const isBrewing = mode === 1;
   const isGrinding = mode === 4;
+  const isGrindProcess = processKind(p) === 'grind';
   // The firmware flags a flush (utility process) so this state survives re-renders and reloads.
   const flushRunning = !!p?.u && isActive;
   const flushFinished = !!p?.u && isFinished;
@@ -175,6 +177,7 @@ export function useDashboardState() {
     isFinished,
     isBrewing,
     isGrinding,
+    isGrindProcess,
     isGrindAvailable,
     showGrindTab,
     visibleModes,

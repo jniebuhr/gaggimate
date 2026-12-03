@@ -3367,6 +3367,10 @@ msgstr "Les notifications sont bloquées. Autorisez-les pour GaggiMate dans les 
 msgid "Now Brewing"
 msgstr "Extraction en cours"
 
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr ""
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"
