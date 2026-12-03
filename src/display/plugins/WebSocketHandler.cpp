@@ -685,7 +685,8 @@ void WebSocketHandler::publishTelemetry() {
             unsigned long ts = grind->isActive() && controller->isActive() ? millis() : grind->finished;
             pObj["s"] = "grind";
             pObj["l"] = grind->isActive() ? "Grinding" : "Finished";
-            pObj["e"] = ts - grind->started;
+            // A grind stopped without a recorded end time has finished == 0; never let the subtraction wrap.
+            pObj["e"] = ts >= grind->started ? ts - grind->started : 0;
             const bool isVolumetric = grind->target == ProcessTarget::VOLUMETRIC && controller->isVolumetricAvailable();
             pObj["tt"] = isVolumetric ? "volumetric" : "time";
             if (isVolumetric) {
