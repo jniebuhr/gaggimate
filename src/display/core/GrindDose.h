@@ -91,11 +91,7 @@ class PendingGrindDose {
     };
 
     // Replaces the pending dose. A value that is not a usable dose clears it.
-    void set(float grams) {
-        const int tenths = grindDoseTenths(grams);
-        const Generation next = static_cast<Generation>(generationOf(packed_.load()) + 1);
-        packed_.store(pack(next, static_cast<uint16_t>(tenths)));
-    }
+    void set(float grams) { replace(static_cast<uint16_t>(grindDoseTenths(grams))); }
 
     // The pending dose and its id, without consuming it.
     Peek peek() const {
@@ -130,12 +126,17 @@ class PendingGrindDose {
     }
 
     // Clears the pending dose (for example a new grind start or entering standby).
-    void clear() {
-        const Generation next = static_cast<Generation>(generationOf(packed_.load()) + 1);
-        packed_.store(pack(next, 0));
-    }
+    void clear() { replace(0); }
 
   private:
+    // Read-modify-write: the next generation is computed from the value it replaces, so concurrent set/clear calls
+    // never produce the same id.
+    void replace(uint16_t tenths) {
+        uint32_t value = packed_.load();
+        while (!packed_.compare_exchange_weak(value, pack(static_cast<Generation>(generationOf(value) + 1), tenths))) {
+        }
+    }
+
     static uint32_t pack(Generation generation, uint16_t tenths) {
         return (static_cast<uint32_t>(generation) << 16) | tenths;
     }

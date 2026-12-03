@@ -5,6 +5,7 @@
 
 #include <display/core/GrindDose.h>
 #include <atomic>
+#include <chrono>
 #include <thread>
 #include <vector>
 
@@ -242,34 +243,51 @@ static void test_generation_advances_on_every_set_and_clear() {
     TEST_ASSERT_NOT_EQUAL(afterSet, pending.peek().generation);
 }
 
-// Two threads: a grind that keeps replacing the value (loop task) and a shot that peeks and consumes (history task). A
-// consumed value is always one of the values set, and nothing is torn or lost in between.
+// Two threads: a grind that keeps replacing the value (loop task) and a shot that peeks and consumes (history task). Each
+// consumed value is the peeked one and is always one of the values set. The writer keeps going until the reader has
+// consumed enough values; the deadline only fails the test on a timeout, not on timing.
 static void test_two_threads_never_see_a_torn_value() {
     PendingGrindDose pending;
     const std::vector<float> values = {18.1f, 19.4f, 17.6f};
-    std::atomic<bool> stop{false};
+    const int wanted = 1000;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    std::atomic<int> consumed{0};
+    std::atomic<bool> readerDone{false};
+    std::atomic<bool> valid{true};
     std::thread writer([&]() {
-        for (int i = 0; i < 20000; i++) {
+        for (int i = 0; !readerDone.load() && std::chrono::steady_clock::now() < deadline; i++) {
             pending.set(values[i % values.size()]);
         }
-        stop = true;
     });
-    int consumed = 0;
-    bool valid = true;
-    while (!stop) {
-        const PendingGrindDose::Peek peek = pending.peek();
-        if (peek.grams > 0.0f && pending.consumeIfGeneration(peek.generation)) {
-            consumed++;
-            bool known = false;
-            for (float value : values) {
-                known = known || value == peek.grams;
+    std::thread reader([&]() {
+        while (consumed.load() < wanted && std::chrono::steady_clock::now() < deadline) {
+            const PendingGrindDose::Peek peek = pending.peek();
+            if (peek.grams > 0.0f && pending.consumeIfGeneration(peek.generation)) {
+                bool known = false;
+                for (float value : values) {
+                    known = known || value == peek.grams;
+                }
+                valid = valid && known;
+                consumed++;
             }
-            valid = valid && known;
         }
-    }
+        readerDone = true;
+    });
+    reader.join();
     writer.join();
-    TEST_ASSERT_TRUE(valid);
-    TEST_ASSERT_TRUE(consumed > 0);
+    TEST_ASSERT_TRUE_MESSAGE(consumed.load() >= wanted, "reader timed out before consuming enough values");
+    TEST_ASSERT_TRUE(valid.load());
+}
+
+// Deterministic peek -> consumeIfGeneration after the threads are gone, independent of the race above.
+static void test_peek_then_consume_after_threads_is_deterministic() {
+    PendingGrindDose pending;
+    pending.set(19.4f);
+    const PendingGrindDose::Peek peek = pending.peek();
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 19.4f, peek.grams);
+    TEST_ASSERT_TRUE(pending.consumeIfGeneration(peek.generation));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, pending.peek().grams);
+    TEST_ASSERT_FALSE(pending.consumeIfGeneration(peek.generation));
 }
 
 int main(int, char **) {
@@ -297,5 +315,6 @@ int main(int, char **) {
     RUN_TEST(test_take_returns_and_clears_the_value);
     RUN_TEST(test_generation_advances_on_every_set_and_clear);
     RUN_TEST(test_two_threads_never_see_a_torn_value);
+    RUN_TEST(test_peek_then_consume_after_threads_is_deterministic);
     return UNITY_END();
 }
