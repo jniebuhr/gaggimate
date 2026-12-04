@@ -153,7 +153,7 @@ entering standby clears it. The profile dose and the brew target are never chang
 Whenever the firmware writes `doseIn` this way it also writes `doseInSource`: `"grind"` when the dose came from a
 grind, `"profile"` when it came from the profile dose. The field is absent when the user had already entered a
 `doseIn`, when no dose was available, and for shots saved before this field existed. Editing `doseIn` later does
-not change it, and `req:history:notes:save` keeps the stored value when the saved notes do not contain one.
+not change it, and `req:history:notes:save` keeps the stored value when the saved notes do not contain one or contain a value other than `grind` or `profile`.
 
 ## Shot JSON export
 
