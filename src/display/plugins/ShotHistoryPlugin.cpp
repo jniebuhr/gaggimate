@@ -307,6 +307,7 @@ void ShotHistoryPlugin::record() {
                 loadNotes(currentId, notes);
                 if (notes["doseIn"].isNull() || notes["doseIn"].as<String>().isEmpty()) {
                     notes["doseIn"] = String(noteDose, 1);
+                    notes["doseInSource"] = shotNoteDoseSource(grindDose, shotDose); // non-null: noteDose > 0
                     saveNotes(currentId, notes);
                 }
             }
@@ -651,6 +652,14 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
         auto id = request["id"].as<String>();
         JsonDocument notes; // explicit document: variant->const JsonDocument& is ambiguous on clang
         notes.set(request["notes"]);
+        // The web UI does not know doseInSource; keep the stored one unless the request carries its own
+        if (notes["doseInSource"].isNull()) {
+            JsonDocument stored(&psramAllocator);
+            loadNotes(id, stored);
+            if (stored["doseInSource"].is<const char *>()) {
+                notes["doseInSource"] = stored["doseInSource"].as<String>();
+            }
+        }
         saveNotes(id, notes);
 
         // Update rating and volume in index

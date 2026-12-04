@@ -150,6 +150,11 @@ grind that ended within 1.0 g below its target or above it), the next saved shot
 shot of 7.5 s or less, which is discarded, a flush, steam or water does not use it. A new grind replaces it and
 entering standby clears it. The profile dose and the brew target are never changed.
 
+Whenever the firmware writes `doseIn` this way it also writes `doseInSource`: `"grind"` when the dose came from a
+grind, `"profile"` when it came from the profile dose. The field is absent when the user had already entered a
+`doseIn`, when no dose was available, and for shots saved before this field existed. Editing `doseIn` later does
+not change it, and `req:history:notes:save` keeps the stored value when the saved notes do not contain one.
+
 ## Shot JSON export
 
 The Shot History card download (`shot-<id>.json`) and the Shot Analyzer export contain the parsed shot log
@@ -198,6 +203,7 @@ merged with its index entry and notes; see `schema/shot_history.json` for all fi
   "notes": {
     "id": "31",
     "doseIn": "30.0",
+    "doseInSource": "profile",
     "doseOut": "58.9",
     "ratio": "1.96",
     "balanceTaste": "balanced"

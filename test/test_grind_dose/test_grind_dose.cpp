@@ -150,6 +150,13 @@ static void test_shot_note_takes_the_grind_dose_or_falls_back_to_the_profile() {
     TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, shotNoteDose(0.0f, 0.0f));
 }
 
+static void test_shot_note_dose_source() {
+    TEST_ASSERT_EQUAL_STRING("grind", shotNoteDoseSource(18.1f, 18.0f));
+    TEST_ASSERT_EQUAL_STRING("grind", shotNoteDoseSource(18.1f, 0.0f));
+    TEST_ASSERT_EQUAL_STRING("profile", shotNoteDoseSource(0.0f, 18.0f));
+    TEST_ASSERT_NULL(shotNoteDoseSource(0.0f, 0.0f));
+}
+
 // --- pending dose ---------------------------------------------------------------------------------------------------
 
 static void test_empty_pending_dose_peeks_as_none() {
@@ -305,6 +312,7 @@ int main(int, char **) {
     RUN_TEST(test_time_based_grind_gives_no_value);
     RUN_TEST(test_scale_grind_needs_a_usable_target_and_weight);
     RUN_TEST(test_shot_note_takes_the_grind_dose_or_falls_back_to_the_profile);
+    RUN_TEST(test_shot_note_dose_source);
     RUN_TEST(test_empty_pending_dose_peeks_as_none);
     RUN_TEST(test_set_then_peek_keeps_the_value);
     RUN_TEST(test_consume_with_the_current_generation_clears_it);

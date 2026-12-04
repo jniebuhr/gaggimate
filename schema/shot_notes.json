@@ -30,6 +30,11 @@
       "description": "Dose in grams; written automatically at the end of a shot from the last grind's ground weight when there is one, otherwise from the profile's dose, when empty",
       "$ref": "#/definitions/numericString"
     },
+    "doseInSource": {
+      "description": "Where an automatically written doseIn came from: \"grind\" (last grind's ground weight) or \"profile\" (profile dose). Absent when the user entered doseIn, no dose was available, or the shot predates this field. Kept when doseIn is edited later.",
+      "type": "string",
+      "enum": ["grind", "profile"]
+    },
     "doseOut": {
       "description": "Yield in grams; when set, overrides the recorded volume in the shot index",
       "$ref": "#/definitions/numericString"

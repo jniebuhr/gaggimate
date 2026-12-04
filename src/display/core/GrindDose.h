@@ -77,6 +77,15 @@ inline float shotNoteDose(float grindDose, float profileDose) {
     return grindDose > 0.0f ? grindDose : profileDose;
 }
 
+// Where shotNoteDose took its value from: "grind" for a grind's dose, "profile" for the profile dose, nullptr when there
+// is no dose. Stored in the note as doseInSource.
+inline const char *shotNoteDoseSource(float grindDose, float profileDose) {
+    if (grindDose > 0.0f) {
+        return "grind";
+    }
+    return profileDose > 0.0f ? "profile" : nullptr;
+}
+
 // The pending grind dose, handed from the grind (loop task) to the next shot (history task). One 32-bit atomic holds the
 // tenths of grams (low 16 bits, 0 = no value) and a generation id (high 16 bits) that changes on every set or clear, so
 // a shot can peek the value with its id and consume it only while that id is still current. A newer grind is never
