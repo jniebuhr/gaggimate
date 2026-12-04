@@ -3373,7 +3373,7 @@ msgstr "Erogazione in corso"
 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Grinding"
-msgstr ""
+msgstr "Macinatura in corso"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx

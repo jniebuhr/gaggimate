@@ -3369,7 +3369,7 @@ msgstr "抽出中"
 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Grinding"
-msgstr ""
+msgstr "グラインド中"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx

@@ -3369,7 +3369,7 @@ msgstr "Extrayendo ahora"
 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Grinding"
-msgstr ""
+msgstr "Moliendo ahora"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
