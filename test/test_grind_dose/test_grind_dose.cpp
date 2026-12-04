@@ -157,6 +157,16 @@ static void test_shot_note_dose_source() {
     TEST_ASSERT_NULL(shotNoteDoseSource(0.0f, 0.0f));
 }
 
+static void test_dose_source_exists_exactly_when_the_note_dose_is_positive() {
+    const float values[] = {-5.0f, -0.1f, 0.0f, 0.1f, 18.0f, 18.1f, 100.0f, NAN};
+    for (float grind : values) {
+        for (float profile : values) {
+            const bool hasDose = shotNoteDose(grind, profile) > 0.0f;
+            TEST_ASSERT_EQUAL(hasDose, shotNoteDoseSource(grind, profile) != nullptr);
+        }
+    }
+}
+
 // --- pending dose ---------------------------------------------------------------------------------------------------
 
 static void test_empty_pending_dose_peeks_as_none() {
@@ -313,6 +323,7 @@ int main(int, char **) {
     RUN_TEST(test_scale_grind_needs_a_usable_target_and_weight);
     RUN_TEST(test_shot_note_takes_the_grind_dose_or_falls_back_to_the_profile);
     RUN_TEST(test_shot_note_dose_source);
+    RUN_TEST(test_dose_source_exists_exactly_when_the_note_dose_is_positive);
     RUN_TEST(test_empty_pending_dose_peeks_as_none);
     RUN_TEST(test_set_then_peek_keeps_the_value);
     RUN_TEST(test_consume_with_the_current_generation_clears_it);

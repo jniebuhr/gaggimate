@@ -652,11 +652,17 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
         auto id = request["id"].as<String>();
         JsonDocument notes; // explicit document: variant->const JsonDocument& is ambiguous on clang
         notes.set(request["notes"]);
-        // The web UI does not know doseInSource; keep the stored one unless the request carries its own
-        if (notes["doseInSource"].isNull()) {
+        // The web UI echoes doseInSource back; other clients may omit it or send a bad value. Keep a valid incoming
+        // value, otherwise the stored one if valid, otherwise none.
+        const auto validSource = [](JsonVariantConst value) {
+            const char *source = value.is<const char *>() ? value.as<const char *>() : nullptr;
+            return source != nullptr && (strcmp(source, "grind") == 0 || strcmp(source, "profile") == 0);
+        };
+        if (!validSource(notes["doseInSource"])) {
+            notes.remove("doseInSource");
             JsonDocument stored(&psramAllocator);
             loadNotes(id, stored);
-            if (stored["doseInSource"].is<const char *>()) {
+            if (validSource(stored["doseInSource"])) {
                 notes["doseInSource"] = stored["doseInSource"].as<String>();
             }
         }
