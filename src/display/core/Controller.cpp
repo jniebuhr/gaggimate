@@ -142,6 +142,10 @@ void Controller::setup() {
     // A grinder that gained grind by weight (connect, handshake done) takes the selected profile's dose as the grind target.
     pluginManager->on("bluetooth:grinder:capability:change", [this](Event const &event) {
         if (event.getInt("value") != 0) {
+            // The event fires only on the edge, so every connect makes weight the default (the user may switch to time after).
+            if (shouldDefaultToWeightMode(false, true, settings.isVolumetricTarget())) {
+                settings.setVolumetricTarget(true);
+            }
             this->applyProfileDoseToGrindTarget();
         }
     });

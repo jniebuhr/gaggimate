@@ -246,6 +246,14 @@ static void test_a_grinder_without_a_relay_forces_the_weight_mode() {
                       chooseGrindRoute(effectiveGrindWeightMode(false, true, false), true, false));
 }
 
+static void test_connect_switches_to_weight_only_on_the_edge() {
+    TEST_ASSERT_TRUE(shouldDefaultToWeightMode(false, true, false));  // connect while on time
+    TEST_ASSERT_FALSE(shouldDefaultToWeightMode(false, true, true));  // already weight: no write
+    TEST_ASSERT_FALSE(shouldDefaultToWeightMode(true, true, false));  // stays connected: the user's time choice stands
+    TEST_ASSERT_FALSE(shouldDefaultToWeightMode(true, false, false)); // disconnect: no action
+    TEST_ASSERT_FALSE(shouldDefaultToWeightMode(false, false, false));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_time_mode_always_runs_the_relay);
@@ -268,6 +276,7 @@ int main(int, char **) {
     RUN_TEST(test_stop_during_lead_in_before_any_grinding);
     RUN_TEST(test_invalid_weight_keeps_the_last_reading);
     RUN_TEST(test_relay_availability_matches_the_grind_tab_rule);
+    RUN_TEST(test_connect_switches_to_weight_only_on_the_edge);
     RUN_TEST(test_a_grinder_without_a_relay_forces_the_weight_mode);
     return UNITY_END();
 }
