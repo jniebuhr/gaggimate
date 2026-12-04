@@ -60,7 +60,7 @@ copy of them. It differs from the Motto in these ways:
 
 How GaggiMate uses it (`Controller::isGrindByWeightAvailable()`, `display/core/GrindRouting.h`): only the grind paths
 see the capability, never brew-by-weight or `isVolumetricAvailable()`. The grind screen and the web grind card offer the
-weight mode while the grinder is capable (it wins over a Bluetooth scale), and START in weight mode sends
+weight mode while the grinder is capable (it wins over a Bluetooth scale). On each connect of a grinder with grind by weight the weight mode is selected; the user can switch to time afterwards and that choice holds until the next connect (which includes a wake from standby or a Bluetooth reconnect). START in weight mode sends
 `startGrindByWeight(grams)` with the grind target as its transient grams: the Profile Dose is never written from there and
 GaggiMate's grind relay does not run. A relay-less grind process (`GrindByWeightProcess`) follows `getGrindProgress()`
 (lead-in, grinding, weight, result); STOP sends `stopGrind()` at once, and a refused or lost start, a lost link or a grinder

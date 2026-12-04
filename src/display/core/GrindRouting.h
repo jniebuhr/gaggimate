@@ -27,12 +27,6 @@ inline bool effectiveGrindWeightMode(bool weightTarget, bool grindByWeightAvaila
     return weightTarget || (grindByWeightAvailable && !relayAvailable);
 }
 
-// Grind by weight is the default when the grinder connects: true only on the edge "not available -> available" while the
-// stored choice is still time (so a settings write, which persists to flash, happens only when the value changes).
-inline bool shouldDefaultToWeightMode(bool wasAvailable, bool nowAvailable, bool currentWeightTarget) {
-    return !wasAvailable && nowAvailable && !currentWeightTarget;
-}
-
 // Grind by weight wins over a scale; without a weight mode or without any weight source the grind is timed.
 inline GrindRoute chooseGrindRoute(bool weightMode, bool grindByWeightAvailable, bool scaleHealthy) {
     if (!weightMode) {
