@@ -151,9 +151,18 @@ shot of 7.5 s or less, which is discarded, a flush, steam or water does not use 
 entering standby clears it. The profile dose and the brew target are never changed.
 
 Whenever the firmware writes `doseIn` this way it also writes `doseInSource`: `"grind"` when the dose came from a
-grind, `"profile"` when it came from the profile dose. The field is absent when the user had already entered a
-`doseIn`, when no dose was available, and for shots saved before this field existed. Editing `doseIn` later does
-not change it, and `req:history:notes:save` keeps the stored value when the saved notes do not contain one or contain a value other than `grind` or `profile`.
+grind, `"profile"` when it came from the profile dose. The third value, `"manual"`, means the user set the dose. The field
+is absent when no dose was available, and for shots saved before this field existed.
+
+`req:history:notes:save` sets `doseInSource` itself:
+
+- If the saved `doseIn` is empty, zero or not a number, the field is removed.
+- If the saved `doseIn` differs from the stored one by 0.05 g or more (or the stored one was empty), the field becomes
+  `"manual"`, whatever was sent.
+- A dose auto-filled by the Shot Analyzer (empty `doseIn` filled from the profile) is recorded as `"manual"`, since
+  the firmware sees an empty stored dose.
+- If the dose is unchanged, a valid sent value (`grind`, `profile` or `manual`) is kept, otherwise the stored value
+  is kept when valid, otherwise the field stays absent.
 
 ## Shot JSON export
 

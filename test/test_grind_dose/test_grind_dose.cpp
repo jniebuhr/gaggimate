@@ -167,6 +167,64 @@ static void test_dose_source_exists_exactly_when_the_note_dose_is_positive() {
     }
 }
 
+// --- doseInSource resolution on note save ---------------------------------------------------------------------------
+
+static void test_changed_dose_is_manual_regardless_of_incoming_source() {
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "19.0", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "profile", "19.0", "profile"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "19.0", "manual"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "19.0", nullptr));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", nullptr, "19.0", "bogus"));
+}
+
+static void test_dose_change_boundary_is_five_hundredths() {
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "18.05", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "17.95", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.1", "grind", "18.15", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.15", "grind", "18.1", "grind"));
+    TEST_ASSERT_EQUAL_STRING("grind", resolveDoseInSource("18.0", "grind", "18.04", "grind"));
+    TEST_ASSERT_EQUAL_STRING("grind", resolveDoseInSource("18.0", "grind", "17.96", "grind"));
+}
+
+static void test_unchanged_dose_keeps_a_valid_incoming_source() {
+    TEST_ASSERT_EQUAL_STRING("grind", resolveDoseInSource("18.0", "profile", "18.0", "grind"));
+    TEST_ASSERT_EQUAL_STRING("profile", resolveDoseInSource("18.0", "grind", "18.0", "profile"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "grind", "18.0", "manual"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", nullptr, "18.0", "manual"));
+}
+
+static void test_unchanged_dose_falls_back_to_stored_source_then_none() {
+    TEST_ASSERT_EQUAL_STRING("grind", resolveDoseInSource("18.0", "grind", "18.0", nullptr));
+    TEST_ASSERT_EQUAL_STRING("profile", resolveDoseInSource("18.0", "profile", "18.0", ""));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("18.0", "manual", "18.0", nullptr));
+    // Legacy shot: no valid source anywhere stays unmarked.
+    TEST_ASSERT_NULL(resolveDoseInSource("18.0", nullptr, "18.0", nullptr));
+    TEST_ASSERT_NULL(resolveDoseInSource("18.0", "", "18.0", ""));
+    TEST_ASSERT_NULL(resolveDoseInSource("18.0", "bogus", "18.0", "other"));
+}
+
+static void test_unusable_incoming_dose_gives_no_source() {
+    const char *bad[] = {nullptr, "", "0", "abc", "nan", "inf", "-5", "1e7"};
+    for (const char *dose : bad) {
+        TEST_ASSERT_NULL_MESSAGE(resolveDoseInSource("18.0", "grind", dose, "grind"), dose ? dose : "(null)");
+        TEST_ASSERT_NULL_MESSAGE(resolveDoseInSource(nullptr, nullptr, dose, "manual"), dose ? dose : "(null)");
+    }
+}
+
+static void test_missing_or_invalid_stored_dose_with_valid_incoming_is_manual() {
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource(nullptr, "grind", "18.0", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("", "grind", "18.0", "grind"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("abc", "profile", "18.0", "profile"));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("0", "grind", "18.0", nullptr));
+    TEST_ASSERT_EQUAL_STRING("manual", resolveDoseInSource("-5", nullptr, "18.0", nullptr));
+}
+
+static void test_bogus_incoming_source_falls_back_to_stored() {
+    TEST_ASSERT_EQUAL_STRING("profile", resolveDoseInSource("18.0", "profile", "18.0", "bogus"));
+    TEST_ASSERT_EQUAL_STRING("grind", resolveDoseInSource("18.0", "grind", "18.0", "GRIND"));
+    TEST_ASSERT_NULL(resolveDoseInSource("18.0", "bogus", "18.0", "bogus"));
+}
+
 // --- pending dose ---------------------------------------------------------------------------------------------------
 
 static void test_empty_pending_dose_peeks_as_none() {
@@ -324,6 +382,13 @@ int main(int, char **) {
     RUN_TEST(test_shot_note_takes_the_grind_dose_or_falls_back_to_the_profile);
     RUN_TEST(test_shot_note_dose_source);
     RUN_TEST(test_dose_source_exists_exactly_when_the_note_dose_is_positive);
+    RUN_TEST(test_changed_dose_is_manual_regardless_of_incoming_source);
+    RUN_TEST(test_dose_change_boundary_is_five_hundredths);
+    RUN_TEST(test_unchanged_dose_keeps_a_valid_incoming_source);
+    RUN_TEST(test_unchanged_dose_falls_back_to_stored_source_then_none);
+    RUN_TEST(test_unusable_incoming_dose_gives_no_source);
+    RUN_TEST(test_missing_or_invalid_stored_dose_with_valid_incoming_is_manual);
+    RUN_TEST(test_bogus_incoming_source_falls_back_to_stored);
     RUN_TEST(test_empty_pending_dose_peeks_as_none);
     RUN_TEST(test_set_then_peek_keeps_the_value);
     RUN_TEST(test_consume_with_the_current_generation_clears_it);

@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <display/core/GrindRouting.h>
 
 // The dose-in a finished grind leaves for the next shot's history note (chg007). Pure and free of Arduino so it runs in
@@ -84,6 +86,56 @@ inline const char *shotNoteDoseSource(float grindDose, float profileDose) {
         return "grind";
     }
     return profileDose > 0.0f ? "profile" : nullptr;
+}
+
+// The doseInSource to store when a note is saved (req:history:notes:save). Doses are numeric strings as in the note.
+// - incoming dose empty, <= 0 or unparsable: nullptr (no dose, no source)
+// - dose changed vs the stored one (>= 0.05 g apart, or stored empty/invalid): "manual", the incoming source is ignored
+// - dose unchanged: a valid incoming source, else a valid stored source, else nullptr (legacy shots stay unmarked)
+// Valid sources are "grind", "profile" and "manual". Returned pointers are string literals.
+inline const char *resolveDoseInSource(const char *storedDose, const char *storedSource, const char *incomingDose,
+                                       const char *incomingSource) {
+    // Doses are compared in whole hundredths of a gram, so a 0.05 g change is not lost to float rounding.
+    const auto parseDose = [](const char *text, long &hundredths) {
+        if (text == nullptr || text[0] == '\0') {
+            return false;
+        }
+        char *end = nullptr;
+        const double value = std::strtod(text, &end);
+        if (end == text || !std::isfinite(value) || value <= 0.0 || value > 1.0e6) {
+            return false;
+        }
+        hundredths = std::lround(value * 100.0);
+        return true;
+    };
+    const auto validSource = [](const char *source) -> const char * {
+        if (source == nullptr) {
+            return nullptr;
+        }
+        if (std::strcmp(source, "grind") == 0) {
+            return "grind";
+        }
+        if (std::strcmp(source, "profile") == 0) {
+            return "profile";
+        }
+        if (std::strcmp(source, "manual") == 0) {
+            return "manual";
+        }
+        return nullptr;
+    };
+
+    long incoming = 0;
+    if (!parseDose(incomingDose, incoming)) {
+        return nullptr;
+    }
+    long stored = 0;
+    if (!parseDose(storedDose, stored) || std::labs(incoming - stored) >= 5) {
+        return "manual";
+    }
+    if (const char *source = validSource(incomingSource)) {
+        return source;
+    }
+    return validSource(storedSource);
 }
 
 // The pending grind dose, handed from the grind (loop task) to the next shot (history task). One 32-bit atomic holds the

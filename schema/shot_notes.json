@@ -31,9 +31,9 @@
       "$ref": "#/definitions/numericString"
     },
     "doseInSource": {
-      "description": "Where an automatically written doseIn came from: \"grind\" (last grind's ground weight) or \"profile\" (profile dose). Absent when the user entered doseIn, no dose was available, or the shot predates this field. Kept when doseIn is edited later.",
+      "description": "Where doseIn came from: \"grind\" (last grind's ground weight), \"profile\" (profile dose) or \"manual\" (the user changed doseIn when saving notes). Absent when no dose was available, or the shot predates this field. Set to \"manual\" when a saved doseIn differs from the stored one; kept otherwise.",
       "type": "string",
-      "enum": ["grind", "profile"]
+      "enum": ["grind", "profile", "manual"]
     },
     "doseOut": {
       "description": "Yield in grams; when set, overrides the recorded volume in the shot index",
