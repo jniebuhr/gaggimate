@@ -73,7 +73,7 @@ bool GaggiMateClient::isReadyForConnection() {
     if (!_uart)
         return true;
     if (_bleReadySince == 0)
-        _bleReadySince = millis() | 1;
+        _bleReadySince = (millis() - 1) | 1; // never 0 and never ahead of now, the elapsed time is unsigned
     return millis() - _bleReadySince >= UART_HEAD_START_MS;
 }
 
