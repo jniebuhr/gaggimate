@@ -58,7 +58,9 @@ void Max31855Thermocouple::loop() {
 
     if (temp <= 0.0f)
         return;
-    temperature = 0.2f * temp + 0.8f * temperature;
+    // The first valid reading seeds the filter, as in NtcThermistor. Averaged into the start value of 0, a hot
+    // boiler would read low for about 3 s after a restart.
+    temperature = temperature > 0.0f ? 0.2f * temp + 0.8f * temperature : temp;
     ESP_LOGV(LOG_TAG, "Updated temperature: %2f\n", temperature);
     callback(temperature);
 }
