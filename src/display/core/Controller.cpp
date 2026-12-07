@@ -297,7 +297,9 @@ void Controller::setupBluetooth() {
         } else if (initialized) {
             pluginManager->trigger("controller:bluetooth:disconnect");
             waitingForController = true;
-            setMode(MODE_STANDBY);
+            // End the running process too: setMode() alone keeps it active, and the resend after a reconnect
+            // would drive its valve and pump again while the UI shows standby.
+            activateStandby();
         }
     });
     comms.onSystemInfo([this](const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
