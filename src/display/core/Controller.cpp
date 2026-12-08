@@ -35,6 +35,11 @@
 #include <display/plugins/WifiStaWatchdogPlugin.h>
 #include <display/plugins/mDNSPlugin.h>
 #endif
+#ifndef GAGGIMATE_SIM // AP selection and the AP-fallback retry use the ESP-IDF Wi-Fi driver
+#include <display/core/WifiApSelect.h>
+#include <esp_system.h>
+#include <esp_wifi.h>
+#endif
 #include <display/util/PsramAllocator.h>
 #if defined(GAGGIMATE_HEADLESS)
 #include <display/drivers/HeadlessDriver.h>
@@ -459,10 +464,12 @@ void Controller::onSystemInfo(const char *hardware, const char *version, uint32_
 
     if (!loaded) {
         loaded = true;
-        if (!mismatch && settings.getStartupMode() == MODE_STANDBY)
+        // A restart from the Wi-Fi AP-fallback retry never starts heating by itself.
+        const int startupMode = wifiRetryBoot ? MODE_STANDBY : settings.getStartupMode();
+        if (!mismatch && startupMode == MODE_STANDBY)
             activateStandby();
         pluginManager->trigger("controller:ready");
-        setMode(settings.getStartupMode());
+        setMode(startupMode);
     }
     pluginManager->trigger("controller:bluetooth:connect");
 }
@@ -496,6 +503,9 @@ void Controller::setupWifi() {
 
     if (settings.getWifiSsid() != "" && settings.getWifiPassword() != "") {
         WiFi.setHostname(settings.getMdnsName().c_str());
+#ifndef GAGGIMATE_SIM
+        wifi_select::init(); // register the scan handler before WiFi.mode() starts the event task
+#endif
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
         WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE, INADDR_NONE);
@@ -539,17 +549,13 @@ void Controller::setupWifi() {
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE);
         WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+#ifdef GAGGIMATE_SIM
         WiFi.begin(settings.getWifiSsid(), settings.getWifiPassword());
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
-        for (int attempts = 0; attempts < WIFI_CONNECT_ATTEMPTS; attempts++) {
-            if (WiFi.status() == WL_CONNECTED) {
-                break;
-            }
-            delay(500);
-            Serial.print(".");
-        }
-        Serial.println("");
+#else
+        connectStation();
+#endif
         if (WiFi.status() == WL_CONNECTED) {
+            apRetryLevel = 0;
             ESP_LOGI(LOG_TAG, "Connected to %s with IP address %s", settings.getWifiSsid().c_str(),
                      WiFi.localIP().toString().c_str());
             configTzTime(resolve_timezone(settings.getTimezone()), NTP_SERVER);
@@ -566,6 +572,12 @@ void Controller::setupWifi() {
     }
     if (WiFi.status() != WL_CONNECTED) {
         isApConnection = true;
+#ifndef GAGGIMATE_SIM
+        // The first retry comes one interval after the AP starts.
+        lastApRetry = millis();
+        ESP_LOGI(LOG_TAG, "AP fallback: next home network retry in %lus (level %u)", apRetryInterval() / 1000,
+                 (unsigned)apRetryLevel);
+#endif
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
         const bool secured = apPassword.length() >= WIFI_AP_PASSWORD_MIN_LENGTH;
@@ -599,6 +611,162 @@ void Controller::setupWifi() {
     }
 }
 
+#ifndef GAGGIMATE_SIM
+// Station connect and AP-fallback retry:
+//   1. scan for the SSID and connect to the strongest AP (BSSID) first (issue #1009),
+//   2. then do a plain connect where the driver chooses the AP,
+//   3. in AP fallback, look for the home network at intervals and restart
+//      when it is back (only in standby, with no client on the AP).
+
+namespace {
+// Survives a software restart, not a power cycle. Lets the retry back off when
+// the network is visible but the connect still fails (for example a wrong password).
+constexpr uint32_t AP_RETRY_RTC_MAGIC = 0x57494649; // "WIFI"
+RTC_NOINIT_ATTR uint32_t apRetryRtcMagic;
+RTC_NOINIT_ATTR uint8_t apRetryRtcLevel;
+RTC_NOINIT_ATTR uint8_t apRetryRtcFailures;
+} // namespace
+
+bool Controller::waitForStation(unsigned long timeoutMs, bool stopOnFailure) {
+    const unsigned long start = millis();
+    while (millis() - start < timeoutMs) {
+        const wl_status_t status = WiFi.status();
+        if (status == WL_CONNECTED)
+            return true;
+        // A pinned attempt that the AP refuses or cannot find will not recover: go to the next step.
+        if (stopOnFailure && millis() - start > 2000 && (status == WL_CONNECT_FAILED || status == WL_NO_SSID_AVAIL))
+            return false;
+        delay(250);
+    }
+    return WiFi.status() == WL_CONNECTED;
+}
+
+bool Controller::connectStation() {
+    // Read (and clear) the retry state that our own AP-fallback restart left in RTC memory.
+    // A power cycle or a crash resets it (the magic is not set then).
+    wifiRetryBoot = esp_reset_reason() == ESP_RST_SW && apRetryRtcMagic == AP_RETRY_RTC_MAGIC;
+    apRetryLevel = wifiRetryBoot ? std::min<uint8_t>(apRetryRtcLevel, WIFI_AP_RETRY_MAX_LEVEL) : 0;
+    apRetryFailures = wifiRetryBoot ? std::min<uint8_t>(apRetryRtcFailures, WIFI_AP_RETRY_MAX_FAILURES) : 0;
+    apRetryRtcMagic = 0;
+    if (wifiRetryBoot) {
+        ESP_LOGI(LOG_TAG, "Boot after an AP-fallback retry (level %u, failures %u): startup mode forced to standby",
+                 (unsigned)apRetryLevel, (unsigned)apRetryFailures);
+    }
+
+    const String ssid = settings.getWifiSsid();
+    const String pass = settings.getWifiPassword();
+    WiFi.setTxPower(WIFI_POWER_19_5dBm);
+
+    const wifi_select::ApChoice ap = wifi_select::scanStrongest(ssid, WIFI_SCAN_WAIT_MS);
+    if (ap.found) {
+        ESP_LOGI(LOG_TAG, "Connecting to %s via %s ch=%d rssi=%d", ssid.c_str(), wifi_select::formatBssid(ap.bssid).c_str(),
+                 ap.channel, ap.rssi);
+        WiFi.begin(ssid.c_str(), pass.c_str(), ap.channel, ap.bssid);
+        if (waitForStation(WIFI_PINNED_CONNECT_MS, true)) {
+            apRetryFailures = 0;
+            return true;
+        }
+        ESP_LOGW(LOG_TAG, "No connection via %s (status %d), trying without a fixed AP",
+                 wifi_select::formatBssid(ap.bssid).c_str(), (int)WiFi.status());
+        WiFi.disconnect(false);
+        delay(100);
+    }
+
+    // A plain begin clears the fixed BSSID, so the driver can choose any AP.
+    WiFi.begin(ssid.c_str(), pass.c_str());
+    if (waitForStation(WIFI_FALLBACK_CONNECT_MS, false)) {
+        apRetryFailures = 0;
+        return true;
+    }
+
+    // A retry restart that did not connect: back off further, and stop after too many.
+    if (wifiRetryBoot) {
+        if (apRetryLevel < WIFI_AP_RETRY_MAX_LEVEL)
+            apRetryLevel++;
+        if (apRetryFailures < WIFI_AP_RETRY_MAX_FAILURES)
+            apRetryFailures++;
+        ESP_LOGW(LOG_TAG, "Retry boot did not connect (failures %u of %u)", (unsigned)apRetryFailures,
+                 (unsigned)WIFI_AP_RETRY_MAX_FAILURES);
+    }
+    return false;
+}
+
+unsigned long Controller::apRetryInterval() const {
+    unsigned long interval = WIFI_AP_RETRY_BASE_MS << apRetryLevel;
+    return std::min(interval, WIFI_AP_RETRY_MAX_MS);
+}
+
+bool Controller::canRestartForWifi() {
+    // Never interrupt a running process, a heated machine, an update, a phone on the AP
+    // portal or a person who used the machine in the last minutes.
+    return !updating && !isActive() && getMode() == MODE_STANDBY && WiFi.softAPgetStationNum() == 0 &&
+           millis() - lastAction > WIFI_AP_RETRY_IDLE_MS;
+}
+
+void Controller::loopApRetry(unsigned long now) {
+    if (!isApConnection || !initialized)
+        return;
+    if (apRetryFailures >= WIFI_AP_RETRY_MAX_FAILURES) {
+        if (!apRetryStopLogged) {
+            apRetryStopLogged = true;
+            ESP_LOGW(LOG_TAG, "AP fallback: %u retry restarts did not connect; no more retries until a power cycle",
+                     (unsigned)apRetryFailures);
+        }
+        return;
+    }
+    const String ssid = settings.getWifiSsid();
+    if (ssid.isEmpty() || settings.getWifiPassword().isEmpty())
+        return;
+
+    if (apRetryScanning) {
+        if (wifi_select::scanFinished()) {
+            apRetryScanning = false;
+            lastApRetry = now;
+            const wifi_select::ApChoice ap = wifi_select::takeStrongest(ssid);
+            if (!ap.found)
+                return;
+            if (ap.rssi < WIFI_AP_RETRY_MIN_RSSI) {
+                ESP_LOGI(LOG_TAG, "AP fallback: %s is too weak (rssi=%d), no restart", ssid.c_str(), ap.rssi);
+                return;
+            }
+            // Save pending settings first, then check the gate again just before the restart.
+            settings.save(true);
+            if (!canRestartForWifi()) {
+                ESP_LOGI(LOG_TAG, "AP fallback: %s is back, but the machine is busy; retry later", ssid.c_str());
+                return;
+            }
+            ESP_LOGW(LOG_TAG, "AP fallback: %s is back (%s rssi=%d), restarting to reconnect", ssid.c_str(),
+                     wifi_select::formatBssid(ap.bssid).c_str(), ap.rssi);
+            apRetryRtcLevel = apRetryLevel;
+            apRetryRtcFailures = apRetryFailures;
+            apRetryRtcMagic = AP_RETRY_RTC_MAGIC;
+            ESP.restart();
+        } else if (now - apRetryScanStarted > WIFI_AP_RETRY_SCAN_TIMEOUT_MS) {
+            ESP_LOGW(LOG_TAG, "AP fallback: scan timed out");
+            apRetryScanning = false;
+            lastApRetry = now;
+            esp_wifi_scan_stop();
+            WiFi.scanDelete();
+        }
+        return;
+    }
+
+    if (now - lastApRetry < apRetryInterval())
+        return;
+    if (!canRestartForWifi()) {
+        lastApRetry = now; // try again one interval later
+        return;
+    }
+    ESP_LOGI(LOG_TAG, "AP fallback: looking for %s", ssid.c_str());
+    if (wifi_select::startScan(ssid)) {
+        apRetryScanning = true;
+        apRetryScanStarted = now;
+    } else {
+        lastApRetry = now;
+    }
+}
+#endif // GAGGIMATE_SIM
+
 void Controller::loop() {
     // Act on WiFi link-state changes flagged by the (small-stack) event task here
     // on the main loop. Disconnect before connect so a flap is ordered correctly.
@@ -610,6 +778,9 @@ void Controller::loop() {
         wifiConnectedPending = false;
         pluginManager->trigger("controller:wifi:connect", "AP", isApConnection ? 1 : 0);
     }
+#ifndef GAGGIMATE_SIM
+    loopApRetry(millis());
+#endif
 
     warnings.loop();
     pluginManager->loop();

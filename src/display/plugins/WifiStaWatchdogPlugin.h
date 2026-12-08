@@ -27,6 +27,10 @@ class WifiStaWatchdogPlugin : public Plugin {
     unsigned long lastReassocMs = 0;
     bool armed = false;
     bool updating = false;
+    bool pinNextAttempt = false; // alternate strongest-AP and plain reconnects
+    bool pinScanRunning = false;
+    unsigned long pinScanStartedMs = 0;
+    static constexpr unsigned long PIN_SCAN_TIMEOUT_MS = 8000;
 
     void forceReassoc();
 };
