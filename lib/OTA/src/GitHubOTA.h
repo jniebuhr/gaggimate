@@ -2,7 +2,9 @@
 #define ESP_GITHUB_OTA_H
 
 #include "ControllerOTA.h"
+#include "StopSafeClient.h"
 #include <WiFiClientSecure.h>
+#include <esp_arduino_version.h>
 
 #include "semver.h"
 
@@ -45,7 +47,11 @@ class GitHubOTA {
     String _firmware_name;
     String _filesystem_name;
     String _controller_firmware_name;
+#if ESP_ARDUINO_VERSION_MAJOR < 3
+    StopSafeClient<WiFiClientSecure> _wifi_client;
+#else
     WiFiClientSecure _wifi_client;
+#endif
     ControllerOTA _controller_ota;
     phase_callback_t _phase_callback = nullptr;
     progress_callback_t _progress_callback = nullptr;
