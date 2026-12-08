@@ -59,6 +59,11 @@ msgstr "{0, plural, other {# 条曲线}}"
 msgid "{0, plural, one {# shot} other {# shots}}"
 msgstr "{0, plural, other {# 次萃取}}"
 
+#. placeholder {0}: formatStopReason(target.type)
+#: src/pages/ShotAnalyzer/services/analyzer/skippedPhases.js
+msgid "{0} (skipped)"
+msgstr "{0}(已跳过)"
+
 #: src/pages/Statistics/components/toolbar/helpers.js
 msgid "{candidateCount, plural, one {# candidate} other {# candidates}}"
 msgstr "{candidateCount, plural, other {# 个候选}}"
@@ -110,6 +115,10 @@ msgstr "{recentShotCount, plural, other {# 次萃取}}"
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "{scaleName} disconnected"
 msgstr "{scaleName} 已断开"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "{total, plural, one {# commit} other {# commits}}"
+msgstr "{total, plural, other {# 个提交}}"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "{totalFilteredItems, plural, one {Delete # shot} other {Delete # shots}}"
@@ -318,6 +327,10 @@ msgstr "所有可用面板均已显示。"
 msgid "All Metrics"
 msgstr "全部指标"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "All nightly changes"
+msgstr "Nightly 的全部更改"
+
 #: src/pages/ShotHistory/index.jsx
 msgid "All Shots"
 msgstr "全部萃取"
@@ -409,8 +422,8 @@ msgid "Automatic Wakeup Schedule"
 msgstr "自动唤醒计划"
 
 #: src/pages/Settings/PluginCard.jsx
-msgid "Automatically switch to brew mode at specified time(s) of day."
-msgstr "在每天指定时间自动切换到冲煮模式。"
+msgid "Automatically switch to brew mode at specified time(s) of day. An optional off time switches back to standby once the machine was idle for two minutes."
+msgstr "在指定时间自动切换到冲煮模式。可选的关闭时间会在机器闲置两分钟后切回待机。"
 
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Autotune Complete!"
@@ -856,6 +869,7 @@ msgstr "点击打开库。使用下方的导入或将文件拖放到此处进行
 #: src/app/MachineSetup.jsx
 #: src/components/VisualizerUploadModal.jsx
 #: src/pages/Home/BrewConfirmModal.jsx
+#: src/pages/Settings/PatchNotes.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
 msgid "Close"
 msgstr "关闭"
@@ -1102,9 +1116,21 @@ msgstr "无法删除萃取记录 {id},请重试。"
 msgid "Could not export any shots. Please try again."
 msgstr "未能导出任何萃取记录,请重试。"
 
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not generate an image."
+msgstr "无法生成图片。"
+
 #: src/pages/Settings/index.jsx
 msgid "Could not import {importName}: {importMessage}"
 msgstr "无法导入 {importName}：{importMessage}"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Could not load release notes"
+msgstr "无法加载发行说明"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not load the saved profile."
+msgstr "无法加载已保存的曲线。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not read this image."
@@ -1445,6 +1471,10 @@ msgstr "描述"
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "Deselect {itemName}"
 msgstr "取消选择 {itemName}"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Details"
+msgstr "详情"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Detected board"
@@ -1910,10 +1940,6 @@ msgstr "导出设置"
 msgid "Export shot data"
 msgstr "导出萃取数据"
 
-#: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
-msgid "Extended:"
-msgstr "含延长记录："
-
 #. placeholder {0}: exported.length
 #. placeholder {1}: targets.length
 #: src/pages/ShotHistory/index.jsx
@@ -1926,9 +1952,14 @@ msgstr "已导出 {0} / {1} 条萃取记录({failed} 条失败)。"
 msgid "Exporting shot {0} of {1}..."
 msgstr "正在导出萃取记录 {0} / {1}..."
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTablePhases.js
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Extended Record"
 msgstr "含扩展记录"
+
+#: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
+msgid "Extended:"
+msgstr "含延长记录："
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "External LED ({extLedPct}%)"
@@ -2185,6 +2216,14 @@ msgid "General Settings"
 msgstr "常规设置"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate"
+msgstr "生成"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate draws a picture from the saved profile."
+msgstr "“生成”会根据已保存的曲线绘制图片。"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "GIF images are not supported. Please use PNG, JPEG, WebP or BMP."
 msgstr "不支持 GIF 图片。请使用 PNG、JPEG、WebP 或 BMP。"
 
@@ -2270,6 +2309,10 @@ msgstr "加热协调"
 #: src/pages/Settings/tabs/HeaterCoordinationSection.jsx
 msgid "Heater Coordination"
 msgstr "加热协调"
+
+#: src/pages/SetupWizard/TestStep.jsx
+msgid "Heater off, waiting for the temperature to rise…"
+msgstr "加热器已关闭，正在等待温度上升…"
 
 #: src/utils/metricDefinitions.js
 msgid "Heater Power"
@@ -2926,6 +2969,10 @@ msgctxt "column type"
 msgid "Min/Max"
 msgstr "最小/最大"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Minimum Pump Power (0 - 1)"
+msgstr "最小泵功率 (0 - 1)"
+
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
 msgid "Mode"
@@ -3121,6 +3168,10 @@ msgstr "未找到项目。"
 msgid "No more types available"
 msgstr "没有更多可用类型"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "No new commits since the installed version"
+msgstr "自已安装版本以来没有新的提交"
+
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "No notes added"
 msgstr "未添加备注"
@@ -3145,10 +3196,6 @@ msgstr "暂无阶段。添加一个阶段以配置冲煮。"
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "No pinned items found."
 msgstr "未找到固定的项目。"
-
-#: src/pages/ShotAnalyzer/utils/formatting.js
-msgid "No preceding phase"
-msgstr "无前一阶段"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "No pressure sensor was detected."
@@ -3259,6 +3306,18 @@ msgstr "未记录"
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Notes"
 msgstr "备注"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} changed elsewhere. Autosave was stopped to protect those changes. Reopen that shot before editing again."
+msgstr "萃取 #{shotId} 的备注已在其他地方修改。为保护这些更改，已停止自动保存。请重新打开该萃取后再继续编辑。"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be loaded. Nothing was overwritten. Check the connection and reopen that shot."
+msgstr "无法加载萃取 #{shotId} 的备注。未覆盖任何数据。请检查连接并重新打开该萃取。"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be saved. Check the connection and reopen that shot before editing again."
+msgstr "无法保存萃取 #{shotId} 的备注。请检查连接，重新打开该萃取后再继续编辑。"
 
 #: src/app/AppSettings.jsx
 msgid "Notifications"
@@ -3501,6 +3560,10 @@ msgstr "阶段名称"
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
 msgid "Phase navigation"
 msgstr "阶段导航"
+
+#: src/pages/ShotAnalyzer/utils/formatting.js
+msgid "Phase not reached"
+msgstr "未到达该阶段"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "PHASE REVIEW ADVISED"
@@ -4174,6 +4237,10 @@ msgstr "参考萃取"
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
 msgstr "相对时间：<0>h</0>（现在），<1>h-7d</1>（7 天前）"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Release notes"
+msgstr "发行说明"
+
 #: src/components/MachineProfileControl.jsx
 msgid "Reload updated profile"
 msgstr "重新加载已更新的配置"
@@ -4366,11 +4433,6 @@ msgstr "六"
 msgctxt "Sunday, one letter"
 msgid "S"
 msgstr "日"
-
-#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
-msgctxt "column type, short for start/end"
-msgid "S/E"
-msgstr "始/终"
 
 #: src/pages/ShotAnalyzer/services/analyzer/exitReasons.js
 msgid "Safety timeout"
@@ -4951,6 +5013,15 @@ msgstr "显示最近萃取"
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "将控制列面板显示为独立卡片，或合并为一张统一卡片。"
 
+#. placeholder {0}: commits.length
+#: src/pages/Settings/PatchNotes.jsx
+msgid "showing the newest {0}"
+msgstr "显示最新的 {0} 个"
+
+#: src/pages/Statistics/components/StatisticsShotCompareSection.jsx
+msgid "Showing up to 100 latest shots. Refine with filters."
+msgstr "最多显示最近 100 条萃取记录。可使用筛选条件缩小范围。"
+
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "Shown when the scale briefly loses connection during the brew. In this case, weight is ignored for stop detection for that brew, even if the scale reconnects later."
 msgstr "冲煮过程中秤短暂断开连接时显示。此时，即使秤之后重新连接，本次冲煮的停止检测也会忽略重量。"
@@ -4976,6 +5047,10 @@ msgstr "简单曲线"
 #: src/pages/ProfileEdit/ProfileTypeSelection.jsx
 msgid "Simple Profile"
 msgstr "简单曲线"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Since the last update"
+msgstr "自上次更新以来"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Single boiler"
@@ -5055,6 +5130,7 @@ msgid "Space evenly"
 msgstr "均匀分布"
 
 #: src/app/AppSettings.jsx
+#: src/pages/Settings/PatchNotes.jsx
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgctxt "update channel"
 msgid "Stable"
@@ -5151,6 +5227,7 @@ msgstr "渐变起点"
 msgid "Start Volumetric"
 msgstr "开始定量"
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 #: src/pages/ShotAnalyzer/components/analysisTable/ColumnControls.jsx
 msgctxt "column type"
 msgid "Start/End"
@@ -5339,6 +5416,14 @@ msgstr "将导入模式切换为保存到浏览器"
 #: src/pages/ShotAnalyzer/components/analyzerActionBar/ActionBarButtons.jsx
 msgid "Switch import mode to View temporarily"
 msgstr "将导入模式切换为临时查看"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch off (optional)"
+msgstr "关闭（可选）"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch on"
+msgstr "开启"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Switch to compact view"
@@ -5670,6 +5755,10 @@ msgstr "文件中不包含已知设置。"
 msgid "The file does not contain a settings object."
 msgstr "文件中不包含设置对象。"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "The firmware version is not known yet"
+msgstr "固件版本尚未确定"
+
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"
 msgstr "当前有以下警告："
@@ -5679,8 +5768,8 @@ msgid "The grinder reaches GaggiMate at this address, so both need to share a ne
 msgstr "磨豆机通过此地址访问 GaggiMate，因此两者需处于同一网络（E64 WS 仅支持 2.4 GHz），且地址不能变化：请在路由器中为 GaggiMate 保留此地址。"
 
 #: src/pages/SetupWizard/TestStep.jsx
-msgid "The heater runs at full power for up to 10 seconds and stops as soon as the boiler temperature has risen by a few degrees."
-msgstr "加热器将以全功率运行最多 10 秒，锅炉温度上升几度后会立即停止。"
+msgid "The heater runs at full power for up to 10 seconds. The test passes as soon as the boiler temperature has risen by a few degrees, which can take up to 30 more seconds on a larger boiler."
+msgstr "加热器将以全功率运行最多 10 秒。锅炉温度上升几度后即通过测试，较大的锅炉可能还需要最多 30 秒。"
 
 #: src/app/appSettings.js
 msgid "The machine has been in steam mode for 5 minutes."
@@ -5706,13 +5795,17 @@ msgstr "实体储水箱传感器优先。"
 msgid "The plugins you enabled start the next time the machine is switched on."
 msgstr "你启用的插件将在下次开启咖啡机时启动。"
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
+msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
+msgstr "此配置可能在这次萃取记录后已被更新。你可以在配置选择器中手动选择匹配的配置。提示：如需大幅修改配置，请先复制配置，并在名称中添加版本号。"
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "The profile's dose is saved to the shot history."
 msgstr "曲线的粉量会保存到萃取历史中。"
 
-#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
-msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
-msgstr "此配置可能在这次萃取记录后已被更新。你可以在配置选择器中手动选择匹配的配置。提示：如需大幅修改配置，请先复制配置，并在名称中添加版本号。"
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "The pump never drops below this while it has a pressure or flow target above zero, so the motor driver does not shut down mid-shot. 0 turns it off."
+msgstr "只要泵的压力或流量目标大于零，泵就不会低于此值，这样电机驱动器就不会在萃取途中关闭。设为 0 则关闭此功能。"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The pump runs with the 3-way valve closed until pressure stops rising. Then the pump stops and the valve opens, which should release the pressure to about 0 bar."
@@ -6240,6 +6333,10 @@ msgctxt "import mode badge"
 msgid "VIEW"
 msgstr "查看"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "View on GitHub"
+msgstr "在 GitHub 上查看"
+
 #: src/pages/ProfileList/index.jsx
 msgid "View statistics for {label} profile"
 msgstr "查看 {label} 曲线的统计"
@@ -6555,15 +6652,3 @@ msgstr "手机需要与咖啡机处于同一 Wi-Fi 网络。"
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "Your saved shots and profiles directly from the GaggiMate internal storage."
 msgstr "直接来自 GaggiMate 内部存储的已保存萃取和曲线。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} changed elsewhere. Autosave was stopped to protect those changes. Reopen that shot before editing again."
-msgstr "萃取 #{shotId} 的备注已在其他地方修改。为保护这些更改，已停止自动保存。请重新打开该萃取后再继续编辑。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} could not be loaded. Nothing was overwritten. Check the connection and reopen that shot."
-msgstr "无法加载萃取 #{shotId} 的备注。未覆盖任何数据。请检查连接并重新打开该萃取。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} could not be saved. Check the connection and reopen that shot before editing again."
-msgstr "无法保存萃取 #{shotId} 的备注。请检查连接，重新打开该萃取后再继续编辑。"

@@ -40,7 +40,7 @@ void GaggiMateController::setup() {
     hardwareRequests = xQueueCreate(1, sizeof(gm::MachineHardwareSettings));
     configASSERT(hardwareRequests);
     detectBoard();
-    // Display UART TX lands here; release the pin early where it doubles as the boot console output.
+    // Display UART TX lands here; keep the pin an input until the UART claims it.
     pinMode(_config.ext4Pin, INPUT);
     loadMachineHardware();
     detectAddon();
@@ -359,6 +359,7 @@ void GaggiMateController::setup() {
                 dimmedPump->setGains(settings.commutationGain, settings.convergenceGain, settings.integralGain);
                 // Slip model is only meaningful for the positive-displacement gear/rotary-vane pump.
                 dimmedPump->setPumpSlipPolyCoeffs(settings.slipA, settings.slipB, settings.slipC, settings.slipD);
+                dimmedPump->setMinPower(settings.minBLDCPower * 100.0f);
             }
         }
         if (this->gearpumpAddon != nullptr) {

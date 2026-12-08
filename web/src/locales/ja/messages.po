@@ -59,6 +59,11 @@ msgstr "{0, plural, other {# プロファイル}}"
 msgid "{0, plural, one {# shot} other {# shots}}"
 msgstr "{0, plural, other {# ショット}}"
 
+#. placeholder {0}: formatStopReason(target.type)
+#: src/pages/ShotAnalyzer/services/analyzer/skippedPhases.js
+msgid "{0} (skipped)"
+msgstr "{0}(スキップ)"
+
 #: src/pages/Statistics/components/toolbar/helpers.js
 msgid "{candidateCount, plural, one {# candidate} other {# candidates}}"
 msgstr "{candidateCount, plural, other {# 件の候補}}"
@@ -110,6 +115,10 @@ msgstr "{recentShotCount, plural, other {# ショット}}"
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "{scaleName} disconnected"
 msgstr "{scaleName} の接続が切れました"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "{total, plural, one {# commit} other {# commits}}"
+msgstr "{total, plural, other {# 件のコミット}}"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "{totalFilteredItems, plural, one {Delete # shot} other {Delete # shots}}"
@@ -318,6 +327,10 @@ msgstr "利用可能なパネルはすべて表示されています。"
 msgid "All Metrics"
 msgstr "すべてのメトリクス"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "All nightly changes"
+msgstr "Nightly のすべての変更"
+
 #: src/pages/ShotHistory/index.jsx
 msgid "All Shots"
 msgstr "すべてのショット"
@@ -409,8 +422,8 @@ msgid "Automatic Wakeup Schedule"
 msgstr "自動ウェイクアップのスケジュール"
 
 #: src/pages/Settings/PluginCard.jsx
-msgid "Automatically switch to brew mode at specified time(s) of day."
-msgstr "指定した時刻に自動で抽出モードに切り替えます。"
+msgid "Automatically switch to brew mode at specified time(s) of day. An optional off time switches back to standby once the machine was idle for two minutes."
+msgstr "指定した時刻に自動で抽出モードに切り替えます。オフ時刻を設定すると、マシンが2分間操作されなかった時点でスタンバイに戻ります。"
 
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Autotune Complete!"
@@ -856,6 +869,7 @@ msgstr "クリックしてライブラリを開きます。下のインポート
 #: src/app/MachineSetup.jsx
 #: src/components/VisualizerUploadModal.jsx
 #: src/pages/Home/BrewConfirmModal.jsx
+#: src/pages/Settings/PatchNotes.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
 msgid "Close"
 msgstr "閉じる"
@@ -1102,9 +1116,21 @@ msgstr "ショット {id} を削除できませんでした。もう一度お試
 msgid "Could not export any shots. Please try again."
 msgstr "ショットをエクスポートできませんでした。もう一度お試しください。"
 
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not generate an image."
+msgstr "画像を生成できませんでした。"
+
 #: src/pages/Settings/index.jsx
 msgid "Could not import {importName}: {importMessage}"
 msgstr "{importName} をインポートできませんでした: {importMessage}"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Could not load release notes"
+msgstr "リリースノートを読み込めませんでした"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not load the saved profile."
+msgstr "保存済みのプロファイルを読み込めませんでした。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not read this image."
@@ -1445,6 +1471,10 @@ msgstr "説明"
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "Deselect {itemName}"
 msgstr "{itemName} の選択を解除"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Details"
+msgstr "詳細"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Detected board"
@@ -1910,10 +1940,6 @@ msgstr "設定をエクスポート"
 msgid "Export shot data"
 msgstr "ショットデータをエクスポート"
 
-#: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
-msgid "Extended:"
-msgstr "延長込み:"
-
 #. placeholder {0}: exported.length
 #. placeholder {1}: targets.length
 #: src/pages/ShotHistory/index.jsx
@@ -1926,9 +1952,14 @@ msgstr "{1} 件中 {0} 件のショットをエクスポートしました(失�
 msgid "Exporting shot {0} of {1}..."
 msgstr "ショットをエクスポート中 ({0}/{1})..."
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTablePhases.js
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Extended Record"
 msgstr "拡張記録"
+
+#: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
+msgid "Extended:"
+msgstr "延長込み:"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "External LED ({extLedPct}%)"
@@ -2185,6 +2216,14 @@ msgid "General Settings"
 msgstr "一般設定"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate"
+msgstr "生成"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate draws a picture from the saved profile."
+msgstr "「生成」は保存済みのプロファイルから画像を作成します。"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "GIF images are not supported. Please use PNG, JPEG, WebP or BMP."
 msgstr "GIF 画像には対応していません。PNG、JPEG、WebP、BMP を使用してください。"
 
@@ -2270,6 +2309,10 @@ msgstr "ヒーター協調"
 #: src/pages/Settings/tabs/HeaterCoordinationSection.jsx
 msgid "Heater Coordination"
 msgstr "ヒーター協調"
+
+#: src/pages/SetupWizard/TestStep.jsx
+msgid "Heater off, waiting for the temperature to rise…"
+msgstr "ヒーター停止中、温度の上昇を待っています…"
 
 #: src/utils/metricDefinitions.js
 msgid "Heater Power"
@@ -2926,6 +2969,10 @@ msgctxt "column type"
 msgid "Min/Max"
 msgstr "最小/最大"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Minimum Pump Power (0 - 1)"
+msgstr "ポンプ最小出力 (0 - 1)"
+
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
 msgid "Mode"
@@ -3121,6 +3168,10 @@ msgstr "項目が見つかりません。"
 msgid "No more types available"
 msgstr "追加できる種類はもうありません"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "No new commits since the installed version"
+msgstr "インストール済みのバージョン以降、新しいコミットはありません"
+
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "No notes added"
 msgstr "メモはありません"
@@ -3145,10 +3196,6 @@ msgstr "まだフェーズがありません。フェーズを追加して抽出
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "No pinned items found."
 msgstr "固定された項目が見つかりません。"
-
-#: src/pages/ShotAnalyzer/utils/formatting.js
-msgid "No preceding phase"
-msgstr "前のフェーズなし"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "No pressure sensor was detected."
@@ -3259,6 +3306,18 @@ msgstr "記録なし"
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Notes"
 msgstr "メモ"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} changed elsewhere. Autosave was stopped to protect those changes. Reopen that shot before editing again."
+msgstr "ショット #{shotId} のメモが別の場所で変更されました。その変更を保護するため、自動保存を停止しました。編集を続ける前に、このショットを開き直してください。"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be loaded. Nothing was overwritten. Check the connection and reopen that shot."
+msgstr "ショット #{shotId} のメモを読み込めませんでした。データは上書きされていません。接続を確認し、このショットを開き直してください。"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be saved. Check the connection and reopen that shot before editing again."
+msgstr "ショット #{shotId} のメモを保存できませんでした。接続を確認し、編集を続ける前にこのショットを開き直してください。"
 
 #: src/app/AppSettings.jsx
 msgid "Notifications"
@@ -3501,6 +3560,10 @@ msgstr "フェーズ名"
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
 msgid "Phase navigation"
 msgstr "フェーズのナビゲーション"
+
+#: src/pages/ShotAnalyzer/utils/formatting.js
+msgid "Phase not reached"
+msgstr "フェーズに到達しませんでした"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "PHASE REVIEW ADVISED"
@@ -4174,6 +4237,10 @@ msgstr "基準ショット"
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
 msgstr "相対時間: <0>h</0>（現在）、<1>h-7d</1>（7 日前）"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Release notes"
+msgstr "リリースノート"
+
 #: src/components/MachineProfileControl.jsx
 msgid "Reload updated profile"
 msgstr "更新されたプロファイルを再読み込み"
@@ -4366,11 +4433,6 @@ msgstr "土"
 msgctxt "Sunday, one letter"
 msgid "S"
 msgstr "日"
-
-#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
-msgctxt "column type, short for start/end"
-msgid "S/E"
-msgstr "開/終"
 
 #: src/pages/ShotAnalyzer/services/analyzer/exitReasons.js
 msgid "Safety timeout"
@@ -4951,6 +5013,15 @@ msgstr "最近のショットを表示"
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "コントロール列のパネルを個別のカードとして表示するか、1 つのカードにまとめて表示します。"
 
+#. placeholder {0}: commits.length
+#: src/pages/Settings/PatchNotes.jsx
+msgid "showing the newest {0}"
+msgstr "最新の {0} 件を表示"
+
+#: src/pages/Statistics/components/StatisticsShotCompareSection.jsx
+msgid "Showing up to 100 latest shots. Refine with filters."
+msgstr "最新のショットを最大100件表示しています。フィルターで絞り込めます。"
+
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "Shown when the scale briefly loses connection during the brew. In this case, weight is ignored for stop detection for that brew, even if the scale reconnects later."
 msgstr "抽出中にスケールの接続が一時的に途切れたときに表示されます。この場合、後でスケールが再接続しても、その抽出では停止判定に重量が使われません。"
@@ -4976,6 +5047,10 @@ msgstr "シンプルプロファイル"
 #: src/pages/ProfileEdit/ProfileTypeSelection.jsx
 msgid "Simple Profile"
 msgstr "シンプルプロファイル"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Since the last update"
+msgstr "前回のアップデート以降"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Single boiler"
@@ -5055,6 +5130,7 @@ msgid "Space evenly"
 msgstr "均等に配置"
 
 #: src/app/AppSettings.jsx
+#: src/pages/Settings/PatchNotes.jsx
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgctxt "update channel"
 msgid "Stable"
@@ -5151,6 +5227,7 @@ msgstr "ランプの開始値"
 msgid "Start Volumetric"
 msgstr "容量制御を開始"
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 #: src/pages/ShotAnalyzer/components/analysisTable/ColumnControls.jsx
 msgctxt "column type"
 msgid "Start/End"
@@ -5339,6 +5416,14 @@ msgstr "インポートモードを「ブラウザーに保存」に切り替え
 #: src/pages/ShotAnalyzer/components/analyzerActionBar/ActionBarButtons.jsx
 msgid "Switch import mode to View temporarily"
 msgstr "インポートモードを「一時表示」に切り替え"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch off (optional)"
+msgstr "オフ（任意）"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch on"
+msgstr "オン"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Switch to compact view"
@@ -5670,6 +5755,10 @@ msgstr "ファイルに既知の設定が含まれていません。"
 msgid "The file does not contain a settings object."
 msgstr "ファイルに設定オブジェクトが含まれていません。"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "The firmware version is not known yet"
+msgstr "ファームウェアのバージョンはまだ不明です"
+
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"
 msgstr "現在有効な警告:"
@@ -5679,8 +5768,8 @@ msgid "The grinder reaches GaggiMate at this address, so both need to share a ne
 msgstr "グラインダーはこのアドレスで GaggiMate に接続するため、両方が同じネットワーク上にある必要があり（E64 WS は 2.4 GHz のみ対応）、アドレスが変わってはいけません。ルーターで GaggiMate 用にアドレスを予約してください。"
 
 #: src/pages/SetupWizard/TestStep.jsx
-msgid "The heater runs at full power for up to 10 seconds and stops as soon as the boiler temperature has risen by a few degrees."
-msgstr "ヒーターを最大出力で最長 10 秒間動作させ、ボイラーの温度が数度上昇した時点で停止します。"
+msgid "The heater runs at full power for up to 10 seconds. The test passes as soon as the boiler temperature has risen by a few degrees, which can take up to 30 more seconds on a larger boiler."
+msgstr "ヒーターを最大出力で最長 10 秒間動作させます。ボイラーの温度が数度上昇した時点でテストは合格です。大きなボイラーでは、さらに最長 30 秒かかる場合があります。"
 
 #: src/app/appSettings.js
 msgid "The machine has been in steam mode for 5 minutes."
@@ -5706,13 +5795,17 @@ msgstr "物理的な水タンクセンサーが優先されます。"
 msgid "The plugins you enabled start the next time the machine is switched on."
 msgstr "有効にしたプラグインは、次回マシンの電源を入れたときに起動します。"
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
+msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
+msgstr "このショットの記録後にプロファイルが更新された可能性があります。プロファイル選択で、対応するプロファイルを手動で選べます。ヒント：大きな変更を加える場合は、プロファイルを複製し、名前にバージョン番号を追加してください。"
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "The profile's dose is saved to the shot history."
 msgstr "プロファイルのドーズがショット履歴に保存されます。"
 
-#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
-msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
-msgstr "このショットの記録後にプロファイルが更新された可能性があります。プロファイル選択で、対応するプロファイルを手動で選べます。ヒント：大きな変更を加える場合は、プロファイルを複製し、名前にバージョン番号を追加してください。"
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "The pump never drops below this while it has a pressure or flow target above zero, so the motor driver does not shut down mid-shot. 0 turns it off."
+msgstr "圧力または流量の目標値が 0 より大きい間、ポンプはこの値を下回りません。抽出の途中でモータードライバーが停止するのを防ぎます。0 で無効になります。"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The pump runs with the 3-way valve closed until pressure stops rising. Then the pump stops and the valve opens, which should release the pressure to about 0 bar."
@@ -6240,6 +6333,10 @@ msgctxt "import mode badge"
 msgid "VIEW"
 msgstr "VIEW"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "View on GitHub"
+msgstr "GitHub で見る"
+
 #: src/pages/ProfileList/index.jsx
 msgid "View statistics for {label} profile"
 msgstr "{label} プロファイルの統計を表示"
@@ -6555,15 +6652,3 @@ msgstr "スマートフォンをマシンと同じ Wi-Fi ネットワークに�
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "Your saved shots and profiles directly from the GaggiMate internal storage."
 msgstr "GaggiMate の内部ストレージに保存されたショットとプロファイルを直接表示します。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} changed elsewhere. Autosave was stopped to protect those changes. Reopen that shot before editing again."
-msgstr "ショット #{shotId} のメモが別の場所で変更されました。その変更を保護するため、自動保存を停止しました。編集を続ける前に、このショットを開き直してください。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} could not be loaded. Nothing was overwritten. Check the connection and reopen that shot."
-msgstr "ショット #{shotId} のメモを読み込めませんでした。データは上書きされていません。接続を確認し、このショットを開き直してください。"
-
-#: src/pages/ShotAnalyzer/components/useShotNotesState.js
-msgid "Notes for shot #{shotId} could not be saved. Check the connection and reopen that shot before editing again."
-msgstr "ショット #{shotId} のメモを保存できませんでした。接続を確認し、編集を続ける前にこのショットを開き直してください。"

@@ -29,6 +29,7 @@ enum StatusDisplayMode { STATUS_DISPLAY_PROGRESS = 0, STATUS_DISPLAY_CHART = 1 }
 struct AutoWakeupSchedule {
     String time;    // HH:MM format
     bool days[7]{}; // [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+    String offTime; // HH:MM format, empty when the machine stays on
 
     AutoWakeupSchedule() : time("07:00") {
         // Default to all days enabled
@@ -65,7 +66,7 @@ struct AutoWakeupSchedule {
     }
 
     bool operator==(const AutoWakeupSchedule &other) const {
-        if (time != other.time)
+        if (time != other.time || offTime != other.offTime)
             return false;
         for (int i = 0; i < 7; i++) {
             if (days[i] != other.days[i])
@@ -75,7 +76,10 @@ struct AutoWakeupSchedule {
     }
 };
 
-// Serialized as "time1|days1;time2|days2" where days is a 7-bit string (e.g. "1111100" for weekdays)
+// Serialized as "time1|days1;time2|days2|off2" where days is a 7-bit string (e.g. "1111100" for weekdays) and off is optional
+std::vector<AutoWakeupSchedule> parseAutoWakeupSchedules(const String &serialized);
+String serializeAutoWakeupSchedules(const std::vector<AutoWakeupSchedule> &schedules);
+
 template <> struct PreferencesCodec<std::vector<AutoWakeupSchedule>> {
     static std::vector<AutoWakeupSchedule> read(Preferences &prefs, const char *key, const std::vector<AutoWakeupSchedule> &def);
     static void write(Preferences &prefs, const char *key, const std::vector<AutoWakeupSchedule> &value);
@@ -378,6 +382,7 @@ class Settings {
     float getConvergenceGain() const { return convergenceGain.get(); }
     float getIntegralGain() const { return integralGain.get(); }
     float getMaxPumpPower() const { return maxPumpPower.get(); }
+    float getMinPumpPower() const { return minPumpPower.get(); }
 
     void setTargetSteamTemp(int target_steam_temp);
     void setTargetWaterTemp(int target_water_temp);
@@ -486,6 +491,7 @@ class Settings {
     void setConvergenceGain(float convergenceGain);
     void setIntegralGain(float integralGain);
     void setMaxPumpPower(float maxPumpPower);
+    void setMinPumpPower(float minPumpPower);
 
   private:
     std::mutex saveMutex;
@@ -645,6 +651,7 @@ class Settings {
     Property<float> convergenceGain{registry, "p_cv", DEFAULT_CONVERGENCE_GAIN};
     Property<float> integralGain{registry, "p_ig", DEFAULT_INTEGRAL_GAIN};
     Property<float> maxPumpPower{registry, "p_mp", 1.0f};
+    Property<float> minPumpPower{registry, "p_mnp", 0.0f}; // gear pump floor while it has a setpoint, 0..1
 
     bool doSave();
     xTaskHandle taskHandle;
