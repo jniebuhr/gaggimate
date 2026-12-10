@@ -153,19 +153,36 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
     pump.setValveState(true);
 
     std::atomic<bool> stopLoop{false};
-    std::thread loopThread([&stopLoop, &pump]() {
+    std::atomic<uint32_t> loopTicks{0};
+    std::thread loopThread([&stopLoop, &loopTicks, &pump]() {
         while (!stopLoop.load()) {
             advanceMs(33);
             pump.loop();
+            loopTicks.fetch_add(1);
         }
     });
 
-    // Repeatedly start FLOW control and race setPower(0) against loop().
-    for (int iter = 0; iter < 400; ++iter) {
+    // Repeatedly start FLOW control, race setPower(0) against loop(), and verify each stop while loopThread stays active.
+    for (int iter = 0; iter < 200; ++iter) {
         sensor.pressure.store(4.5f);
+        const uint32_t beforeStart = loopTicks.load();
         pump.setFlowTarget(3.5f, 9.5f);
-        std::this_thread::yield();
+        while (loopTicks.load() == beforeStart) {
+            std::this_thread::yield();
+        }
+
         pump.setPower(0.0f);
+        const float pumpedAtStop = pump.getPumpedWater();
+        const uint32_t ticksAtStop = loopTicks.load();
+        sensor.pressure.store(1.5f);
+        while (loopTicks.load() < ticksAtStop + 2U) {
+            std::this_thread::yield();
+        }
+
+        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty().load());
+        TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPowerTarget());
+        TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPumpFlow());
+        TEST_ASSERT_EQUAL_FLOAT(pumpedAtStop, pump.getPumpedWater());
     }
 
     stopLoop.store(true);
