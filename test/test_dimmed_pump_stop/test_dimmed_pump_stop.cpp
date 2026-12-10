@@ -7,41 +7,57 @@
 #include <cstdint>
 #include <thread>
 
+#include "ControllerConfig.h"
+
 // Stub Arduino / ESP-IDF / FreeRTOS symbols needed by DimmedPump & PressureController.
 #define ESP_LOGI(...) ((void)0)
 #define ESP_LOGV(...) ((void)0)
 #define ESP_LOGW(...) ((void)0)
 #define ESP_LOGE(...) ((void)0)
-#define FALLING 2
-#define configMINIMAL_STACK_SIZE 1024
-using xTaskHandle = void *;
+
+constexpr int FALLING = 2;
+constexpr uint32_t configMINIMAL_STACK_SIZE = 1024;
+struct FakeTaskHandle;
+using xTaskHandle = FakeTaskHandle *;
 using TickType_t = uint32_t;
+
 static inline TickType_t xTaskGetTickCount() { return 0; }
 static inline TickType_t pdMS_TO_TICKS(uint32_t ms) { return ms; }
-static inline void xTaskDelayUntil(TickType_t *, TickType_t) {}
-static inline void xTaskCreate(void (*)(void *), const char *, uint32_t, void *, uint32_t, xTaskHandle *) {}
+static inline void xTaskDelayUntil(TickType_t *, TickType_t) { /* host test stub */ }
 
-static std::atomic<int64_t> fakeTimeUs{0};
-static int64_t esp_timer_get_time() { return fakeTimeUs.load(std::memory_order_relaxed); }
+template <typename Fn, typename Arg>
+static inline void xTaskCreate(Fn, const char *, uint32_t, Arg, uint32_t, xTaskHandle *) {
+    /* host test stub */
+}
+
+static std::atomic<int64_t> &fakeTimeUs() {
+    static std::atomic<int64_t> value{0};
+    return value;
+}
+
+static std::atomic<int> &fakePsmDuty() {
+    static std::atomic<int> value{0};
+    return value;
+}
+
+static int64_t esp_timer_get_time() { return fakeTimeUs().load(); }
 
 // Stub PSM header.
 #define PSM_h
-static std::atomic<int> fakePsmDuty{0};
 class PSM {
   public:
-    PSM(uint8_t, uint8_t, int, int, int, int) {}
-    void set(int value) { fakePsmDuty.store(value, std::memory_order_relaxed); }
-    unsigned int cps() { return 60; }
-    void setDivider(int) {}
+    PSM(uint8_t, uint8_t, int, int, int, int) { /* host test stub */ }
+    void set(int value) const { fakePsmDuty().store(value); }
+    unsigned int cps() const { return 60; }
+    void setDivider(int) const { /* host test stub */ }
 };
 
 // Stub PressureSensor header.
 #define PRESSURESENSOR_H
-#include "ControllerConfig.h"
 class PressureSensor {
   public:
-    bool consumeAverage() { return true; }
-    float getAveragedPressure() const { return pressure.load(std::memory_order_relaxed); }
+    bool consumeAverage() const { return true; }
+    float getAveragedPressure() const { return pressure.load(); }
     float getSampleTime() const { return 0.03f; }
     std::atomic<float> pressure{0.0f};
 };
@@ -54,18 +70,18 @@ class PressureSensor {
 #include "SimpleKalmanFilter/SimpleKalmanFilter.cpp"
 #include "peripherals/DimmedPump.cpp"
 
-void Pump::setup() {}
-void Pump::loop() {}
-void Pump::setPower(float) {}
+void Pump::setup() { /* abstract-like base stub for native link */ }
+void Pump::loop() { /* abstract-like base stub for native link */ }
+void Pump::setPower(float) { /* abstract-like base stub for native link */ }
 float *Pump::getPumpPowerPtr() { return nullptr; }
 
-static void advanceMs(int64_t ms) { fakeTimeUs.fetch_add(ms * 1000, std::memory_order_relaxed); }
+static void advanceMs(int64_t ms) { fakeTimeUs().fetch_add(ms * 1000); }
 
 void setUp() {
-    fakeTimeUs.store(1000000, std::memory_order_relaxed);
-    fakePsmDuty.store(0, std::memory_order_relaxed);
+    fakeTimeUs().store(1000000);
+    fakePsmDuty().store(0);
 }
-void tearDown() {}
+void tearDown() { /* setUp resets fake clock and PSM duty */ }
 
 void test_stop_clears_flow_and_halts_pumped_water_as_pressure_decays() {
     PressureSensor sensor;
@@ -92,7 +108,7 @@ void test_stop_clears_flow_and_halts_pumped_water_as_pressure_decays() {
         sensor.pressure.store(4.5f - (3.4f * (static_cast<float>(i + 1) / 90.0f)));
         advanceMs(33);
         pump.loop();
-        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty.load(std::memory_order_relaxed));
+        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty().load());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPowerTarget());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPumpFlow());
         TEST_ASSERT_EQUAL_FLOAT(pumpedAtStop, pump.getPumpedWater());
@@ -122,7 +138,7 @@ void test_stop_with_binary_mode_and_min_power() {
         sensor.pressure.store(2.0f);
         advanceMs(33);
         pump.loop();
-        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty.load(std::memory_order_relaxed));
+        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty().load());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPowerTarget());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPumpFlow());
         TEST_ASSERT_EQUAL_FLOAT(pumpedAtStop, pump.getPumpedWater());
@@ -137,8 +153,8 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
     pump.setValveState(true);
 
     std::atomic<bool> stopLoop{false};
-    std::thread loopThread([&]() {
-        while (!stopLoop.load(std::memory_order_relaxed)) {
+    std::thread loopThread([&stopLoop, &pump]() {
+        while (!stopLoop.load()) {
             advanceMs(33);
             pump.loop();
         }
@@ -152,7 +168,7 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
         pump.setPower(0.0f);
     }
 
-    stopLoop.store(true, std::memory_order_relaxed);
+    stopLoop.store(true);
     loopThread.join();
 
     // After the final setPower(0), decaying pressure must not revive flow or pumped water.
@@ -161,7 +177,7 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
         sensor.pressure.store(4.5f - (3.4f * (static_cast<float>(i + 1) / 60.0f)));
         advanceMs(33);
         pump.loop();
-        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty.load(std::memory_order_relaxed));
+        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty().load());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPowerTarget());
         TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPumpFlow());
         TEST_ASSERT_EQUAL_FLOAT(pumpedAtStop, pump.getPumpedWater());
