@@ -5,6 +5,7 @@
 #include "PressureSensor.h"
 #include "Pump.h"
 #include <Arduino.h>
+#include <mutex>
 
 class DimmedPump : public Pump {
   public:
@@ -21,11 +22,12 @@ class DimmedPump : public Pump {
     float getPumpFlow();
     float getPuckFlow();
     float getPuckResistance();
-    float getPressureTarget() { return _ctrlPressure; }
-    float getFlowTarget() { return _ctrlFlow; }
+    float getPressureTarget();
+    float getFlowTarget();
+    float getPowerTarget() const override;
     float *getPumpPowerPtr() override { return &_power; } // For external pump control
     float *getPumpFlowPtr() { return &_currentFlow; }     // For thermal feedforward
-    float getPumpedWater() { return _pumpedWater; }
+    float getPumpedWater();
     int *getValveStatusPtr() { return &_valveStatus; } // For thermal feedforward valve state
     void tare();
 
@@ -48,9 +50,9 @@ class DimmedPump : public Pump {
     PSM _psm;
     PressureSensor *_pressureSensor;
     const PressureControlRate _controlRate;
-    PressureController _pressureController;
 
     xTaskHandle taskHandle;
+    mutable std::mutex _mutex;
 
     ControlMode _mode = ControlMode::POWER;
     float _power = 0.0f;
@@ -62,6 +64,7 @@ class DimmedPump : public Pump {
     float _lastPressure = 0.0f;
     float _pumpedWater = 0.0f;
     int _valveStatus = 0;
+    PressureController _pressureController;
     int _cps = MAX_FREQ;
     bool _binaryMode = false;
     float _minPower = 0.0f;
