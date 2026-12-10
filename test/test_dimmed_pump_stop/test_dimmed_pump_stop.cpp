@@ -163,6 +163,12 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
     });
 
     // Repeatedly start FLOW control, race setPower(0) against loop(), and verify each stop while loopThread stays active.
+    // Record any mismatch and join the worker before asserting so Unity's longjmp cannot unwind past a live std::thread.
+    int observedDuty = 0;
+    float observedPower = 0.0f;
+    float observedFlow = 0.0f;
+    float observedPumped = 0.0f;
+    float expectedPumped = 0.0f;
     for (int iter = 0; iter < 200; ++iter) {
         sensor.pressure.store(4.5f);
         const uint32_t beforeStart = loopTicks.load();
@@ -172,21 +178,29 @@ void test_concurrent_loop_and_stop_never_leaves_phantom_flow() {
         }
 
         pump.setPower(0.0f);
-        const float pumpedAtStop = pump.getPumpedWater();
+        expectedPumped = pump.getPumpedWater();
         const uint32_t ticksAtStop = loopTicks.load();
         sensor.pressure.store(1.5f);
         while (loopTicks.load() < ticksAtStop + 2U) {
             std::this_thread::yield();
         }
 
-        TEST_ASSERT_EQUAL_INT(0, fakePsmDuty().load());
-        TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPowerTarget());
-        TEST_ASSERT_EQUAL_FLOAT(0.0f, pump.getPumpFlow());
-        TEST_ASSERT_EQUAL_FLOAT(pumpedAtStop, pump.getPumpedWater());
+        observedDuty = fakePsmDuty().load();
+        observedPower = pump.getPowerTarget();
+        observedFlow = pump.getPumpFlow();
+        observedPumped = pump.getPumpedWater();
+        if (observedDuty != 0 || observedPower != 0.0f || observedFlow != 0.0f || observedPumped != expectedPumped) {
+            break;
+        }
     }
 
     stopLoop.store(true);
     loopThread.join();
+
+    TEST_ASSERT_EQUAL_INT(0, observedDuty);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, observedPower);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, observedFlow);
+    TEST_ASSERT_EQUAL_FLOAT(expectedPumped, observedPumped);
 
     // After the final setPower(0), decaying pressure must not revive flow or pumped water.
     const float pumpedAtStop = pump.getPumpedWater();
