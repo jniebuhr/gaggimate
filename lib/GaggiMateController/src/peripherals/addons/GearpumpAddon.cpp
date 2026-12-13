@@ -163,9 +163,11 @@ void GearpumpAddon::loop() {
         if (millis() - _lastRetry < 1000)
             return;
         _lastRetry = millis();
-        if (!io->prepare())
-            return;
-        i2c->stop(false);
+        if (io && i2c) {
+            if (!io->prepare())
+                return;
+            i2c->stop(false);
+        }
         if (!_ready) {
             if (!setupDac())
                 return;
