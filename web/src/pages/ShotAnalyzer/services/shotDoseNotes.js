@@ -15,9 +15,11 @@ export function hydrateLoadedShotNotes({ loaded, currentShot }) {
     autoSave = true;
   }
 
-  nextNotes.ratio = nextNotes.doseIn && nextNotes.doseOut
-    ? calculateRatio(nextNotes.doseIn, nextNotes.doseOut)
-    : '';
+  if (nextNotes.doseIn && nextNotes.doseOut) {
+    nextNotes.ratio = calculateRatio(nextNotes.doseIn, nextNotes.doseOut);
+  } else if (!nextNotes.ratio) {
+    nextNotes.ratio = '';
+  }
 
   return { nextNotes, autoSave };
 }

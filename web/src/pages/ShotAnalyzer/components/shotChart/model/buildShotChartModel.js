@@ -20,6 +20,7 @@ import {
 
 export function buildShotChartModel({
   shotData,
+  adaptiveSettings,
   results,
   visibility,
   colors,
@@ -35,7 +36,10 @@ export function buildShotChartModel({
     sampleTimesSec,
     cumulativeWaterTotalBySample,
   );
-  const series = buildSeries(samples, shotData?.profile?.adaptive || shotData?.adaptive || {});
+  const series = buildSeries(
+    samples,
+    shotData?.profile?.adaptive || shotData?.adaptive || adaptiveSettings || {},
+  );
   const {
     hasWeight,
     mainAxisMax,

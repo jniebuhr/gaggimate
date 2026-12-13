@@ -553,6 +553,7 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
 
     const model = buildShotChartModel({
       shotData,
+      adaptiveSettings: profileData?.adaptive,
       results,
       visibility,
       colors,
@@ -673,6 +674,7 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
     };
   }, [
     shotData,
+    profileData?.adaptive,
     results,
     visibility,
     isFullDisplay,

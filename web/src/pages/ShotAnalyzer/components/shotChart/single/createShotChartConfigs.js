@@ -60,7 +60,7 @@ export function createShotChartConfigs({
   if (showWeightAxis) {
     rightAxisUnitLabels.push({
       scaleId: 'yWeight',
-      label: 'g',
+      label: 'g / ml',
       side: 'right',
     });
   }
@@ -251,7 +251,7 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: THIN_LINE_WIDTH,
       tension: 0.2,
-      hidden: !showWeightSeries,
+      hidden: !showWeightSeries || !visibility.weightFlow,
     },
     {
       label: 'Estimated Retention (ml)',
@@ -263,7 +263,7 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: THIN_LINE_WIDTH,
       tension: 0.2,
-      hidden: !showWeightSeries,
+      hidden: !showWeightAxis,
     },
     {
       label: 'Retention Guard Estimate (ml)',
@@ -275,7 +275,7 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: STANDARD_LINE_WIDTH,
       tension: 0,
-      hidden: !showWeightSeries || model.series.retentionGuard.length === 0,
+      hidden: !showWeightAxis || model.series.retentionGuard.length === 0,
     },
     {
       label: 'Predicted End Weight (g, capped tail)',
@@ -288,7 +288,7 @@ export function createShotChartConfigs({
       borderWidth: THIN_LINE_WIDTH,
       borderDash: [4, 4],
       tension: 0.2,
-      hidden: !showWeightSeries,
+      hidden: !showWeightAxis,
     },
     {
       label: 'Weight Flow',

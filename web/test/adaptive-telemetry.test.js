@@ -43,3 +43,20 @@ test('profile dose defaults are not persisted as actual per-shot dose or ratio',
   assert.equal(recorded.nextNotes.doseIn, '16');
   assert.equal(recorded.nextNotes.ratio, '2.00');
 });
+
+test('chart does not count a reconnect jump or tare as drainage and caps tail mass', () => {
+  const series = buildSeries([
+    { t: 0, v: 0, wp: 0 },
+    { t: 500, v: 10, wp: 15 },
+    { t: 1000, v: 0, wp: 15 },
+    { t: 3000, v: 5, wp: 15 },
+    { t: 3500, v: 6, wp: 15 },
+  ], { tailSeconds: 3, staleSampleMs: 1500 });
+  assert.deepEqual(series.retention.map(p => p.y), [0,5,5,5,4]);
+  assert.equal(series.predictedEndWeight[1].y, 18);
+});
+
+test('keep an existing saved ratio if the shot has incomplete dose metadata', async () => {
+  const { hydrateLoadedShotNotes } = await import('../src/pages/ShotAnalyzer/services/shotDoseNotes.js');
+  assert.equal(hydrateLoadedShotNotes({ loaded: { ratio: '2.20' }, currentShot: { volume: 33 }}).nextNotes.ratio, '2.20');
+});

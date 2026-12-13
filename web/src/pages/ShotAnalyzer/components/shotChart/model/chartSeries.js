@@ -87,6 +87,9 @@ export function buildSeries(samples, adaptive = {}) {
   let previousWeight = null;
   let previousTime = null;
   let scaleBaseline = null;
+  let gainOffset = 0;
+  let gain = 0;
+  const staleSeconds = (adaptive?.staleSampleMs || 1500) / 1000;
   let smoothedActualOutflow = 0;
   let guardPaused = false;
   const tailSeconds = Math.min(3, Math.max(0, Number(adaptive?.tailSeconds) || 0));
@@ -122,21 +125,29 @@ export function buildSeries(samples, adaptive = {}) {
       if (scaleBaseline === null) scaleBaseline = weight;
       const dt = previousTime === null ? 0 : t - previousTime;
       const delta = previousWeight === null ? 0 : weight - previousWeight;
-      if (dt >= 0.05 && dt <= 5 && delta >= 0 && delta <= 20) {
-        smoothedActualOutflow = smoothedActualOutflow * 0.65 + (delta / dt) * 0.35;
-      } else if (dt > 5 || delta < -0.2 || delta > 20) {
+      if (dt > staleSeconds || delta < -0.2 || delta > 20) {
+        gainOffset = gain;
+        scaleBaseline = weight;
         smoothedActualOutflow = 0;
+      } else if (dt >= 0.05) {
+        gain = gainOffset + Math.max(0, weight - scaleBaseline);
+        smoothedActualOutflow = smoothedActualOutflow * 0.65 + (Math.max(0, delta) / dt) * 0.35;
       }
       series.actualOutflow.push({ x: t, y: smoothedActualOutflow });
       const pumped = timeline.cumulativeWaterTotalBySample[index] || 0;
-      const retention = Math.max(0, pumped - Math.max(0, weight - scaleBaseline));
+      const retention = Math.max(0, pumped - gain);
       series.retention.push({ x: t, y: retention });
       if (pauseAt > resumeAt && pauseAt > 0) {
         if (!guardPaused && retention >= pauseAt) guardPaused = true;
         if (guardPaused && retention <= resumeAt) guardPaused = false;
       }
       if (guardPaused) series.retentionGuard.push({ x: t, y: retention });
-      series.predictedEndWeight.push({ x: t, y: weight + smoothedActualOutflow * tailSeconds });
+      else if (series.retentionGuard.at(-1)?.y != null)
+        series.retentionGuard.push({ x: t, y: null });
+      series.predictedEndWeight.push({
+        x: t,
+        y: weight + Math.min(8, smoothedActualOutflow * tailSeconds),
+      });
       previousWeight = weight;
       previousTime = t;
     }
@@ -165,6 +176,7 @@ export function buildAxisRanges(series) {
       ...series.flow.map(point => point.y),
       ...series.puckFlow.map(point => point.y),
       ...series.targetFlow.map(point => point.y),
+      getSpikeResistantSeriesMax(series.actualOutflow, { fallback: 0, seriesKind: 'weightFlow' }),
       getSpikeResistantSeriesMax(series.weightFlow, {
         fallback: 0,
         seriesKind: 'weightFlow',
@@ -178,7 +190,18 @@ export function buildAxisRanges(series) {
     fallback: 1,
     seriesKind: 'weight',
   });
-  const weightAxisMax = Math.max(1, weightAxisMaxRaw * 1.02);
+  const weightAxisMax = Math.max(
+    1,
+    1.02 *
+      Math.max(
+        weightAxisMaxRaw,
+        getSpikeResistantSeriesMax(series.retention, { fallback: 0, seriesKind: 'weight' }),
+        getSpikeResistantSeriesMax(series.predictedEndWeight, {
+          fallback: 0,
+          seriesKind: 'weight',
+        }),
+      ),
+  );
   const puckResistanceAxisMax = Math.max(
     1,
     safeMax(
