@@ -1,5 +1,6 @@
 #include "GearpumpAddon.h"
 #include "GearpumpSharedIO.h"
+#include <peripherals/SharedI2CBus.h>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -34,26 +35,32 @@ GearpumpAddon::GearpumpAddon(uint8_t addr, uint8_t sda, uint8_t scl, uint8_t int
 
 void GearpumpAddon::setup(float *power) {
     _power = power;
-    io = std::make_unique<GearpumpSharedIO>(_bus, _addr, _busMutex);
-    const bool expanderReady = io->prepare();
-    if (!expanderReady)
-        ESP_LOGE(LOG_TAG, "Could not initialize the XL9555");
-    else
-        ESP_LOGI(LOG_TAG, "%s I2C bus: SDA=%u SCL=%u at %lu Hz", _sharedWithAdc ? "Sharing ADC" : "Own", _sda, _scl,
-                 static_cast<unsigned long>(ADC_I2C_CLOCK_HZ));
-    i2c = new SoftWire(0, 0);
-    i2c->setTxBuffer(swTxBuffer.data(), swTxBuffer.size());
-    i2c->setRxBuffer(swRxBuffer.data(), swRxBuffer.size());
-    i2c->setReadScl(read_scl);
-    i2c->setReadSda(read_sda);
-    i2c->setSetSclHigh(scl_high);
-    i2c->setSetSdaHigh(sda_high);
-    i2c->setSetSclLow(scl_low);
-    i2c->setSetSdaLow(sda_low);
-    i2c->setTimeout_ms(200);
-    i2c->setDelay_us(0); // each edge is an expander write, far slower than the DAC needs
-    i2c->begin();
-    delay(500);
+    bool expanderReady = true;
+    if (!isDirectDac()) {
+        io = std::make_unique<GearpumpSharedIO>(_bus, _addr, _busMutex);
+        expanderReady = io->prepare();
+        if (!expanderReady)
+            ESP_LOGE(LOG_TAG, "Could not initialize the XL9555");
+        else
+            ESP_LOGI(LOG_TAG, "%s I2C bus: SDA=%u SCL=%u at %lu Hz", _sharedWithAdc ? "Sharing ADC" : "Own", _sda, _scl,
+                     static_cast<unsigned long>(ADC_I2C_CLOCK_HZ));
+        i2c = new SoftWire(0, 0);
+        i2c->setTxBuffer(swTxBuffer.data(), swTxBuffer.size());
+        i2c->setRxBuffer(swRxBuffer.data(), swRxBuffer.size());
+        i2c->setReadScl(read_scl);
+        i2c->setReadSda(read_sda);
+        i2c->setSetSclHigh(scl_high);
+        i2c->setSetSdaHigh(sda_high);
+        i2c->setSetSclLow(scl_low);
+        i2c->setSetSdaLow(sda_low);
+        i2c->setTimeout_ms(200);
+        i2c->setDelay_us(0); // each edge is an expander write, far slower than the DAC needs
+        i2c->begin();
+        delay(500);
+    } else {
+        ESP_LOGI(LOG_TAG, "Direct MCP4725 on %s I2C bus (addr 0x%X): SDA=%u SCL=%u",
+                 _sharedWithAdc ? "shared ADC" : "own", _addr, _sda, _scl);
+    }
     // Until the DAC answers it keeps its EEPROM power-on state (output 0, 1k pull-down); the task retries.
     _ready = expanderReady && setupDac();
     if (!_ready) {
@@ -64,21 +71,37 @@ void GearpumpAddon::setup(float *power) {
         ESP_LOGE(LOG_TAG, "Could not start pump output task");
 }
 
+
 // SoftWire transfers for setup and read-back, with bounded waits instead of the MCP4725 library's
 // unbounded EEPROM-ready loops. A failed XL9555 operation suppresses further edges until a retry.
 bool GearpumpAddon::writeDac(const uint8_t *bytes, size_t size) {
+    if (isDirectDac()) {
+        SharedI2CBusGuard guard(_busMutex);
+        _bus.beginTransmission(_addr);
+        _bus.write(bytes, size);
+        return _bus.endTransmission() == 0;
+    }
     i2c->beginTransmission(DAC_ADDRESS);
     i2c->write(bytes, size);
     return i2c->endTransmission() == 0 && !io->failed();
 }
 
 bool GearpumpAddon::readDac(uint8_t *state) {
+    if (isDirectDac()) {
+        SharedI2CBusGuard guard(_busMutex);
+        if (_bus.requestFrom(_addr, uint8_t(5)) != 5)
+            return false;
+        for (unsigned i = 0; i < 5; ++i)
+            state[i] = _bus.read();
+        return true;
+    }
     if (i2c->requestFrom(DAC_ADDRESS, uint8_t(5)) != 5 || io->failed())
         return false;
     for (unsigned i = 0; i < 5; ++i)
         state[i] = i2c->read();
     return true;
 }
+
 
 bool GearpumpAddon::verifyDac(uint16_t expected) {
     _lastVerify = millis();
@@ -160,7 +183,16 @@ void GearpumpAddon::loop() {
     }
     // Fast write, normal mode. A burst cannot see the DAC's ACKs, so the result is confirmed by reading it back.
     const uint8_t bytes[] = {uint8_t(value >> 8), uint8_t(value)};
-    if (!io->burstWrite(DAC_ADDRESS, bytes, sizeof(bytes))) {
+    bool writeOk = false;
+    if (isDirectDac()) {
+        SharedI2CBusGuard guard(_busMutex);
+        _bus.beginTransmission(_addr);
+        _bus.write(bytes, sizeof(bytes));
+        writeOk = (_bus.endTransmission() == 0);
+    } else {
+        writeOk = io->burstWrite(DAC_ADDRESS, bytes, sizeof(bytes));
+    }
+    if (!writeOk) {
         if (!_fault)
             ESP_LOGE(LOG_TAG, "DAC write failed; retrying at most once per second");
         _fault = true;
