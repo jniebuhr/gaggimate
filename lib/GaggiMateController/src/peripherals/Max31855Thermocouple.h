@@ -34,6 +34,7 @@ class Max31855Thermocouple : public TemperatureSensor {
     size_t bufferIndex = 0;
 
     float temperature = .0f;
+    int lastReadStatus = STATUS_OK;  // Track last read status for error detection
 
     int csPin = 0;
     int misoPin = 0;

@@ -14,7 +14,12 @@ Max31855Thermocouple::Max31855Thermocouple(const int csPin, const int misoPin, c
 
 float Max31855Thermocouple::read() { return isErrorState() ? 0.0f : temperature; }
 
-bool Max31855Thermocouple::isErrorState() { return temperature <= 0 || errorCount >= MAX31855_MAX_ERRORS; }
+bool Max31855Thermocouple::isErrorState() { 
+    // Check for sensor faults: a disconnected thermocouple often reads cold junction
+    // temperature (20-30°C) instead of actual temp, causing thermal runaway.
+    // Must check MAX31855 fault bits directly, not just temperature value.
+    return lastReadStatus != STATUS_OK || temperature <= 0 || errorCount >= MAX31855_MAX_ERRORS; 
+}
 
 void Max31855Thermocouple::setup() {
     // Software SPI on our own pins; starting the hardware bus would claim GPIO11-13, which carry the display UART.
@@ -41,6 +46,7 @@ void Max31855Thermocouple::loop() {
 
     float temp;
     int status = max31855->read();
+    lastReadStatus = status;  // Store for isErrorState() check
     if (status != STATUS_OK) {
         ESP_LOGE(LOG_TAG, "Failed to read temperature: %d\n", status);
         temp = 0.0f;
