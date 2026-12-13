@@ -9,6 +9,7 @@
 #include <ctime>
 #include <display/config.h>
 #include <display/core/constants.h>
+#include <display/core/process/AdaptivePumpGuard.h>
 #include <display/core/process/BrewProcess.h>
 #include <display/core/process/GrindProcess.h>
 #include <display/core/process/PumpProcess.h>
@@ -1108,7 +1109,35 @@ void Controller::updateControl() {
     relay.index = 0;
 
     bool handled = false;
-    if (active && systemInfo.capabilities.pressure) {
+    if (active && proc->getType() == MODE_BREW) {
+        auto *brewProcess = static_cast<BrewProcess *>(proc);
+        if (brewProcess->profile.adaptive.enabled) {
+            relay.open = brewProcess->isRelayActive();
+            const float requestedFlow = brewProcess->getPumpFlow();
+            const bool advancedFlowPhase =
+                brewProcess->isAdvancedPump() && brewProcess->getPumpTarget() == PumpTarget::PUMP_TARGET_FLOW;
+            if (shouldInhibitAdaptivePump(true, systemInfo.capabilities.pressure, advancedFlowPhase,
+                                          brewProcess->isAdaptivePumpPaused(), requestedFlow)) {
+                // Always override any cached pressure/power request when adaptive safety data or mode is unavailable.
+                pump.mode = PumpControlMode::Power;
+                pump.power = 0;
+                pump.pressure = 0.0f;
+                pump.flow = 0.0f;
+                targetPressure = 0.0f;
+                targetFlow = 0.0f;
+            } else {
+                pump.mode = PumpControlMode::Flow;
+                pump.flow = requestedFlow;
+                pump.pressure = brewProcess->getPumpPressure();
+                if (pump.pressure > 0.0f)
+                    pump.pressure += settings.getPressureOffset();
+                targetPressure = brewProcess->getPumpPressure();
+                targetFlow = requestedFlow;
+            }
+            handled = true;
+        }
+    }
+    if (!handled && active && systemInfo.capabilities.pressure) {
         if (proc->getType() == MODE_STEAM) {
             targetPressure = settings.getSteamPumpCutoff();
             targetFlow = proc->getPumpValue() * 0.1f;
@@ -1121,16 +1150,23 @@ void Controller::updateControl() {
             auto *brewProcess = static_cast<BrewProcess *>(proc);
             if (brewProcess->isAdvancedPump()) {
                 const bool pressureTarget = brewProcess->getPumpTarget() == PumpTarget::PUMP_TARGET_PRESSURE;
+                const bool adaptivePaused = brewProcess->isAdaptivePumpPaused();
+                const bool adaptiveRecovery = brewProcess->isAdaptiveRecoveryActive();
+                const float requestedFlow = brewProcess->getPumpFlow();
+                const bool zeroFlowCommand = adaptivePaused || requestedFlow <= 0.0f;
                 relay.open = brewProcess->isRelayActive();
-                pump.mode = pressureTarget ? PumpControlMode::Pressure : PumpControlMode::Flow;
+                // A retention guard pauses by commanding zero flow through the
+                // existing pressure-limited flow mode; it never vents pressure.
+                pump.mode =
+                    pressureTarget && !zeroFlowCommand && !adaptiveRecovery ? PumpControlMode::Pressure : PumpControlMode::Flow;
                 // Mushroom-valve machines lose the cracking pressure before the puck; command the sensor-side value
-                pump.pressure = brewProcess->getPumpPressure();
+                pump.pressure = zeroFlowCommand ? 0.0f : brewProcess->getPumpPressure();
                 if (pump.pressure > 0.0f) {
                     pump.pressure += settings.getPressureOffset();
                 }
-                pump.flow = brewProcess->getPumpFlow();
+                pump.flow = requestedFlow;
                 targetPressure = brewProcess->getPumpPressure();
-                targetFlow = brewProcess->getPumpFlow();
+                targetFlow = requestedFlow;
                 handled = true;
             }
         }
@@ -1548,6 +1584,10 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
     }
     if (currentProcess != nullptr) {
         currentProcess->updateVolume(effectiveMeasurement);
+        if (currentProcess->getType() == MODE_BREW) {
+            static_cast<BrewProcess *>(currentProcess.get())
+                ->updateScaleSample(millis(), static_cast<float>(effectiveMeasurement));
+        }
     }
     if (lastProcess != nullptr && !lastProcess->isComplete()) {
         lastProcess->updateVolume(effectiveMeasurement);

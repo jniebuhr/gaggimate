@@ -83,6 +83,18 @@ export function ExtendedProfileForm(props) {
           onChangeUtility={e => onFieldChange('utility', !!e.target.checked)}
         />
         <Card sm={10}>
+          <fieldset className='grid grid-cols-1 gap-3 md:grid-cols-2'>
+            <legend className='mb-2 block text-sm font-medium'><Trans>Adaptive brew control (optional)</Trans></legend>
+            <label className='label cursor-pointer justify-start gap-3'><input type='checkbox' className='checkbox' checked={!!data.adaptive?.enabled} onChange={e => onFieldChange('adaptive', { ...data.adaptive, enabled: e.target.checked })} /><span><Trans>Enable adaptive control</Trans></span></label>
+            {[['maxFlowCorrection', 'Max flow correction (ml/s)', 0, 2, 0.1], ['correctionSlewPerSecond', 'Correction slew (ml/s²)', 0, 1, 0.05], ['staleSampleMs', 'Scale stale timeout (ms)', 500, 5000, 100], ['tailSeconds', 'Prediction tail (s)', 0, 3, 0.1], ['pauseRetentionMl', 'Pause retention (ml)', 0, 100, 0.5], ['resumeRetentionMl', 'Resume retention (ml)', 0, 100, 0.5], ['pausePumpedMl', 'Shot pumped cap (ml)', 1, 500, 1], ['maxShotSeconds', 'Shot time cap (s)', 1, 600, 1]].map(([key, label, min, max, step]) => (
+              <label key={key} className='form-control'><span className='label-text'>{label}</span><input className='input input-bordered' type='number' min={min} max={max} step={step} value={data.adaptive?.[key] ?? (key === 'staleSampleMs' ? 1500 : key === 'pausePumpedMl' ? 120 : key === 'maxShotSeconds' ? 45 : 0)} onChange={e => onFieldChange('adaptive', { ...data.adaptive, [key]: Number(e.target.value) || 0 })} /></label>
+            ))}
+            <label className='label cursor-pointer justify-start gap-3'><input type='checkbox' className='checkbox' checked={!!data.adaptive?.interpolateTemperature} onChange={e => onFieldChange('adaptive', { ...data.adaptive, interpolateTemperature: e.target.checked })} /><span><Trans>Interpolate temperature during phase ramps</Trans></span></label>
+            <p className='text-xs opacity-70 md:col-span-2'><Trans>Scale-derived estimates are used only while fresh. Invalid settings are rejected by firmware.</Trans></p>
+          </fieldset>
+        </Card>
+
+        <Card sm={10}>
           <ExtendedProfileChart
             data={{ ...data, phases }}
             selectedPhase={currentPhaseIndex}

@@ -1,0 +1,150 @@
+{
+  "type": "pro",
+  "description": "Long, low-flow bloom and gravity drawdown example. Tune to the machine and scale; water/retention values are estimates.",
+  "temperature": 93,
+  "dose": 18,
+  "label": "Long Bloom Gravity Drawdown",
+  "adaptive": {
+    "enabled": true,
+    "maxFlowCorrection": 0.6,
+    "correctionSlewPerSecond": 0.2,
+    "staleSampleMs": 1500,
+    "tailSeconds": 2,
+    "pauseRetentionMl": 16,
+    "resumeRetentionMl": 9,
+    "pausePumpedMl": 248,
+    "maxShotSeconds": 180,
+    "interpolateTemperature": true
+  },
+  "phases": [
+    {
+      "name": "Prewet",
+      "phase": "preinfusion",
+      "valve": 1,
+      "duration": 8,
+      "temperature": 91,
+      "pump": {
+        "target": "flow",
+        "pressure": 3,
+        "flow": 1.2
+      },
+      "transition": {
+        "type": "ease-in",
+        "duration": 2,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 0.45,
+        "minimumDuration": 2,
+        "fallbackDuration": 8
+      }
+    },
+    {
+      "name": "Bloom",
+      "phase": "preinfusion",
+      "valve": 1,
+      "duration": 20,
+      "temperature": 92,
+      "pump": {
+        "target": "flow",
+        "pressure": 2.5,
+        "flow": 0.8
+      },
+      "transition": {
+        "type": "ease-in-out",
+        "duration": 3,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 0.65,
+        "outflowBelow": 0.12,
+        "minimumDuration": 5,
+        "holdDuration": 1,
+        "debounceMs": 500,
+        "fallbackDuration": 20
+      }
+    },
+    {
+      "name": "Seed",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 10,
+      "temperature": 93,
+      "pump": {
+        "target": "flow",
+        "pressure": 5,
+        "flow": 1.3
+      },
+      "transition": {
+        "type": "linear",
+        "duration": 2,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 0.8,
+        "minimumDuration": 3,
+        "fallbackDuration": 10
+      }
+    },
+    {
+      "name": "Slow main",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 90,
+      "temperature": 94,
+      "pump": {
+        "target": "flow",
+        "pressure": 7,
+        "flow": 1.8
+      },
+      "transition": {
+        "type": "ease-in-out",
+        "duration": 4,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 1.0,
+        "minimumDuration": 10,
+        "fallbackDuration": 90
+      },
+      "targets": [
+        {
+          "type": "volumetric",
+          "operator": "gte",
+          "value": 66
+        }
+      ]
+    },
+    {
+      "name": "Gravity drawdown",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 45,
+      "temperature": 92,
+      "pump": {
+        "target": "flow",
+        "pressure": 0,
+        "flow": 0
+      },
+      "transition": {
+        "type": "instant",
+        "duration": 0,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "outflowBelow": 0.12,
+        "pressureBelow": 0.5,
+        "maxRetentionMl": 30,
+        "minimumDuration": 3,
+        "holdDuration": 2,
+        "debounceMs": 500,
+        "fallbackDuration": 45
+      }
+    }
+  ]
+}

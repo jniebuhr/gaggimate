@@ -64,7 +64,8 @@ export function buildSampleTimeline(samples) {
   };
 }
 
-export function buildSeries(samples) {
+export function buildSeries(samples, adaptive = {}) {
+  const timeline = buildSampleTimeline(samples);
   const series = {
     pressure: [],
     flow: [],
@@ -74,12 +75,25 @@ export function buildSeries(samples) {
     temp: [],
     weight: [],
     weightFlow: [],
+    actualOutflow: [],
+    retention: [],
+    retentionGuard: [],
+    predictedEndWeight: [],
     targetPressure: [],
     targetFlow: [],
     targetTemp: [],
   };
 
-  samples.forEach(sample => {
+  let previousWeight = null;
+  let previousTime = null;
+  let scaleBaseline = null;
+  let smoothedActualOutflow = 0;
+  let guardPaused = false;
+  const tailSeconds = Math.min(3, Math.max(0, Number(adaptive?.tailSeconds) || 0));
+  const pauseAt = Number(adaptive?.pauseRetentionMl) || 0;
+  const resumeAt = Number(adaptive?.resumeRetentionMl) || 0;
+
+  samples.forEach((sample, index) => {
     const t = (sample.t || 0) / 1000;
 
     // Samples may come from different sources/versions, so each series resolves a
@@ -104,6 +118,28 @@ export function buildSeries(samples) {
     if (temp !== null) series.temp.push({ x: t, y: temp });
     if (weight !== null && weight >= 0) series.weight.push({ x: t, y: weight });
     if (weightFlow !== null) series.weightFlow.push({ x: t, y: Math.max(0, weightFlow) });
+    if (weight !== null && weight >= 0) {
+      if (scaleBaseline === null) scaleBaseline = weight;
+      const dt = previousTime === null ? 0 : t - previousTime;
+      const delta = previousWeight === null ? 0 : weight - previousWeight;
+      if (dt >= 0.05 && dt <= 5 && delta >= 0 && delta <= 20) {
+        smoothedActualOutflow = smoothedActualOutflow * 0.65 + (delta / dt) * 0.35;
+      } else if (dt > 5 || delta < -0.2 || delta > 20) {
+        smoothedActualOutflow = 0;
+      }
+      series.actualOutflow.push({ x: t, y: smoothedActualOutflow });
+      const pumped = timeline.cumulativeWaterTotalBySample[index] || 0;
+      const retention = Math.max(0, pumped - Math.max(0, weight - scaleBaseline));
+      series.retention.push({ x: t, y: retention });
+      if (pauseAt > resumeAt && pauseAt > 0) {
+        if (!guardPaused && retention >= pauseAt) guardPaused = true;
+        if (guardPaused && retention <= resumeAt) guardPaused = false;
+      }
+      if (guardPaused) series.retentionGuard.push({ x: t, y: retention });
+      series.predictedEndWeight.push({ x: t, y: weight + smoothedActualOutflow * tailSeconds });
+      previousWeight = weight;
+      previousTime = t;
+    }
 
     if (targetPressure !== null) {
       series.targetPressure.push({ x: t, y: Math.min(targetPressure, TARGET_PRESSURE_MAX) });

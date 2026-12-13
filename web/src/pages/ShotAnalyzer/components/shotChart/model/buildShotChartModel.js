@@ -35,7 +35,7 @@ export function buildShotChartModel({
     sampleTimesSec,
     cumulativeWaterTotalBySample,
   );
-  const series = buildSeries(samples);
+  const series = buildSeries(samples, shotData?.profile?.adaptive || shotData?.adaptive || {});
   const {
     hasWeight,
     mainAxisMax,

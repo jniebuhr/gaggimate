@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <cmath>
 
 enum class TargetType { TARGET_TYPE_VOLUMETRIC, TARGET_TYPE_PRESSURE, TARGET_TYPE_FLOW, TARGET_TYPE_PUMPED, TARGET_TYPE_RATIO };
 enum class TargetOperator { LTE, GTE };
@@ -48,6 +49,33 @@ struct PumpAdvanced {
     float flow;
 };
 
+// Opt-in display-side adaptive behavior. Missing JSON fields retain these
+// disabled defaults, so existing profiles preserve their original behavior.
+struct AdaptiveProfileSettings {
+    bool enabled = false;
+    float maxFlowCorrection = 0.0f;       // ml/s around the profile's flow target
+    float correctionSlewPerSecond = 0.0f; // ml/s correction change per second
+    uint16_t staleSampleMs = 0;
+    float tailSeconds = 0.0f;
+    float pauseRetentionMl = 0.0f;
+    float resumeRetentionMl = 0.0f;
+    float pausePumpedMl = 0.0f;
+    uint16_t maxShotSeconds = 0;
+    bool interpolateTemperature = false;
+};
+
+struct AdaptivePhaseSettings {
+    float targetOutflow = 0.0f;   // g/s; zero disables the condition
+    float outflowBelow = 0.0f;    // g/s phase-exit threshold; zero disables it
+    float pressureBelow = -1.0f;  // bar phase-exit threshold; negative disables it
+    float minRetentionMl = -1.0f; // negative disables the condition
+    float maxRetentionMl = -1.0f;
+    float minimumDuration = 0.0f;
+    float holdDuration = 0.0f;
+    uint16_t debounceMs = 0;
+    float fallbackDuration = 0.0f;
+};
+
 struct Transition {
     TransitionType type;
     TransitionTarget target;
@@ -65,6 +93,7 @@ struct Phase {
     float temperature;
     Transition transition;
     PumpAdvanced pumpAdvanced;
+    AdaptivePhaseSettings adaptive;
     std::vector<Target> targets;
 
     Phase() = default;
@@ -198,6 +227,7 @@ struct Profile {
     float dose = 0;
     bool favorite = false;
     bool selected = false;
+    AdaptiveProfileSettings adaptive;
     std::vector<Phase> phases;
 
     Profile() = default;
@@ -301,6 +331,9 @@ struct Profile {
 };
 
 inline bool parseProfile(const JsonObject &obj, Profile &profile) {
+    const auto validAdaptiveNumber = [](JsonVariant value) {
+        return value.isNull() || value.is<float>() || value.is<int>() || value.is<unsigned int>();
+    };
     // Reject profiles missing the structural fields the rest of the system
     // assumes are present. Without this, a truncated/corrupted JSON loads as
     // a Profile with empty strings and zero floats — the UI shows a broken
@@ -333,6 +366,48 @@ inline bool parseProfile(const JsonObject &obj, Profile &profile) {
     profile.selected = obj["selected"] | false;
     profile.utility = obj["utility"] | false;
 
+    if (obj["adaptive"].is<JsonObject>()) {
+        JsonObject adaptive = obj["adaptive"].as<JsonObject>();
+        const char *numericFields[] = {"maxFlowCorrection", "correctionSlewPerSecond", "staleSampleMs", "tailSeconds",
+                                       "pauseRetentionMl",  "resumeRetentionMl",       "pausePumpedMl", "maxShotSeconds"};
+        for (const char *field : numericFields)
+            if (!validAdaptiveNumber(adaptive[field]))
+                return false;
+        profile.adaptive.enabled = adaptive["enabled"] | false;
+        if (!adaptive["enabled"].isNull() && !adaptive["enabled"].is<bool>())
+            return false;
+        profile.adaptive.maxFlowCorrection = adaptive["maxFlowCorrection"] | 0.0f;
+        profile.adaptive.correctionSlewPerSecond = adaptive["correctionSlewPerSecond"] | 0.0f;
+        const unsigned long staleSampleMs = adaptive["staleSampleMs"] | (profile.adaptive.enabled ? 1500UL : 0UL);
+        if (staleSampleMs > 5000)
+            return false;
+        profile.adaptive.staleSampleMs = static_cast<uint16_t>(staleSampleMs);
+        profile.adaptive.tailSeconds = adaptive["tailSeconds"] | 0.0f;
+        profile.adaptive.pauseRetentionMl = adaptive["pauseRetentionMl"] | 0.0f;
+        profile.adaptive.resumeRetentionMl = adaptive["resumeRetentionMl"] | 0.0f;
+        profile.adaptive.pausePumpedMl = adaptive["pausePumpedMl"] | (profile.adaptive.enabled ? 120.0f : 0.0f);
+        const unsigned long maxShotSeconds = adaptive["maxShotSeconds"] | (profile.adaptive.enabled ? 45UL : 0UL);
+        if (maxShotSeconds > 600)
+            return false;
+        profile.adaptive.maxShotSeconds = static_cast<uint16_t>(maxShotSeconds);
+        profile.adaptive.interpolateTemperature = adaptive["interpolateTemperature"] | false;
+        if (!std::isfinite(profile.adaptive.maxFlowCorrection) || profile.adaptive.maxFlowCorrection < 0 ||
+            profile.adaptive.maxFlowCorrection > 2 || !std::isfinite(profile.adaptive.correctionSlewPerSecond) ||
+            profile.adaptive.correctionSlewPerSecond < 0 || profile.adaptive.correctionSlewPerSecond > 1 ||
+            !std::isfinite(profile.adaptive.tailSeconds) || profile.adaptive.tailSeconds < 0 ||
+            profile.adaptive.tailSeconds > 3 || !std::isfinite(profile.adaptive.pauseRetentionMl) ||
+            profile.adaptive.pauseRetentionMl < 0 || profile.adaptive.pauseRetentionMl > 100 ||
+            !std::isfinite(profile.adaptive.resumeRetentionMl) || profile.adaptive.resumeRetentionMl < 0 ||
+            profile.adaptive.resumeRetentionMl > 100 || !std::isfinite(profile.adaptive.pausePumpedMl) ||
+            profile.adaptive.pausePumpedMl < 0 || profile.adaptive.pausePumpedMl > 500 ||
+            (profile.adaptive.enabled && (profile.adaptive.pausePumpedMl <= 0 || profile.adaptive.maxShotSeconds == 0)) ||
+            profile.adaptive.staleSampleMs > 5000 || (profile.adaptive.enabled && profile.adaptive.staleSampleMs < 500) ||
+            profile.adaptive.maxShotSeconds > 600)
+            return false;
+    }
+    if (!obj["adaptive"].isNull() && !obj["adaptive"].is<JsonObject>())
+        return false;
+
     auto phasesArray = obj["phases"].as<JsonArray>();
     for (JsonObject p : phasesArray) {
         Phase phase;
@@ -340,6 +415,39 @@ inline bool parseProfile(const JsonObject &obj, Profile &profile) {
         phase.phase = p["phase"].as<String>() == "preinfusion" ? PhaseType::PHASE_TYPE_PREINFUSION : PhaseType::PHASE_TYPE_BREW;
         phase.valve = p["valve"].as<int>();
         phase.duration = p["duration"].as<float>();
+        if (p["adaptive"].is<JsonObject>()) {
+            JsonObject adaptive = p["adaptive"].as<JsonObject>();
+            const char *numericFields[] = {"targetOutflow",  "outflowBelow",   "pressureBelow",
+                                           "minRetentionMl", "maxRetentionMl", "minimumDuration",
+                                           "holdDuration",   "debounceMs",     "fallbackDuration"};
+            for (const char *field : numericFields)
+                if (!validAdaptiveNumber(adaptive[field]))
+                    return false;
+            phase.adaptive.targetOutflow = adaptive["targetOutflow"] | 0.0f;
+            phase.adaptive.outflowBelow = adaptive["outflowBelow"] | 0.0f;
+            phase.adaptive.pressureBelow = adaptive["pressureBelow"] | -1.0f;
+            phase.adaptive.minRetentionMl = adaptive["minRetentionMl"] | -1.0f;
+            phase.adaptive.maxRetentionMl = adaptive["maxRetentionMl"] | -1.0f;
+            phase.adaptive.minimumDuration = adaptive["minimumDuration"] | 0.0f;
+            phase.adaptive.holdDuration = adaptive["holdDuration"] | 0.0f;
+            phase.adaptive.debounceMs = adaptive["debounceMs"] | 0;
+            phase.adaptive.fallbackDuration = adaptive["fallbackDuration"] | 0.0f;
+            if (!std::isfinite(phase.adaptive.targetOutflow) || phase.adaptive.targetOutflow < 0 ||
+                phase.adaptive.targetOutflow > 10 || !std::isfinite(phase.adaptive.outflowBelow) ||
+                phase.adaptive.outflowBelow < 0 || phase.adaptive.outflowBelow > 10 ||
+                !std::isfinite(phase.adaptive.pressureBelow) || phase.adaptive.pressureBelow < -1 ||
+                phase.adaptive.pressureBelow > 16 || !std::isfinite(phase.adaptive.minRetentionMl) ||
+                phase.adaptive.minRetentionMl < -1 || phase.adaptive.minRetentionMl > 100 ||
+                !std::isfinite(phase.adaptive.maxRetentionMl) || phase.adaptive.maxRetentionMl < -1 ||
+                phase.adaptive.maxRetentionMl > 100 || !std::isfinite(phase.adaptive.minimumDuration) ||
+                phase.adaptive.minimumDuration < 0 || phase.adaptive.minimumDuration > 120 ||
+                !std::isfinite(phase.adaptive.holdDuration) || phase.adaptive.holdDuration < 0 ||
+                phase.adaptive.holdDuration > 30 || !std::isfinite(phase.adaptive.fallbackDuration) ||
+                phase.adaptive.fallbackDuration < 0 || phase.adaptive.fallbackDuration > 300 || phase.adaptive.debounceMs > 10000)
+                return false;
+        }
+        if (!p["adaptive"].isNull() && !p["adaptive"].is<JsonObject>())
+            return false;
         if (p["temperature"].is<float>()) {
             phase.temperature = p["temperature"].as<float>();
         } else {
@@ -428,6 +536,15 @@ inline bool parseProfile(const JsonObject &obj, Profile &profile) {
                  profile.label.c_str());
         return false;
     }
+    if (profile.adaptive.enabled) {
+        for (const Phase &phase : profile.phases) {
+            if (phase.pumpIsSimple || phase.pumpAdvanced.target != PumpTarget::PUMP_TARGET_FLOW) {
+                ESP_LOGW("parseProfile", "Profile %s rejected: adaptive profiles require advanced flow phases",
+                         profile.id.c_str());
+                return false;
+            }
+        }
+    }
 
     return true;
 }
@@ -442,6 +559,23 @@ inline void writeProfile(JsonObject &obj, const Profile &profile) {
     obj["favorite"] = profile.favorite;
     obj["selected"] = profile.selected;
     obj["utility"] = profile.utility;
+    if (profile.adaptive.enabled || profile.adaptive.maxFlowCorrection > 0.0f ||
+        profile.adaptive.correctionSlewPerSecond > 0.0f || profile.adaptive.staleSampleMs > 0 ||
+        profile.adaptive.tailSeconds > 0.0f || profile.adaptive.pauseRetentionMl > 0.0f ||
+        profile.adaptive.resumeRetentionMl > 0.0f || profile.adaptive.pausePumpedMl > 0.0f ||
+        profile.adaptive.maxShotSeconds > 0 || profile.adaptive.interpolateTemperature) {
+        JsonObject adaptive = obj["adaptive"].to<JsonObject>();
+        adaptive["enabled"] = profile.adaptive.enabled;
+        adaptive["maxFlowCorrection"] = profile.adaptive.maxFlowCorrection;
+        adaptive["correctionSlewPerSecond"] = profile.adaptive.correctionSlewPerSecond;
+        adaptive["staleSampleMs"] = profile.adaptive.staleSampleMs;
+        adaptive["tailSeconds"] = profile.adaptive.tailSeconds;
+        adaptive["pauseRetentionMl"] = profile.adaptive.pauseRetentionMl;
+        adaptive["resumeRetentionMl"] = profile.adaptive.resumeRetentionMl;
+        adaptive["pausePumpedMl"] = profile.adaptive.pausePumpedMl;
+        adaptive["maxShotSeconds"] = profile.adaptive.maxShotSeconds;
+        adaptive["interpolateTemperature"] = profile.adaptive.interpolateTemperature;
+    }
 
     auto phasesArray = obj["phases"].to<JsonArray>();
     for (const Phase &phase : profile.phases) {
@@ -451,6 +585,21 @@ inline void writeProfile(JsonObject &obj, const Profile &profile) {
         p["valve"] = phase.valve;
         p["duration"] = phase.duration;
         p["temperature"] = phase.temperature;
+        if (phase.adaptive.targetOutflow > 0.0f || phase.adaptive.outflowBelow > 0.0f || phase.adaptive.pressureBelow >= 0.0f ||
+            phase.adaptive.minRetentionMl >= 0.0f || phase.adaptive.maxRetentionMl >= 0.0f ||
+            phase.adaptive.minimumDuration > 0.0f || phase.adaptive.holdDuration > 0.0f || phase.adaptive.debounceMs > 0 ||
+            phase.adaptive.fallbackDuration > 0.0f) {
+            JsonObject adaptive = p["adaptive"].to<JsonObject>();
+            adaptive["targetOutflow"] = phase.adaptive.targetOutflow;
+            adaptive["outflowBelow"] = phase.adaptive.outflowBelow;
+            adaptive["pressureBelow"] = phase.adaptive.pressureBelow;
+            adaptive["minRetentionMl"] = phase.adaptive.minRetentionMl;
+            adaptive["maxRetentionMl"] = phase.adaptive.maxRetentionMl;
+            adaptive["minimumDuration"] = phase.adaptive.minimumDuration;
+            adaptive["holdDuration"] = phase.adaptive.holdDuration;
+            adaptive["debounceMs"] = phase.adaptive.debounceMs;
+            adaptive["fallbackDuration"] = phase.adaptive.fallbackDuration;
+        }
         auto transition = p["transition"].to<JsonObject>();
         switch (phase.transition.type) {
         case TransitionType::LINEAR:
