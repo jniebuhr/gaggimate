@@ -318,7 +318,7 @@
       "description": "Prefix expression. Firmware limits each output to 31 nodes and four nested operators.",
       "oneOf": [
         { "type": "number", "minimum": -10000, "maximum": 10000 },
-        { "enum": ["baseFlow", "pressureLimit", "temperature", "outflow", "pumpFlow", "pressure", "weight", "pumped", "retention", "phaseWeight", "phasePumped", "phaseSeconds", "shotSeconds", "firstDrop"] },
+        { "enum": ["baseFlow", "pressureLimit", "temperature", "outflow", "pumpFlow", "pressure", "weight", "pumped", "retention", "phaseWeight", "phasePumped", "phaseSeconds", "shotSeconds", "firstDrop", "targetWeight", "targetShotSeconds"] },
         {
           "type": "array", "minItems": 3, "maxItems": 3,
           "items": [{ "enum": ["+", "-", "*", "min", "max", "<", ">"] }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }]
@@ -395,6 +395,13 @@
           "minimum": 0,
           "maximum": 500,
           "default": 120
+        },
+        "targetShotSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 600,
+          "default": 0,
+          "description": "Track only. Aim for the final weight or ratio in this many seconds from shot start. Zero disables pacing. Must be below maxShotSeconds. Requires a pumping final brew phase with one positive >= weight or ratio and no fixed targetOutflow in brew phases. Firmware checks the final phase and cross-field limits."
         },
         "maxShotSeconds": {
           "type": "integer",
@@ -489,6 +496,22 @@
         }
       },
       "then": {
+        "allOf": [
+          {
+            "if": { "properties": { "adaptive": { "required": ["targetShotSeconds"], "properties": { "targetShotSeconds": { "exclusiveMinimum": 0 } } } } },
+            "then": {
+              "properties": {
+                "adaptive": { "properties": { "mode": { "const": "track" } } },
+                "phases": {
+                  "items": {
+                    "if": { "properties": { "phase": { "const": "brew" } } },
+                    "then": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } }
+                  }
+                }
+              }
+            }
+          }
+        ],
         "if": { "properties": { "adaptive": { "required": ["mode"], "properties": { "mode": { "const": "drain" } } } } },
         "then": { "properties": { "phases": { "items": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } } } } },
         "properties": {

@@ -1,4 +1,4 @@
-import { adaptiveError, validProgram } from './brewProgram.js';
+import { adaptiveError, finalYield, validProgram } from './brewProgram.js';
 import Card from '../../components/Card.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ExtendedProfileChart } from '../../components/ExtendedProfileChart.jsx';
@@ -22,7 +22,8 @@ export function ExtendedProfileForm(props) {
   const [drafts, setDrafts] = useState({});
   const enabled = !!data.adaptive?.enabled;
   const drain = data.adaptive?.mode === 'drain';
-  const problem = adaptiveError(data.adaptive, phases);
+  const problem = adaptiveError(data.adaptive, phases, data.dose);
+  const grams = finalYield(phases, data.dose);
   const invalidIndex = Object.keys(drafts).find(i => drafts[i].invalid);
   const blocked = !!problem || invalidIndex !== undefined;
 
@@ -146,7 +147,11 @@ export function ExtendedProfileForm(props) {
                 aria-label={t`Control strategy`}
                 value={data.adaptive?.mode ?? 'track'}
                 onChange={e =>
-                  onFieldChange('adaptive', { ...data.adaptive, mode: e.target.value })
+                  onFieldChange('adaptive', {
+                    ...data.adaptive,
+                    mode: e.target.value,
+                    ...(e.target.value === 'drain' && { targetShotSeconds: 0 }),
+                  })
                 }
               >
                 <option value='track'>
@@ -157,6 +162,39 @@ export function ExtendedProfileForm(props) {
                 </option>
               </select>
             </label>
+            {enabled && !drain && (
+              <>
+                <label className='form-control'>
+                  <span className='label-text'>
+                    <Trans>Target shot time (s, 0 for off)</Trans>
+                  </span>
+                  <input
+                    className='input input-bordered'
+                    type='number'
+                    min='0'
+                    step='any'
+                    value={data.adaptive.targetShotSeconds ?? 0}
+                    onChange={e =>
+                      onFieldChange('adaptive', {
+                        ...data.adaptive,
+                        targetShotSeconds: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </label>
+                <p className='self-center text-sm'>
+                  {grams > 0 ? (
+                    <Trans>Final yield: {Number(grams.toFixed(2))} g.</Trans>
+                  ) : (
+                    <Trans>Set a final weight or ratio to use timed yield.</Trans>
+                  )}{' '}
+                  <Trans>
+                    Time includes preinfusion. Fast shots slow down. The shot time cap still
+                    applies.
+                  </Trans>
+                </p>
+              </>
+            )}
             {enabled && drain && (
               <p className='text-sm md:col-span-2'>
                 <Trans>
@@ -344,7 +382,8 @@ export function ExtendedProfileForm(props) {
                 </summary>
                 <p className='mt-2 font-mono'>
                   baseFlow, pressureLimit, temperature, outflow, pumpFlow, pressure, weight, pumped,
-                  retention, phaseWeight, phasePumped, phaseSeconds, shotSeconds, firstDrop
+                  retention, phaseWeight, phasePumped, phaseSeconds, shotSeconds, firstDrop,
+                  targetWeight, targetShotSeconds
                 </p>
                 <p className='mt-2 font-mono'>
                   {'["if", condition, yes, no]  ·  [op, a, b]  ·  + - * min max < >'}

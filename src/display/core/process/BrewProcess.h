@@ -50,6 +50,9 @@ class BrewProcess : public Process {
     explicit BrewProcess(Profile profile, ProcessTarget target, double brewDelay = 0.0)
         : profile(profile), target(target), brewDelay(brewDelay) {
         currentPhase = profile.phases.at(phaseIndex);
+        // Resolve the recipe once, after any dose or yield adjustment on the display.
+        if (profile.adaptive.enabled && target == ProcessTarget::VOLUMETRIC)
+            targetWeight = profile.getTotalVolume();
         processStarted = millis();
         currentPhaseStarted = millis();
         shotStartedPumped = waterPumped;
@@ -126,7 +129,7 @@ class BrewProcess : public Process {
         const float dt = std::min(1.0f, static_cast<float>(elapsed) / 1000.0f);
         const float slew = settings.correctionSlewPerSecond > 0 ? settings.correctionSlewPerSecond : 0.2f;
         const float base = getBasePumpFlow();
-        if (settings.drainLimited || !currentPhase.program.flow.empty()) {
+        if (usesFlowLimit()) {
             // Downward limits take effect immediately. Rate-limit each rise from
             // the last allowed request, including the first sample after a pause.
             adaptiveRecoveryFlow = std::min(limitedFlow(base), adaptiveRecoveryFlow + slew * dt);
@@ -177,6 +180,8 @@ class BrewProcess : public Process {
     bool isAdaptivePumpPaused() const {
         if (!profile.adaptive.enabled)
             return false;
+        if (profile.adaptive.targetShotSeconds > 0 && (!(targetWeight > 0) || currentVolume >= targetWeight))
+            return true;
         if (shotLimitReached())
             return true;
         if (!hasScaleBaseline || profile.adaptive.staleSampleMs == 0 || lastScaleSampleAt == 0 ||
@@ -206,6 +211,13 @@ class BrewProcess : public Process {
         if (profile.adaptive.enabled && shotLimitReached()) {
             adaptiveShotCapped = true;
             return PhaseExitReason::SAFETY;
+        }
+        // An unusually fast puck may reach the final yield before the last phase.
+        // Never advance to another pumping phase once that weight is in the cup.
+        if (profile.adaptive.enabled && profile.adaptive.targetShotSeconds > 0 && targetWeight > 0 &&
+            currentVolume >= targetWeight) {
+            adaptiveShotCapped = true;
+            return profile.phases.back().hasRatioTarget() ? PhaseExitReason::TARGET_RATIO : PhaseExitReason::TARGET_VOLUMETRIC;
         }
         if (profile.adaptive.enabled && currentPhase.adaptive.fallbackDuration > 0.0f &&
             static_cast<float>(millis() - currentPhaseStarted) / 1000.0f >= currentPhase.adaptive.fallbackDuration) {
@@ -290,7 +302,7 @@ class BrewProcess : public Process {
         // zero limit must instead inhibit the command.
         if (isAdaptivePumpPaused() || effectiveFlow <= 0 || base <= 0 || getPumpPressure() <= 0)
             return 0.0f;
-        if (profile.adaptive.drainLimited || !currentPhase.program.flow.empty())
+        if (usesFlowLimit())
             return std::min(adaptiveRecoveryFlow, limitedFlow(base));
         const float demand = std::clamp(base + adaptiveFlowCorrection, 0.0f, 15.0f);
         return adaptiveRecoveryActive ? std::min(demand, adaptiveRecoveryFlow) : demand;
@@ -355,6 +367,7 @@ class BrewProcess : public Process {
 
     float effectivePressure = 0.0f;
     float effectiveFlow = 0.0f;
+    float targetWeight = 0.0f;
     float lastScaleWeight = 0.0f;
     float scaleBaselineWeight = 0.0f;
     float scaleGainOffset = 0.0f;
@@ -395,8 +408,14 @@ class BrewProcess : public Process {
                 waterPumped - phaseStartedPumped,
                 (now - currentPhaseStarted) / 1000.0f,
                 (now - processStarted) / 1000.0f,
-                hasFirstDrop ? 1.0f : 0.0f};
+                hasFirstDrop ? 1.0f : 0.0f,
+                targetWeight,
+                profile.adaptive.targetShotSeconds};
     }
+
+    bool timedBrew() const { return profile.adaptive.targetShotSeconds > 0 && currentPhase.phase == PhaseType::PHASE_TYPE_BREW; }
+
+    bool usesFlowLimit() const { return timedBrew() || profile.adaptive.drainLimited || !currentPhase.program.flow.empty(); }
 
     float limitedFlow(float base) const {
         if (base <= 0 || effectiveFlow <= 0 || getPumpPressure() <= 0)
@@ -405,6 +424,17 @@ class BrewProcess : public Process {
         if (!std::isfinite(requested))
             return 0;
         float limit = std::clamp(requested, 0.0f, base);
+        if (timedBrew() && hasFirstDrop) {
+            // Pair the scale reading with its own timestamp. The clock runs through
+            // preinfusion and pauses. The normal weight stop alone predicts the tail.
+            const float grams = targetWeight - lastScaleWeight;
+            if (grams <= 0)
+                return 0;
+            const float seconds = profile.adaptive.targetShotSeconds - (lastScaleSampleAt - processStarted) / 1000.0f;
+            // A missed goal releases the limit through the usual upward slew.
+            if (seconds > 0)
+                limit = std::min(limit, grams / std::max(seconds, 0.1f));
+        }
         if (profile.adaptive.drainLimited && hasFirstDrop) {
             if (smoothedOutflow <= 0.0f)
                 return 0;

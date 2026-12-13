@@ -615,8 +615,179 @@ static void test_program_ignores_sub_window_jitter_and_limits_complexity() {
     TEST_ASSERT_TRUE(expr.empty());
 }
 
+static const char *timedExample = "docs/adaptive-brew/adaptive-timed-yield.json";
+
+static void test_timed_yield_import_round_trip_and_conflicts() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(timedExample, doc, profile));
+    JsonDocument saved;
+    auto obj = saved.to<JsonObject>();
+    writeProfile(obj, profile);
+    Profile restored;
+    TEST_ASSERT_TRUE(parseProfile(obj, restored));
+    TEST_ASSERT_EQUAL_FLOAT(30, restored.adaptive.targetShotSeconds);
+    const auto rejects = [&]() {
+        Profile parsed;
+        return !parseProfile(doc.as<JsonObject>(), parsed);
+    };
+    auto settings = doc["adaptive"].as<JsonObject>();
+    for (int value : {-1, 45, 46}) {
+        settings["targetShotSeconds"] = value;
+        TEST_ASSERT_TRUE(rejects());
+    }
+    settings["targetShotSeconds"] = "30";
+    TEST_ASSERT_TRUE(rejects());
+    settings["targetShotSeconds"] = nullptr;
+    TEST_ASSERT_TRUE(rejects());
+    settings["targetShotSeconds"] = 30.5f;
+    TEST_ASSERT_FALSE(rejects());
+    settings["mode"] = "drain";
+    TEST_ASSERT_TRUE(rejects());
+    settings["mode"] = "track";
+    auto last = doc["phases"][1].as<JsonObject>();
+    last["adaptive"]["fallbackDuration"] = 20;
+    TEST_ASSERT_TRUE(rejects());
+    last["adaptive"]["fallbackDuration"] = 0;
+    last["adaptive"]["targetOutflow"] = 2;
+    TEST_ASSERT_TRUE(rejects());
+    last.remove("adaptive");
+    last["pump"]["flow"] = 0;
+    TEST_ASSERT_TRUE(rejects());
+    last["pump"]["flow"] = 4;
+    last["targets"][0]["operator"] = "lte";
+    TEST_ASSERT_TRUE(rejects());
+    last["targets"][0]["operator"] = "gte";
+    last["targets"][0]["type"] = "ratio";
+    doc["dose"] = 0;
+    TEST_ASSERT_TRUE(rejects());
+    doc["dose"] = 18;
+    last["targets"][1]["type"] = "volumetric";
+    last["targets"][1]["value"] = 36;
+    TEST_ASSERT_TRUE(rejects());
+    last.remove("targets");
+    TEST_ASSERT_TRUE(rejects());
+    settings["targetShotSeconds"] = 0;
+    TEST_ASSERT_FALSE(rejects());
+}
+
+// Simple closed loop: pressure = resistance * delivered flow. Retain 8 ml
+// before the first drops and quantize the scale to tenths of a gram.
+static unsigned long replayTimedShot(Profile profile, float resistance, bool channel, bool timed) {
+    if (!timed)
+        profile.adaptive.targetShotSeconds = 0;
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    float pumped = 0;
+    float weight = 0;
+    for (int i = 1; i <= 460 && process.isActive(); ++i) {
+        if (channel && i == 180)
+            resistance = 2;
+        const auto &pump = process.currentPhase.pumpAdvanced;
+        const float request = process.getPumpFlow();
+        TEST_ASSERT_TRUE(request >= 0 && request <= pump.flow);
+        TEST_ASSERT_TRUE(process.getPumpPressure() <= pump.pressure);
+        pumped += std::min(request, process.getPumpPressure() / resistance) * 0.1f;
+        weight = std::round(std::max(0.0f, pumped - 8) * 10) / 10;
+        fakeNow += 100;
+        process.updateWaterPumped(pumped);
+        process.updateScaleSample(fakeNow, weight);
+        process.updateVolume(weight);
+        process.progress();
+    }
+    TEST_ASSERT_FALSE(process.isActive());
+    if (weight >= 36) {
+        TEST_ASSERT_FLOAT_WITHIN(0.4f, 36, weight);
+        TEST_ASSERT_TRUE(process.lastExitReason == PhaseExitReason::TARGET_VOLUMETRIC);
+    } else {
+        TEST_ASSERT_TRUE(process.lastExitReason == PhaseExitReason::SAFETY);
+        TEST_ASSERT_EQUAL_UINT(45000, fakeNow - 1000);
+    }
+    return fakeNow - 1000;
+}
+
+static void test_timed_yield_paces_fast_and_channeling_pucks_without_forcing_slow_ones() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(timedExample, doc, profile));
+    TEST_ASSERT_TRUE(replayTimedShot(profile, 2, false, false) < 15000);
+    TEST_ASSERT_UINT_WITHIN(200, 30000, replayTimedShot(profile, 2, false, true));
+    TEST_ASSERT_TRUE(replayTimedShot(profile, 8, true, false) < 26000);
+    TEST_ASSERT_UINT_WITHIN(200, 30000, replayTimedShot(profile, 8, true, true));
+    const auto slow = replayTimedShot(profile, 6.5f, false, false);
+    TEST_ASSERT_TRUE(slow > 30000 && slow < 45000);
+    TEST_ASSERT_EQUAL_UINT(slow, replayTimedShot(profile, 6.5f, false, true));
+    TEST_ASSERT_EQUAL_UINT(45000, replayTimedShot(profile, 10000, false, true));
+}
+
+static void test_timed_yield_uses_shot_clock_adjusted_ratio_and_program_limits() {
+    JsonDocument doc;
+    Profile sample;
+    TEST_ASSERT_TRUE(readProfile(timedExample, doc, sample));
+    auto last = doc["phases"][1].as<JsonObject>();
+    last["targets"][0]["type"] = "ratio";
+    last["targets"][0]["value"] = 2;
+    auto pressure = last["program"]["pressureLimit"].to<JsonArray>();
+    pressure.add("-");
+    pressure.add("targetWeight");
+    pressure.add("targetShotSeconds");
+    last["program"]["flow"] = 2.0f;
+    Profile profile;
+    TEST_ASSERT_TRUE(parseProfile(doc.as<JsonObject>(), profile));
+    profile.adjustVolumetricTarget(2); // 19 g in, 38 g out
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 1; i <= 50; ++i) {
+        fakeNow += 100;
+        process.updateScaleSample(fakeNow, 0);
+        process.progress();
+    }
+    TEST_ASSERT_EQUAL_FLOAT(8, process.getPumpPressure());
+    TEST_ASSERT_EQUAL_FLOAT(2, process.getPumpFlow()); // programmed ceiling before first drops
+    fakeNow += 1000;
+    process.updateScaleSample(fakeNow, 2);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.5f, process.getPumpFlow()); // 36 g left, 24 s left
+    fakeNow += 1600;
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    process.updateScaleSample(fakeNow, 3);
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    fakeNow += 100;
+    process.updateScaleSample(fakeNow, 3.1f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.1f, process.getPumpFlow());
+    process.updateVolume(38);
+    process.progress();
+    TEST_ASSERT_TRUE(process.lastExitReason == PhaseExitReason::TARGET_RATIO);
+    profile.removeVolumetricTarget();
+    TEST_ASSERT_EQUAL_FLOAT(0, profile.adaptive.targetShotSeconds);
+}
+
+static void test_timed_yield_stops_if_final_weight_is_reached_in_an_earlier_phase() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(timedExample, doc, profile));
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 1; i <= 3; ++i) {
+        fakeNow += 1000;
+        process.updateScaleSample(fakeNow, 12 * i);
+        process.updateVolume(12 * i);
+    }
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    process.progress();
+    TEST_ASSERT_FALSE(process.isActive());
+    TEST_ASSERT_EQUAL_UINT(0, process.phaseIndex);
+    TEST_ASSERT_TRUE(process.lastExitReason == PhaseExitReason::TARGET_VOLUMETRIC);
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
+    RUN_TEST(test_timed_yield_stops_if_final_weight_is_reached_in_an_earlier_phase);
+    RUN_TEST(test_timed_yield_import_round_trip_and_conflicts);
+    RUN_TEST(test_timed_yield_paces_fast_and_channeling_pucks_without_forcing_slow_ones);
+    RUN_TEST(test_timed_yield_uses_shot_clock_adjusted_ratio_and_program_limits);
     RUN_TEST(test_counter_loss_or_programmed_zero_pressure_stops_injection);
     RUN_TEST(test_program_ignores_sub_window_jitter_and_limits_complexity);
     RUN_TEST(test_drain_tracks_slow_outflow_instead_of_refilling_to_the_guard);

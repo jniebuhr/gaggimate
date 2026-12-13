@@ -14,19 +14,29 @@ struct Inputs {
     float baseFlow, pressureLimit, temperature;
     float outflow, pumpFlow, pressure, weight, pumped, retention;
     float phaseWeight, phasePumped, phaseSeconds, shotSeconds, firstDrop;
+    float targetWeight, targetShotSeconds;
 };
 
 struct Input {
     const char *name;
     float Inputs::*member;
 };
-inline constexpr Input inputs[] = {{"baseFlow", &Inputs::baseFlow},       {"pressureLimit", &Inputs::pressureLimit},
-                                   {"temperature", &Inputs::temperature}, {"outflow", &Inputs::outflow},
-                                   {"pumpFlow", &Inputs::pumpFlow},       {"pressure", &Inputs::pressure},
-                                   {"weight", &Inputs::weight},           {"pumped", &Inputs::pumped},
-                                   {"retention", &Inputs::retention},     {"phaseWeight", &Inputs::phaseWeight},
-                                   {"phasePumped", &Inputs::phasePumped}, {"phaseSeconds", &Inputs::phaseSeconds},
-                                   {"shotSeconds", &Inputs::shotSeconds}, {"firstDrop", &Inputs::firstDrop}};
+inline constexpr Input inputs[] = {{"baseFlow", &Inputs::baseFlow},
+                                   {"pressureLimit", &Inputs::pressureLimit},
+                                   {"temperature", &Inputs::temperature},
+                                   {"outflow", &Inputs::outflow},
+                                   {"pumpFlow", &Inputs::pumpFlow},
+                                   {"pressure", &Inputs::pressure},
+                                   {"weight", &Inputs::weight},
+                                   {"pumped", &Inputs::pumped},
+                                   {"retention", &Inputs::retention},
+                                   {"phaseWeight", &Inputs::phaseWeight},
+                                   {"phasePumped", &Inputs::phasePumped},
+                                   {"phaseSeconds", &Inputs::phaseSeconds},
+                                   {"shotSeconds", &Inputs::shotSeconds},
+                                   {"firstDrop", &Inputs::firstDrop},
+                                   {"targetWeight", &Inputs::targetWeight},
+                                   {"targetShotSeconds", &Inputs::targetShotSeconds}};
 
 enum class Op : uint8_t { Add, Sub, Mul, Min, Max, Less, Greater, Select, Variable, Literal };
 inline constexpr const char *operators[] = {"+", "-", "*", "min", "max", "<", ">", "if"};

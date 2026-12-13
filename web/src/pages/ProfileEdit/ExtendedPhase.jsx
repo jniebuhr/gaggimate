@@ -612,7 +612,13 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
           <Trans>Adaptive phase conditions (optional)</Trans>
         </legend>
         {[
-          ['targetOutflow', 'Target outflow (g/s, 0 for drain or flow program)', 0, 10, 0.01],
+          [
+            'targetOutflow',
+            'Target outflow (g/s, 0 for timed brew, drain or flow program)',
+            0,
+            10,
+            0.01,
+          ],
           ['outflowBelow', 'Exit below outflow (g/s)', 0, 10, 0.01],
           ['pressureBelow', 'Exit below pressure (bar, -1 off)', -1, 16, 0.1],
           ['minRetentionMl', 'Minimum retention (ml, -1 off)', -1, 100, 0.5],
