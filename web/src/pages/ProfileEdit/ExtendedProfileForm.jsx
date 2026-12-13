@@ -1,3 +1,4 @@
+import { adaptiveError, validProgram } from './brewProgram.js';
 import Card from '../../components/Card.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ExtendedProfileChart } from '../../components/ExtendedProfileChart.jsx';
@@ -17,6 +18,13 @@ export function ExtendedProfileForm(props) {
   const { data, onChange, onSave, saving = true, pressureAvailable = false } = props;
   const phases = getProfilePhases(data);
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(0);
+
+  const [drafts, setDrafts] = useState({});
+  const enabled = !!data.adaptive?.enabled;
+  const drain = data.adaptive?.mode === 'drain';
+  const problem = adaptiveError(data.adaptive, phases);
+  const invalidIndex = Object.keys(drafts).find(i => drafts[i].invalid);
+  const blocked = !!problem || invalidIndex !== undefined;
 
   const onFieldChange = (field, value) => {
     onChange({
@@ -40,7 +48,7 @@ export function ExtendedProfileForm(props) {
         {
           phase: 'brew',
           name: 'New Phase',
-          pump: 100,
+          pump: enabled ? { target: 'flow', flow: 0, pressure: 0 } : 100,
           valve: 1,
           duration: 0,
           transition: {
@@ -61,16 +69,37 @@ export function ExtendedProfileForm(props) {
       ...data,
       phases: removePhaseAt(phases, index),
     });
+    const remaining = {};
+    for (const [key, draft] of Object.entries(drafts)) {
+      const i = Number(key);
+      if (i !== index) remaining[i < index ? i : i - 1] = draft;
+    }
+    setDrafts(remaining);
     setCurrentPhaseIndex(0);
   };
 
   const currentPhase = phases[currentPhaseIndex];
 
+  const editProgram = text => {
+    let program;
+    let invalid = false;
+    if (text.trim()) {
+      try {
+        program = JSON.parse(text);
+        invalid = !validProgram(program);
+      } catch {
+        invalid = true;
+      }
+    }
+    setDrafts({ ...drafts, [currentPhaseIndex]: { text, invalid } });
+    if (!invalid) onPhaseChange(currentPhaseIndex, { ...currentPhase, program });
+  };
+
   return (
     <form
       onSubmit={e => {
         e.preventDefault();
-        onSave(data);
+        if (!blocked) onSave(data);
       }}
     >
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-10'>
@@ -84,13 +113,125 @@ export function ExtendedProfileForm(props) {
         />
         <Card sm={10}>
           <fieldset className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-            <legend className='mb-2 block text-sm font-medium'><Trans>Adaptive brew control (optional)</Trans></legend>
-            <label className='label cursor-pointer justify-start gap-3'><input type='checkbox' className='checkbox' checked={!!data.adaptive?.enabled} onChange={e => onFieldChange('adaptive', { ...data.adaptive, enabled: e.target.checked })} /><span><Trans>Enable adaptive control</Trans></span></label>
-            {[['maxFlowCorrection', 'Max flow correction (ml/s)', 0, 2, 0.1], ['correctionSlewPerSecond', 'Correction slew (ml/s²)', 0, 1, 0.05], ['staleSampleMs', 'Scale stale timeout (ms)', 500, 5000, 100], ['tailSeconds', 'Prediction tail (s)', 0, 3, 0.1], ['pauseRetentionMl', 'Pause retention (ml)', 0, 100, 0.5], ['resumeRetentionMl', 'Resume retention (ml)', 0, 100, 0.5], ['pausePumpedMl', 'Shot pumped cap (ml)', 1, 500, 1], ['maxShotSeconds', 'Shot time cap (s)', 1, 600, 1]].map(([key, label, min, max, step]) => (
-              <label key={key} className='form-control'><span className='label-text'>{label}</span><input className='input input-bordered' type='number' min={min} max={max} step={step} value={data.adaptive?.[key] ?? (key === 'staleSampleMs' ? 1500 : key === 'pausePumpedMl' ? 120 : key === 'maxShotSeconds' ? 45 : 0)} onChange={e => onFieldChange('adaptive', { ...data.adaptive, [key]: Number(e.target.value) || 0 })} /></label>
-            ))}
-            <label className='label cursor-pointer justify-start gap-3'><input type='checkbox' className='checkbox' checked={!!data.adaptive?.interpolateTemperature} onChange={e => onFieldChange('adaptive', { ...data.adaptive, interpolateTemperature: e.target.checked })} /><span><Trans>Interpolate temperature during phase ramps</Trans></span></label>
-            <p className='text-xs opacity-70 md:col-span-2'><Trans>Scale-derived estimates are used only while fresh. Invalid settings are rejected by firmware.</Trans></p>
+            <legend className='mb-2 block text-sm font-medium'>
+              <Trans>Adaptive brew control (optional)</Trans>
+            </legend>
+            <label className='label cursor-pointer justify-start gap-3'>
+              <input
+                type='checkbox'
+                className='checkbox'
+                checked={!!data.adaptive?.enabled}
+                onChange={e => {
+                  const a = data.adaptive || {};
+                  onFieldChange('adaptive', {
+                    ...a,
+                    enabled: e.target.checked,
+                    staleSampleMs: a.staleSampleMs || 1500,
+                    pausePumpedMl: a.pausePumpedMl || 120,
+                    maxShotSeconds: a.maxShotSeconds || 45,
+                  });
+                }}
+              />
+              <span>
+                <Trans>Enable adaptive control</Trans>
+              </span>
+            </label>
+            <label className='form-control'>
+              <span className='label-text'>
+                <Trans>Control strategy</Trans>
+              </span>
+              <select
+                className='select select-bordered'
+                disabled={!enabled}
+                aria-label={t`Control strategy`}
+                value={data.adaptive?.mode ?? 'track'}
+                onChange={e =>
+                  onFieldChange('adaptive', { ...data.adaptive, mode: e.target.value })
+                }
+              >
+                <option value='track'>
+                  <Trans>Track outflow (espresso)</Trans>
+                </option>
+                <option value='drain'>
+                  <Trans>Limit by drainage (gravity)</Trans>
+                </option>
+              </select>
+            </label>
+            {enabled && drain && (
+              <p className='text-sm md:col-span-2'>
+                <Trans>
+                  Flow is a ceiling. After first drops, the pump follows drainage and remaining
+                  retention budget. Set both retention thresholds.
+                </Trans>
+              </p>
+            )}
+            {[
+              ['maxFlowCorrection', 'Max flow correction (ml/s)', 0, 2, 0.1],
+              ['correctionSlewPerSecond', 'Correction slew (ml/s²)', 0, 1, 0.05],
+              ['staleSampleMs', 'Scale stale timeout (ms)', 500, 5000, 1],
+              ['tailSeconds', 'Prediction tail (s)', 0, 3, 0.1],
+              ['pauseRetentionMl', 'Pause retention (ml)', 0, 100, 0.5],
+              ['resumeRetentionMl', 'Resume retention (ml)', 0, 100, 0.5],
+              ['pausePumpedMl', 'Shot pumped cap (ml)', 1, 500, 1],
+              ['maxShotSeconds', 'Shot time cap (s)', 1, 600, 1],
+            ]
+              .filter(([key]) => !drain || key !== 'maxFlowCorrection')
+              .map(([key, label, min, max, step]) => (
+                <label key={key} className='form-control'>
+                  <span className='label-text'>{label}</span>
+                  <input
+                    className='input input-bordered'
+                    type='number'
+                    disabled={!enabled}
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={
+                      data.adaptive?.[key] ??
+                      (key === 'staleSampleMs'
+                        ? 1500
+                        : key === 'pausePumpedMl'
+                          ? 120
+                          : key === 'maxShotSeconds'
+                            ? 45
+                            : 0)
+                    }
+                    onChange={e =>
+                      onFieldChange('adaptive', {
+                        ...data.adaptive,
+                        [key]: Number(e.target.value) || 0,
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            <label className='label cursor-pointer justify-start gap-3'>
+              <input
+                type='checkbox'
+                className='checkbox'
+                checked={!!data.adaptive?.interpolateTemperature}
+                onChange={e =>
+                  onFieldChange('adaptive', {
+                    ...data.adaptive,
+                    interpolateTemperature: e.target.checked,
+                  })
+                }
+              />
+              <span>
+                <Trans>Interpolate temperature during phase ramps</Trans>
+              </span>
+            </label>
+            {problem && (
+              <p role='alert' className='text-error md:col-span-2'>
+                {problem}
+              </p>
+            )}
+            <p className='text-xs opacity-70 md:col-span-2'>
+              <Trans>
+                Scale-derived estimates are used only while fresh. Invalid settings are rejected by
+                firmware.
+              </Trans>
+            </p>
           </fieldset>
         </Card>
 
@@ -165,6 +306,52 @@ export function ExtendedProfileForm(props) {
               </p>
             )}
           </div>
+          {currentPhase && (enabled || currentPhase.program || drafts[currentPhaseIndex]) && (
+            <fieldset className='mt-3 grid gap-2 rounded border p-3'>
+              <label className='text-sm font-medium' htmlFor='phase-program'>
+                <Trans>Phase program (JSON, optional)</Trans>
+              </label>
+              <p className='text-xs opacity-75'>
+                <Trans>
+                  Lower flow, pressureLimit or temperature, or set exitWhen. Blank removes the
+                  program. Only active during adaptive control.
+                </Trans>
+              </p>
+              <textarea
+                id='phase-program'
+                className='textarea textarea-bordered w-full font-mono text-sm'
+                rows={5}
+                spellcheck={false}
+                value={
+                  drafts[currentPhaseIndex]?.text ??
+                  (currentPhase.program ? JSON.stringify(currentPhase.program) : '')
+                }
+                placeholder={'{"flow":["min","baseFlow",["+", "outflow", 0.25]]}'}
+                onInput={e => editProgram(e.currentTarget.value)}
+                aria-invalid={!!drafts[currentPhaseIndex]?.invalid}
+              />
+              {invalidIndex !== undefined && (
+                <p role='alert' className='text-error'>
+                  <Trans>
+                    Invalid program in phase {Number(invalidIndex) + 1}. Check JSON, names and
+                    arguments (4 operator levels, 31 nodes per expression).
+                  </Trans>
+                </p>
+              )}
+              <details className='text-xs'>
+                <summary className='cursor-pointer'>
+                  <Trans>Variables and operators</Trans>
+                </summary>
+                <p className='mt-2 font-mono'>
+                  baseFlow, pressureLimit, temperature, outflow, pumpFlow, pressure, weight, pumped,
+                  retention, phaseWeight, phasePumped, phaseSeconds, shotSeconds, firstDrop
+                </p>
+                <p className='mt-2 font-mono'>
+                  {'["if", condition, yes, no]  ·  [op, a, b]  ·  + - * min max < >'}
+                </p>
+              </details>
+            </fieldset>
+          )}
         </Card>
       </div>
 
@@ -176,7 +363,7 @@ export function ExtendedProfileForm(props) {
           <button
             type='submit'
             className='btn btn-primary gap-2'
-            disabled={saving || phases.length === 0}
+            disabled={saving || blocked || phases.length === 0}
             aria-label={saving ? t`Saving profile...` : t`Save profile`}
           >
             <span>

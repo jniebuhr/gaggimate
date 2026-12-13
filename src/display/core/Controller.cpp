@@ -1113,11 +1113,14 @@ void Controller::updateControl() {
         auto *brewProcess = static_cast<BrewProcess *>(proc);
         if (brewProcess->profile.adaptive.enabled) {
             relay.open = brewProcess->isRelayActive();
+            const float pressureLimit = brewProcess->getPumpPressure();
+            const float sensorLimit = pressureLimit + settings.getPressureOffset();
             const float requestedFlow = brewProcess->getPumpFlow();
             const bool advancedFlowPhase =
                 brewProcess->isAdvancedPump() && brewProcess->getPumpTarget() == PumpTarget::PUMP_TARGET_FLOW;
-            if (shouldInhibitAdaptivePump(true, systemInfo.capabilities.pressure, advancedFlowPhase,
-                                          brewProcess->isAdaptivePumpPaused(), requestedFlow)) {
+            if (!std::isfinite(sensorLimit) || sensorLimit <= 0 || pressureLimit <= 0 ||
+                shouldInhibitAdaptivePump(true, systemInfo.capabilities.pressure && systemInfo.capabilities.dimming,
+                                          advancedFlowPhase, brewProcess->isAdaptivePumpPaused(), requestedFlow)) {
                 // Always override any cached pressure/power request when adaptive safety data or mode is unavailable.
                 pump.mode = PumpControlMode::Power;
                 pump.power = 0;
@@ -1128,10 +1131,8 @@ void Controller::updateControl() {
             } else {
                 pump.mode = PumpControlMode::Flow;
                 pump.flow = requestedFlow;
-                pump.pressure = brewProcess->getPumpPressure();
-                if (pump.pressure > 0.0f)
-                    pump.pressure += settings.getPressureOffset();
-                targetPressure = brewProcess->getPumpPressure();
+                pump.pressure = sensorLimit;
+                targetPressure = pressureLimit;
                 targetFlow = requestedFlow;
             }
             handled = true;
@@ -1150,23 +1151,16 @@ void Controller::updateControl() {
             auto *brewProcess = static_cast<BrewProcess *>(proc);
             if (brewProcess->isAdvancedPump()) {
                 const bool pressureTarget = brewProcess->getPumpTarget() == PumpTarget::PUMP_TARGET_PRESSURE;
-                const bool adaptivePaused = brewProcess->isAdaptivePumpPaused();
-                const bool adaptiveRecovery = brewProcess->isAdaptiveRecoveryActive();
-                const float requestedFlow = brewProcess->getPumpFlow();
-                const bool zeroFlowCommand = adaptivePaused || requestedFlow <= 0.0f;
                 relay.open = brewProcess->isRelayActive();
-                // A retention guard pauses by commanding zero flow through the
-                // existing pressure-limited flow mode; it never vents pressure.
-                pump.mode =
-                    pressureTarget && !zeroFlowCommand && !adaptiveRecovery ? PumpControlMode::Pressure : PumpControlMode::Flow;
+                pump.mode = pressureTarget ? PumpControlMode::Pressure : PumpControlMode::Flow;
                 // Mushroom-valve machines lose the cracking pressure before the puck; command the sensor-side value
-                pump.pressure = zeroFlowCommand ? 0.0f : brewProcess->getPumpPressure();
+                pump.pressure = brewProcess->getPumpPressure();
                 if (pump.pressure > 0.0f) {
                     pump.pressure += settings.getPressureOffset();
                 }
-                pump.flow = requestedFlow;
+                pump.flow = brewProcess->getPumpFlow();
                 targetPressure = brewProcess->getPumpPressure();
-                targetFlow = requestedFlow;
+                targetFlow = brewProcess->getPumpFlow();
                 handled = true;
             }
         }
@@ -1526,7 +1520,9 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
             latestFlowEstimation = measurement;
             flowEstimationValid = true;
 
-            if (activeBrew && physicalSourceSelected && !isScaleSourceHealthy(currentVolumetricSource)) {
+            if (activeBrew && physicalSourceSelected &&
+                !static_cast<BrewProcess *>(currentProcess.get())->profile.adaptive.enabled &&
+                !isScaleSourceHealthy(currentVolumetricSource)) {
                 // Continue from the last physical weight, including the virtual
                 // weight accumulated during the physical source's timeout.
                 flowEstimationOffset =
@@ -1583,11 +1579,15 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
         return;
     }
     if (currentProcess != nullptr) {
-        currentProcess->updateVolume(effectiveMeasurement);
         if (currentProcess->getType() == MODE_BREW) {
-            static_cast<BrewProcess *>(currentProcess.get())
-                ->updateScaleSample(millis(), static_cast<float>(effectiveMeasurement));
+            auto *brew = static_cast<BrewProcess *>(currentProcess.get());
+            // An estimated pump output is not an independent feedback signal.
+            if (brew->profile.adaptive.enabled && source != VolumetricMeasurementSource::HARDWARE &&
+                source != VolumetricMeasurementSource::BLUETOOTH)
+                return;
+            brew->updateScaleSample(millis(), static_cast<float>(effectiveMeasurement));
         }
+        currentProcess->updateVolume(effectiveMeasurement);
     }
     if (lastProcess != nullptr && !lastProcess->isComplete()) {
         lastProcess->updateVolume(effectiveMeasurement);

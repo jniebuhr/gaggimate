@@ -6,6 +6,7 @@
   "label": "Sey Style Low Temp 80g",
   "adaptive": {
     "enabled": true,
+    "mode": "track",
     "maxFlowCorrection": 0.7,
     "correctionSlewPerSecond": 0.3,
     "staleSampleMs": 1500,

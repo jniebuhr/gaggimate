@@ -32,9 +32,10 @@ class BrewProcess : public Process {
     float shotStartedPumped = 0.0f;
     float relativeScaleGain = 0.0f;
     float smoothedOutflow = 0.0f;
+    unsigned long lastGainAt = 0;
     float adaptiveFlowCorrection = 0.0f;
     unsigned long lastScaleSampleAt = 0;
-    unsigned long lastAdaptiveUpdateAt = 0;
+    float phaseStartGain = 0.0f;
     unsigned long adaptiveConditionSince = 0;
     bool hasScaleBaseline = false;
     bool hasFirstDrop = false;
@@ -69,6 +70,11 @@ class BrewProcess : public Process {
     void updateFlow(float flow) { currentFlow = flow; }
 
     void updateWaterPumped(float waterPumped) {
+        if (profile.adaptive.enabled && (!std::isfinite(waterPumped) || waterPumped < this->waterPumped)) {
+            // Losing the cumulative counter invalidates both the volume cap and the drain budget.
+            adaptiveShotCapped = true;
+            return;
+        }
         this->waterPumped = waterPumped;
         updateAdaptivePauseState();
     }
@@ -77,90 +83,73 @@ class BrewProcess : public Process {
     // service loop. The first sample establishes a baseline; tare/backward or
     // implausible jumps reset the rate estimate instead of driving the pump.
     void updateScaleSample(unsigned long timestamp, float weight) {
-        if (!profile.adaptive.enabled || !std::isfinite(weight) || weight < 0.0f || weight > 5000.0f)
+        if (!profile.adaptive.enabled)
             return;
-        if (!hasScaleBaseline || weight + 0.2f < lastScaleWeight || weight - lastScaleWeight > 20.0f) {
-            const bool recoveringFromReset = hasScaleBaseline;
-            if (recoveringFromReset)
-                scaleGainOffset = relativeScaleGain;
-            lastScaleWeight = weight;
-            scaleBaselineWeight = weight;
-            lastScaleSampleAt = timestamp;
-            hasScaleBaseline = true;
-            relativeScaleGain = scaleGainOffset;
-            smoothedOutflow = 0.0f;
-            adaptiveFlowCorrection = 0.0f;
-            adaptivePumpPaused = recoveringFromReset;
-            adaptiveRecoveryActive = true;
-            adaptiveRecoveryFlow = 0.0f;
-            hasFirstDrop = false;
-            lastAdaptiveUpdateAt = timestamp;
+        if (!std::isfinite(weight) || weight < 0.0f || weight > 5000.0f) {
+            hasScaleBaseline = false;
+            resetFeedback();
             return;
         }
         const unsigned long elapsed = timestamp - lastScaleSampleAt;
         const float delta = weight - lastScaleWeight;
+        if (!hasScaleBaseline || delta < -0.2f || delta > 20.0f || elapsed > profile.adaptive.staleSampleMs) {
+            // Never charge a tare, reconnect jump or stale interval as drainage.
+            scaleGainOffset = relativeScaleGain;
+            lastScaleWeight = scaleBaselineWeight = weight;
+            lastScaleSampleAt = timestamp;
+            hasScaleBaseline = true;
+            resetFeedback();
+            updateAdaptivePauseState();
+            return;
+        }
+        // Accumulate high-rate updates instead of moving the baseline on every sample.
+        if (elapsed < 50)
+            return;
         lastScaleWeight = weight;
         lastScaleSampleAt = timestamp;
-        if (elapsed > profile.adaptive.staleSampleMs) {
-            // A late sample is a new rate baseline, not evidence of a high-flow
-            // interval. Preserve cumulative gain/retention while recovering from zero.
-            scaleGainOffset = relativeScaleGain;
-            scaleBaselineWeight = weight;
-            relativeScaleGain = scaleGainOffset;
-            smoothedOutflow = 0.0f;
-            adaptiveFlowCorrection = 0.0f;
-            adaptivePumpPaused = false;
-            adaptiveRecoveryActive = true;
-            adaptiveRecoveryFlow = 0.0f;
-            updateAdaptivePauseState();
-            lastAdaptiveUpdateAt = timestamp;
-            return;
-        }
-        if (delta < 0.0f || delta > 20.0f || elapsed < 50 || elapsed > 5000) {
-            smoothedOutflow = 0.0f;
-            adaptiveFlowCorrection = 0.0f;
-            if (elapsed > profile.adaptive.staleSampleMs) {
-                adaptivePumpPaused = false;
-                adaptiveRecoveryActive = true;
-                adaptiveRecoveryFlow = 0.0f;
-            }
-            return;
-        }
         relativeScaleGain = scaleGainOffset + std::max(0.0f, weight - scaleBaselineWeight);
-        const float measured = delta * 1000.0f / static_cast<float>(elapsed); // g/s ~= ml/s
+        if (delta > 0)
+            lastGainAt = timestamp;
+        const float measured = std::max(0.0f, delta) * 1000.0f / static_cast<float>(elapsed); // g/s ~= ml/s
         smoothedOutflow = smoothedOutflow * 0.65f + measured * 0.35f;
+        // An exponential filter never reaches exact zero. Positive requests,
+        // however small, may still engage a machine's minimum pump power.
+        if (profile.adaptive.drainLimited && timestamp - lastGainAt >= 1500)
+            smoothedOutflow = 0;
         if (relativeScaleGain >= 0.4f)
             hasFirstDrop = true;
         updateAdaptivePauseState();
 
-        if (adaptiveRecoveryActive && !adaptivePumpPaused) {
-            const float base = getBasePumpFlow();
-            const float slew = profile.adaptive.correctionSlewPerSecond > 0.0f ? profile.adaptive.correctionSlewPerSecond : 0.2f;
-            const float dt = std::clamp(static_cast<float>(elapsed) / 1000.0f, 0.05f, 5.0f);
-            adaptiveRecoveryFlow = std::min(base, adaptiveRecoveryFlow + slew * dt);
-            if (adaptiveRecoveryFlow >= base)
+        if (adaptivePumpPaused)
+            return;
+        const auto &settings = profile.adaptive;
+        const float dt = std::min(1.0f, static_cast<float>(elapsed) / 1000.0f);
+        const float slew = settings.correctionSlewPerSecond > 0 ? settings.correctionSlewPerSecond : 0.2f;
+        const float base = getBasePumpFlow();
+        if (settings.drainLimited || !currentPhase.program.flow.empty()) {
+            // Downward limits take effect immediately. Rate-limit each rise from
+            // the last allowed request, including the first sample after a pause.
+            adaptiveRecoveryFlow = std::min(limitedFlow(base), adaptiveRecoveryFlow + slew * dt);
+            adaptiveRecoveryActive = true;
+            adaptiveFlowCorrection = 0;
+            return;
+        }
+        if (!hasFirstDrop || currentPhase.pumpIsSimple || currentPhase.pumpAdvanced.target != PumpTarget::PUMP_TARGET_FLOW ||
+            currentPhase.adaptive.targetOutflow <= 0.0f || settings.maxFlowCorrection <= 0.0f ||
+            settings.correctionSlewPerSecond <= 0.0f || base <= 0.0f) {
+            adaptiveFlowCorrection = 0.0f;
+        } else {
+            const float error = currentPhase.adaptive.targetOutflow - smoothedOutflow;
+            const float desired = std::clamp(error * 0.20f, -settings.maxFlowCorrection, settings.maxFlowCorrection);
+            const float maxStep = settings.correctionSlewPerSecond * dt;
+            adaptiveFlowCorrection += std::clamp(desired - adaptiveFlowCorrection, -maxStep, maxStep);
+        }
+        if (adaptiveRecoveryActive) {
+            const float demand = std::clamp(base + adaptiveFlowCorrection, 0.0f, 15.0f);
+            adaptiveRecoveryFlow = std::min(demand, adaptiveRecoveryFlow + slew * dt);
+            if (adaptiveRecoveryFlow >= demand && demand > 0)
                 adaptiveRecoveryActive = false;
         }
-
-        if (!hasFirstDrop || currentPhase.pumpIsSimple || currentPhase.pumpAdvanced.target != PumpTarget::PUMP_TARGET_FLOW ||
-            currentPhase.adaptive.targetOutflow <= 0.0f || profile.adaptive.maxFlowCorrection <= 0.0f ||
-            profile.adaptive.correctionSlewPerSecond <= 0.0f) {
-            adaptiveFlowCorrection = 0.0f;
-            return;
-        }
-        const float base = getBasePumpFlow();
-        if (base <= 0.0f) {
-            adaptiveFlowCorrection = 0.0f;
-            return;
-        }
-        const float error = currentPhase.adaptive.targetOutflow - smoothedOutflow;
-        const float desired = std::clamp(error * 0.20f, -profile.adaptive.maxFlowCorrection, profile.adaptive.maxFlowCorrection);
-        const float dt = std::clamp(static_cast<float>(elapsed) / 1000.0f, 0.05f, 5.0f);
-        const float maxStep = profile.adaptive.correctionSlewPerSecond * dt;
-        adaptiveFlowCorrection += std::clamp(desired - adaptiveFlowCorrection, -maxStep, maxStep);
-        adaptiveFlowCorrection =
-            std::clamp(adaptiveFlowCorrection, -profile.adaptive.maxFlowCorrection, profile.adaptive.maxFlowCorrection);
-        lastAdaptiveUpdateAt = timestamp;
     }
 
     float getEstimatedRetention() const {
@@ -169,38 +158,32 @@ class BrewProcess : public Process {
     }
 
     void updateAdaptivePauseState() {
-        if (!profile.adaptive.enabled) {
-            adaptivePumpPaused = false;
+        const auto &settings = profile.adaptive;
+        if (!settings.enabled || settings.pauseRetentionMl <= settings.resumeRetentionMl)
             return;
-        }
-        if (!hasScaleBaseline || profile.adaptive.staleSampleMs == 0 || lastScaleSampleAt == 0 ||
-            millis() - lastScaleSampleAt > profile.adaptive.staleSampleMs) {
-            adaptivePumpPaused = true;
-            return;
-        }
-        if (profile.adaptive.pauseRetentionMl <= profile.adaptive.resumeRetentionMl) {
-            adaptivePumpPaused = false;
-            return;
-        }
+        // The retention latch is independent of scale freshness. Reconnecting
+        // inside the hysteresis band must not release a previous high-water pause.
         const float retention = getEstimatedRetention();
-        if (!adaptivePumpPaused && retention >= profile.adaptive.pauseRetentionMl)
+        if (!adaptivePumpPaused && retention >= settings.pauseRetentionMl) {
             adaptivePumpPaused = true;
-        if (adaptivePumpPaused && retention <= profile.adaptive.resumeRetentionMl)
+            adaptiveFlowCorrection = 0.0f;
+            adaptiveRecoveryActive = true;
+            adaptiveRecoveryFlow = 0.0f;
+        } else if (adaptivePumpPaused && retention <= settings.resumeRetentionMl) {
             adaptivePumpPaused = false;
+        }
     }
 
     bool isAdaptivePumpPaused() const {
         if (!profile.adaptive.enabled)
             return false;
-        if (adaptiveShotCapped)
+        if (shotLimitReached())
             return true;
         if (!hasScaleBaseline || profile.adaptive.staleSampleMs == 0 || lastScaleSampleAt == 0 ||
             millis() - lastScaleSampleAt > profile.adaptive.staleSampleMs)
             return true;
         return adaptivePumpPaused;
     }
-
-    bool isAdaptiveRecoveryActive() const { return profile.adaptive.enabled && adaptiveRecoveryActive; }
 
     unsigned long getTotalDuration() const { return profile.getTotalDuration() * 1000L; }
 
@@ -220,9 +203,7 @@ class BrewProcess : public Process {
         if (releaseRequested) {
             return PhaseExitReason::HOLD_RELEASED;
         }
-        if (profile.adaptive.enabled &&
-            ((profile.adaptive.maxShotSeconds > 0 && millis() - processStarted >= profile.adaptive.maxShotSeconds * 1000UL) ||
-             (profile.adaptive.pausePumpedMl > 0.0f && waterPumped - shotStartedPumped >= profile.adaptive.pausePumpedMl))) {
+        if (profile.adaptive.enabled && shotLimitReached()) {
             adaptiveShotCapped = true;
             return PhaseExitReason::SAFETY;
         }
@@ -292,32 +273,35 @@ class BrewProcess : public Process {
         const float startVal = phaseStartPressure;
         const float endVal = effectivePressure;
         const float a = transitionAlpha();
-        return startVal + (endVal - startVal) * a;
+        const float limit = startVal + (endVal - startVal) * a;
+        if (!profile.adaptive.enabled || currentPhase.program.pressureLimit.empty())
+            return limit;
+        const float value = currentPhase.program.pressureLimit.evaluate(programInputs(), limit);
+        return std::isfinite(value) ? std::clamp(value, 0.0f, std::max(0.0f, limit)) : 0.0f;
     }
 
     float getPumpFlow() const {
         if (!isAdvancedPump())
             return 0.0f;
-        const float startVal = phaseStartFlow;
-        const float endVal = effectiveFlow;
-        const float a = transitionAlpha();
-        const float base = startVal + (endVal - startVal) * a;
-        if (isAdaptivePumpPaused())
-            return 0.0f;
-        if (adaptiveRecoveryActive)
-            return std::min(base, adaptiveRecoveryFlow);
-        if (!profile.adaptive.enabled || !hasFirstDrop || currentPhase.pumpAdvanced.target != PumpTarget::PUMP_TARGET_FLOW ||
-            currentPhase.adaptive.targetOutflow <= 0.0f || profile.adaptive.maxFlowCorrection <= 0.0f ||
-            (profile.adaptive.staleSampleMs > 0 && millis() - lastScaleSampleAt > profile.adaptive.staleSampleMs))
+        const float base = getBasePumpFlow();
+        if (!profile.adaptive.enabled)
             return base;
-        return std::max(0.0f, std::min(base + profile.adaptive.maxFlowCorrection, base + adaptiveFlowCorrection));
+        // Zero pressure is "unlimited" to the low-level pump: a computed
+        // zero limit must instead inhibit the command.
+        if (isAdaptivePumpPaused() || effectiveFlow <= 0 || base <= 0 || getPumpPressure() <= 0)
+            return 0.0f;
+        if (profile.adaptive.drainLimited || !currentPhase.program.flow.empty())
+            return std::min(adaptiveRecoveryFlow, limitedFlow(base));
+        const float demand = std::clamp(base + adaptiveFlowCorrection, 0.0f, 15.0f);
+        return adaptiveRecoveryActive ? std::min(demand, adaptiveRecoveryFlow) : demand;
     }
 
     float getTemperature() const {
-        const float current = currentPhase.temperature > 0.0f ? currentPhase.temperature : profile.temperature;
-        if (!profile.adaptive.enabled || !profile.adaptive.interpolateTemperature || !hasPreviousPhaseTemperature)
-            return current;
-        return previousPhaseTemperature + (current - previousPhaseTemperature) * transitionAlpha();
+        const float base = baseTemperature();
+        if (!profile.adaptive.enabled || currentPhase.program.temperature.empty())
+            return base;
+        const float value = currentPhase.program.temperature.evaluate(programInputs(), base);
+        return std::isfinite(value) ? std::clamp(value, 0.0f, std::clamp(base, 0.0f, 150.0f)) : 0.0f;
     }
 
     void progress() override {
@@ -327,15 +311,23 @@ class BrewProcess : public Process {
             previousPhaseFinished = millis();
             lastExitReason = reason; // record why this phase ended for the shot history transition
             releaseRequested = false;
-            if (phaseIndex + 1 < profile.phases.size()) {
+            if (!adaptiveShotCapped && phaseIndex + 1 < profile.phases.size()) {
+                const float previousFlow = profile.adaptive.enabled ? getPumpFlow() : 0.0f;
                 phaseStartedPumped = waterPumped;
                 phaseIndex++;
                 Phase nextPhase = profile.phases.at(phaseIndex);
                 previousPhaseTemperature = currentPhase.temperature > 0.0f ? currentPhase.temperature : profile.temperature;
                 hasPreviousPhaseTemperature = true;
                 phaseStartVolume = currentVolume;
+                phaseStartGain = relativeScaleGain;
                 phaseStartPressure = nextPhase.transition.adaptive ? currentPressure : getPumpPressure();
-                phaseStartFlow = nextPhase.transition.adaptive ? currentFlow : getPumpFlow();
+                phaseStartFlow =
+                    nextPhase.transition.adaptive ? currentFlow : (profile.adaptive.enabled ? previousFlow : getPumpFlow());
+                if (profile.adaptive.enabled) {
+                    adaptiveFlowCorrection = 0;
+                    adaptiveRecoveryFlow = std::max(0.0f, previousFlow);
+                    adaptiveRecoveryActive = true;
+                }
                 currentPhase = nextPhase;
                 currentPhaseStarted = millis();
                 computeEffectiveTargetsForCurrentPhase();
@@ -367,6 +359,63 @@ class BrewProcess : public Process {
     float scaleBaselineWeight = 0.0f;
     float scaleGainOffset = 0.0f;
 
+    bool shotLimitReached() const {
+        const auto &a = profile.adaptive;
+        return adaptiveShotCapped || (a.pausePumpedMl > 0 && waterPumped - shotStartedPumped >= a.pausePumpedMl) ||
+               (a.maxShotSeconds > 0 && millis() - processStarted >= a.maxShotSeconds * 1000UL);
+    }
+
+    void resetFeedback() {
+        smoothedOutflow = adaptiveFlowCorrection = adaptiveRecoveryFlow = 0;
+        adaptiveRecoveryActive = true;
+        adaptiveConditionSince = 0;
+        hasFirstDrop = false;
+        lastGainAt = 0;
+    }
+
+    float baseTemperature() const {
+        const float current = currentPhase.temperature > 0.0f ? currentPhase.temperature : profile.temperature;
+        if (!profile.adaptive.enabled || !profile.adaptive.interpolateTemperature || !hasPreviousPhaseTemperature)
+            return current;
+        return previousPhaseTemperature + (current - previousPhaseTemperature) * transitionAlpha();
+    }
+
+    brew_program::Inputs programInputs() const {
+        const unsigned long now = millis();
+        return {getBasePumpFlow(),
+                effectivePressure,
+                baseTemperature(),
+                smoothedOutflow,
+                currentFlow,
+                currentPressure,
+                relativeScaleGain,
+                waterPumped - shotStartedPumped,
+                getEstimatedRetention(),
+                relativeScaleGain - phaseStartGain,
+                waterPumped - phaseStartedPumped,
+                (now - currentPhaseStarted) / 1000.0f,
+                (now - processStarted) / 1000.0f,
+                hasFirstDrop ? 1.0f : 0.0f};
+    }
+
+    float limitedFlow(float base) const {
+        if (base <= 0 || effectiveFlow <= 0 || getPumpPressure() <= 0)
+            return 0;
+        const float requested = currentPhase.program.flow.evaluate(programInputs(), base);
+        if (!std::isfinite(requested))
+            return 0;
+        float limit = std::clamp(requested, 0.0f, base);
+        if (profile.adaptive.drainLimited && hasFirstDrop) {
+            if (smoothedOutflow <= 0.0f)
+                return 0;
+            // Spend only the remaining soft budget over the next five seconds.
+            // Once full, match drainage rather than increasing the pump to chase it.
+            const float budget = std::max(0.0f, profile.adaptive.resumeRetentionMl - getEstimatedRetention());
+            limit = std::min(limit, smoothedOutflow + budget / 5.0f);
+        }
+        return limit;
+    }
+
     float getBasePumpFlow() const {
         if (!isAdvancedPump())
             return 0.0f;
@@ -374,9 +423,10 @@ class BrewProcess : public Process {
     }
 
     bool adaptivePhaseConditionReached() {
-        if (!profile.adaptive.enabled || !hasFirstDrop ||
-            (currentPhase.adaptive.outflowBelow <= 0.0f && currentPhase.adaptive.pressureBelow < 0.0f &&
-             currentPhase.adaptive.minRetentionMl < 0.0f && currentPhase.adaptive.maxRetentionMl < 0.0f))
+        if (!profile.adaptive.enabled || !hasScaleBaseline || (currentPhase.adaptive.outflowBelow > 0 && !hasFirstDrop) ||
+            (currentPhase.program.exitWhen.empty() && currentPhase.adaptive.outflowBelow <= 0.0f &&
+             currentPhase.adaptive.pressureBelow < 0.0f && currentPhase.adaptive.minRetentionMl < 0.0f &&
+             currentPhase.adaptive.maxRetentionMl < 0.0f))
             return false;
         if (profile.adaptive.staleSampleMs > 0 &&
             (lastScaleSampleAt == 0 || millis() - lastScaleSampleAt > profile.adaptive.staleSampleMs)) {
@@ -386,7 +436,8 @@ class BrewProcess : public Process {
         const float phaseTime = static_cast<float>(millis() - currentPhaseStarted) / 1000.0f;
         if (phaseTime < currentPhase.adaptive.minimumDuration)
             return false;
-        bool reached = true;
+        const float condition = currentPhase.program.exitWhen.evaluate(programInputs(), 1.0f);
+        bool reached = std::isfinite(condition) && condition != 0.0f;
         if (currentPhase.adaptive.outflowBelow > 0.0f)
             reached = reached && smoothedOutflow <= currentPhase.adaptive.outflowBelow;
         if (currentPhase.adaptive.pressureBelow >= 0.0f)

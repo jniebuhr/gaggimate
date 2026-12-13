@@ -149,6 +149,7 @@
           "description": "Stop conditions evaluated every 100 ms. Targets are OR-combined — the first target whose comparison fires ends the phase. Omit or leave empty to run the phase for its full `duration`.",
           "items": { "$ref": "#/definitions/target" }
         },
+        "program": { "$ref": "#/definitions/brewProgram" },
         "adaptive": {
           "$ref": "#/definitions/adaptivePhase"
         }
@@ -313,13 +314,45 @@
         }
       }
     },
+    "brewExpression": {
+      "description": "Prefix expression. Firmware limits each output to 31 nodes and four nested operators.",
+      "oneOf": [
+        { "type": "number", "minimum": -10000, "maximum": 10000 },
+        { "enum": ["baseFlow", "pressureLimit", "temperature", "outflow", "pumpFlow", "pressure", "weight", "pumped", "retention", "phaseWeight", "phasePumped", "phaseSeconds", "shotSeconds", "firstDrop"] },
+        {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": [{ "enum": ["+", "-", "*", "min", "max", "<", ">"] }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }]
+        },
+        {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": [{ "const": "if" }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }]
+        }
+      ]
+    },
+    "brewProgram": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "description": "Optional read-only expressions evaluated in adaptive mode. Flow, pressure limit and temperature may only lower their phase envelopes.",
+      "properties": {
+        "flow": { "$ref": "#/definitions/brewExpression" },
+        "pressureLimit": { "$ref": "#/definitions/brewExpression" },
+        "temperature": { "$ref": "#/definitions/brewExpression" },
+        "exitWhen": { "$ref": "#/definitions/brewExpression" }
+      }
+    },
     "adaptiveProfile": {
       "type": "object",
       "additionalProperties": false,
+      "if": { "required": ["enabled", "mode"], "properties": { "enabled": { "const": true }, "mode": { "const": "drain" } } },
+      "then": { "required": ["pauseRetentionMl"], "properties": { "pauseRetentionMl": { "exclusiveMinimum": 0 } } },
       "properties": {
         "enabled": {
           "type": "boolean",
           "default": false
+        },
+        "mode": {
+          "enum": ["track", "drain"],
+          "default": "track",
+          "description": "Track target outflow or limit injection by drainage. Drain requires pauseRetentionMl > resumeRetentionMl."
         },
         "maxFlowCorrection": {
           "type": "number",
@@ -456,6 +489,8 @@
         }
       },
       "then": {
+        "if": { "properties": { "adaptive": { "required": ["mode"], "properties": { "mode": { "const": "drain" } } } } },
+        "then": { "properties": { "phases": { "items": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } } } } },
         "properties": {
           "adaptive": {
             "properties": {
@@ -479,12 +514,16 @@
                 "pump": {
                   "type": "object",
                   "properties": {
-                    "target": {
-                      "const": "flow"
-                    }
-                  }
+                    "target": { "const": "flow" },
+                    "pressure": { "minimum": 0 },
+                    "flow": { "minimum": 0 }
+                  },
+                  "if": { "properties": { "flow": { "exclusiveMinimum": 0 } } },
+                  "then": { "properties": { "pressure": { "exclusiveMinimum": 0 } } }
                 }
-              }
+              },
+              "if": { "required": ["program"], "properties": { "program": { "required": ["flow"] } } },
+              "then": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } }
             }
           }
         }

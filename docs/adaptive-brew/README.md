@@ -1,11 +1,62 @@
 # Adaptive brew profiles
 
-These are opt-in examples, not machine-specific recipes. The rapid profile uses a 16 g profile dose, an 85°C prewet, gradual 84→82°C phase temperatures, and scale-weight targets at 6 g, 62 g and 80 g. Firmware volumetric targets use the active scale measurement in grams. Pump flow settings and pumped-water caps remain in ml/s and ml. Its retention pause/resume thresholds are 45/35 ml. The long profile uses an 8 s prewet, 20 s bloom, slow seed/main flow and up to 45 s of gravity drawdown. Its 248 ml pumped-water and 180 s shot caps span every phase.
+These examples require firmware that supports adaptive profiles, a pressure-limited variable-speed pump and a physical scale. Older firmware may ignore the new fields. The examples have been replayed with synthetic inputs, not calibrated on a machine.
 
-`adaptive.enabled` enables display-side scale-sample control. `targetOutflow` and `outflowBelow` are measured beverage outflow in g/s; `maxFlowCorrection` is ml/s and `correctionSlewPerSecond` is ml/s². Correction starts after a 0.4 g first-drop indication. Missing, stale, reset or malformed scale data inhibits pumping; recovery is slew-limited. The current phase pressure limit and relay state remain in force.
+- [Low-temperature rapid shot](adaptive-bloom-flow.json): 16 g suggested dose, 85 → 84 → 82 °C, measured handoffs at 6 and 62 g, final target 80 g.
+- [Gravity drawdown](adaptive-bloom-gravity.json): prewet, bloom, seed, slow main and up to 45 s of drawdown. Pump off, valve open in drawdown. The phase can finish early on sustained low flow and low pressure. There is no automatic vent command.
 
-Retention is an estimate: `max(0, cumulative pumped-water delta in ml - cumulative relative scale gain in g)`, using approximately 1 g/ml. It is not reservoir level. `pauseRetentionMl` and `resumeRetentionMl` provide shot-wide hysteresis (45/35 ml in the Sey example). `pausePumpedMl` and `maxShotSeconds` are shot-wide hard stops (omitted defaults are 120 ml and 45 s; adaptive mode rejects explicit zero caps). Phase conditions combine with AND after `minimumDuration`; they must remain true for the larger of `holdDuration` and `debounceMs`. `fallbackDuration` ends a phase if its condition is not reached.
+## Choose the control strategy
 
-`tailSeconds` applies only to the final volumetric stop: it estimates liquid arriving after the pump stops. Earlier weight-based phase handoffs use measured scale weight, even when tail prediction is enabled. The final tail estimate replaces, rather than adds to, the legacy model-rate delay term; nonadaptive profiles retain the legacy delay behavior. Historic chart outflow, retention, guard state and predicted weight are retrospective estimates from saved `v`, `t` and `wp`, not independently recorded measurements. `vf` remains the legacy modeled flow series. Per-shot `doseIn`, `doseOut` and `ratio` notes remain separate from profile defaults and take precedence in analysis.
+Set `adaptive.enabled` to true. Each phase needs an explicit flow-mode pump object, with a positive pressure limit when pumping. Select the strategy in the extended profile editor or set `adaptive.mode`:
 
-The gravity drawdown is an explicit zero-flow phase with the valve open; its pressure-below and low-outflow conditions exit after a minimum and hold, with a 45 s fallback. It does not ask firmware to release pressure automatically.
+- **track** (default): after the first 0.4 g, the firmware corrects the profile flow towards the phase's `adaptive.targetOutflow` (g/s). The correction is 0.2 times the flow error, bounded by `maxFlowCorrection` (ml/s) and `correctionSlewPerSecond` (ml/s²). Both must be positive to track. A slow shot can request more pump flow. This is not the gravity strategy.
+- **drain**: the profile flow is a ceiling. Before first drops there is bounded prewetting. After first drops, estimated drainage plus the remaining soft retention budget divided by 5 s limits injection. At or above `resumeRetentionMl`, injection cannot exceed smoothed outflow. With no gain for 1.5 s after first drops, the request goes to zero. Flow reductions take effect immediately; increases use the configured slew (0.2 ml/s² if unset). Do not set a positive `targetOutflow` in this mode.
+
+Estimated retention is cumulative modeled pump water minus relative cup-weight gain, floored at zero and using 1 g ≈ 1 ml. It includes absorbed water and model error. **It does not measure basket level or guarantee against overflow.** The gravity example uses a 9 ml soft budget and pauses at 16 ml even if no drops have appeared. Thresholds depend on the dose, basket and machine. In drain mode, `pauseRetentionMl` must exceed `resumeRetentionMl`; in track mode set both to zero to disable this guard.
+
+Missing or stale physical samples inhibit pumping. The pump model never substitutes for a disconnected scale. Tare and reconnect rebaseline the rate without treating a weight jump as drainage. A retention pause survives phase changes and reconnection until retention falls to the resume threshold. Timeouts keep running while paused. A lost or decreasing pump counter ends the adaptive shot. `pausePumpedMl` and `maxShotSeconds` are shot-wide hard stops, not phase targets (defaults: 120 ml and 45 s).
+
+## Program a phase in JSON
+
+Add a `program` object alongside a phase's `pump` and `adaptive` fields, or paste the object into **Phase program** in the editor. For example, the slow main phase can allow up to 0.25 ml/s more than measured drainage, but never exceed the ramp or the drain controller's tighter limit:
+
+```json
+{
+  "flow": [
+    "if",
+    "firstDrop",
+    ["min", "baseFlow", ["+", "outflow", 0.25]],
+    "baseFlow"
+  ]
+}
+```
+
+Another example lowers the pressure ceiling after 30 g, reduces temperature by 2 °C and asks to end the phase after 10 seconds if retention exceeds 12 ml:
+
+```json
+{
+  "pressureLimit": ["if", [">", "weight", 30], 3, "pressureLimit"],
+  "temperature": ["-", "temperature", 2],
+  "exitWhen": ["if", [">", "phaseSeconds", 10], [">", "retention", 12], 0]
+}
+```
+
+Each output is optional. The inputs are read-only, before applying this phase's expressions:
+
+| Inputs                                     | Meaning                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `baseFlow`, `pressureLimit`, `temperature` | Profile ramp flow (ml/s), pressure ceiling (bar), temperature target (°C)      |
+| `outflow`, `pumpFlow`, `pressure`          | Smoothed scale rate (g/s), estimated pump flow (ml/s), measured pressure (bar) |
+| `weight`, `pumped`, `retention`            | Relative shot weight gain (g), pumped water and estimated retention (ml)       |
+| `phaseWeight`, `phasePumped`               | Weight gain (g) and pumped water (ml) since phase entry                        |
+| `phaseSeconds`, `shotSeconds`, `firstDrop` | Elapsed times and first-drop flag (0 or 1)                                     |
+
+Use `[operator, left, right]` for `+`, `-`, `*`, `min`, `max`, `<`, `>`, or `["if", condition, yes, no]`. Comparisons return 0 or 1; nonzero is true. Both branches must evaluate to finite numbers. Each expression allows 31 nodes, four nested operators and finite constants from −10000 to 10000. Unknown names, invalid arity and excessive complexity are rejected at load. The evaluator runs bounded instructions, not scripts.
+
+A flow expression replaces target tracking: set `targetOutflow` to 0 or omit it. Flow, pressure and temperature expressions can only lower their respective profile targets. A zero pressure result inhibits pumping rather than removing the limit. Programs cannot operate the valve, override pump-off phases, change the shot caps or bypass the drain guard. Leave the editor blank to remove a program. Disabling adaptive mode keeps the program stored but inactive.
+
+`exitWhen` joins the phase's adaptive conditions with AND. After `minimumDuration`, conditions must stay true for the larger of `holdDuration` and `debounceMs`. An outflow-below test requires first drops. Existing phase targets, duration and `fallbackDuration` remain independent ways to end a phase.
+
+## Final weight and charts
+
+`tailSeconds` applies only to the final adaptive weight stop. It replaces the legacy delay term with smoothed scale outflow times tail seconds, capped at 8 g. Intermediate weight handoffs use measured weight. `interpolateTemperature` follows the phase transition. Chart estimates are reconstructed from recorded samples and available profile settings, not a log of controller decisions. Shot notes do not infer actual dose from a recipe name.

@@ -6,15 +6,15 @@
   "label": "Long Bloom Gravity Drawdown",
   "adaptive": {
     "enabled": true,
-    "maxFlowCorrection": 0.6,
     "correctionSlewPerSecond": 0.2,
     "staleSampleMs": 1500,
-    "tailSeconds": 2,
+    "tailSeconds": 0,
     "pauseRetentionMl": 16,
     "resumeRetentionMl": 9,
     "pausePumpedMl": 248,
     "maxShotSeconds": 180,
-    "interpolateTemperature": true
+    "interpolateTemperature": true,
+    "mode": "drain"
   },
   "phases": [
     {
@@ -35,7 +35,6 @@
         "target": "time"
       },
       "adaptive": {
-        "targetOutflow": 0.45,
         "minimumDuration": 2,
         "fallbackDuration": 8
       }
@@ -58,7 +57,6 @@
         "target": "time"
       },
       "adaptive": {
-        "targetOutflow": 0.65,
         "outflowBelow": 0.12,
         "minimumDuration": 5,
         "holdDuration": 1,
@@ -84,7 +82,6 @@
         "target": "time"
       },
       "adaptive": {
-        "targetOutflow": 0.8,
         "minimumDuration": 3,
         "fallbackDuration": 10
       }
@@ -107,7 +104,6 @@
         "target": "time"
       },
       "adaptive": {
-        "targetOutflow": 1.0,
         "minimumDuration": 10,
         "fallbackDuration": 90
       },
@@ -117,7 +113,23 @@
           "operator": "gte",
           "value": 66
         }
-      ]
+      ],
+      "program": {
+        "flow": [
+          "if",
+          "firstDrop",
+          [
+            "min",
+            "baseFlow",
+            [
+              "+",
+              "outflow",
+              0.25
+            ]
+          ],
+          "baseFlow"
+        ]
+      }
     },
     {
       "name": "Gravity drawdown",

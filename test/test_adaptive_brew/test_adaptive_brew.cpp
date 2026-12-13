@@ -100,13 +100,15 @@ static void test_both_example_replays_cover_early_no_drip_stale_and_signed_feedb
         fakeNow = 5000;
         process.updateScaleSample(fakeNow, 100.5f); // first drops: positive error
         TEST_ASSERT_TRUE(process.getPumpFlow() <= profile.adaptive.correctionSlewPerSecond + 0.01f);
-        TEST_ASSERT_TRUE(process.adaptiveFlowCorrection > 0.0f);
+        TEST_ASSERT_TRUE(profile.adaptive.drainLimited ? process.adaptiveFlowCorrection == 0
+                                                       : process.adaptiveFlowCorrection > 0);
         TEST_ASSERT_TRUE(process.getPumpFlow() <= process.currentPhase.pumpAdvanced.flow + profile.adaptive.maxFlowCorrection);
         fakeNow = 6000;
         process.updateScaleSample(fakeNow, 108.5f);
         fakeNow = 7000;
         process.updateScaleSample(fakeNow, 116.5f); // rapid outflow: negative correction
-        TEST_ASSERT_TRUE(process.adaptiveFlowCorrection < 0.0f);
+        TEST_ASSERT_TRUE(profile.adaptive.drainLimited ? process.adaptiveFlowCorrection == 0
+                                                       : process.adaptiveFlowCorrection < 0);
 
         process.updateWaterPumped(profile.adaptive.pausePumpedMl + process.relativeScaleGain + 1.0f);
         TEST_ASSERT_EQUAL(PhaseExitReason::SAFETY, process.currentPhaseExitReason());
@@ -166,7 +168,7 @@ static void test_example_replays_reach_drawdown_before_shot_cap() {
         for (unsigned long elapsed = 500; elapsed <= limit && process.isActive(); elapsed += 500) {
             fakeNow = 1000 + elapsed;
             process.updateScaleSample(fakeNow, 100.0f); // early low-flow period, then continuing live samples
-            pumped += 0.25f;
+            pumped += 0.5f * process.getPumpFlow();
             process.updateWaterPumped(pumped);
             process.progress();
             if (!reachedDrawdown && process.phaseIndex + 1 == profile.phases.size()) {
@@ -179,7 +181,7 @@ static void test_example_replays_reach_drawdown_before_shot_cap() {
         if (profile.phases.size() == 5) {
             TEST_ASSERT_TRUE(reachedDrawdown);
             TEST_ASSERT_EQUAL_UINT32(128000, drawdownStartedAt); // 8s + 20s + 10s + 90s
-            TEST_ASSERT_EQUAL_FLOAT(86.5f, pumped);              // 0.5 ml/s replay reaches the full 45 s drawdown
+            TEST_ASSERT_FLOAT_WITHIN(0.5f, 16.0f, pumped);       // No drainage: the retention guard must stop the pump.
         }
         TEST_ASSERT_FALSE(process.isActive());
         const unsigned long expectedFinish = profile.phases.size() == 5
@@ -399,8 +401,229 @@ static void test_real_rapid_profile_stops_on_predicted_80g_before_caps() {
     TEST_ASSERT_TRUE(actualOnly.pumpedMl < 150.0f);
 }
 
+static void test_drain_tracks_slow_outflow_instead_of_refilling_to_the_guard() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, profile));
+    TEST_ASSERT_TRUE(profile.adaptive.drainLimited);
+    TEST_ASSERT_FALSE(profile.phases[3].program.flow.empty());
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    float cup = 0, pumped = 0;
+    for (int i = 1; i <= 800; ++i) {
+        // Model commanded flow as delivered water; the slow drain is independent.
+        pumped += 0.1f * process.getPumpFlow();
+        fakeNow += 100;
+        if (i > 40)
+            cup += 0.02f;
+        process.updateWaterPumped(pumped);
+        process.updateScaleSample(fakeNow, cup);
+        process.updateVolume(cup);
+        process.progress();
+        TEST_ASSERT_FALSE(process.isAdaptivePumpPaused());
+        TEST_ASSERT_TRUE(process.getEstimatedRetention() < 9.1f);
+        if (i == 150)
+            TEST_ASSERT_TRUE(process.getPumpFlow() < 0.5f);
+        if (i >= 470) {
+            TEST_ASSERT_EQUAL_UINT(3, process.phaseIndex);
+            TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.2f, process.getPumpFlow());
+        }
+    }
+    for (int i = 0; i < 30; ++i) {
+        pumped += 0.1f * process.getPumpFlow();
+        fakeNow += 100;
+        process.updateWaterPumped(pumped);
+        process.updateScaleSample(fakeNow, cup);
+    }
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+}
+
+static void test_drain_guard_survives_dropout_then_slews_from_zero() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, profile));
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 0; i < 70; ++i) {
+        fakeNow += 100;
+        process.updateScaleSample(fakeNow, 0);
+    }
+    TEST_ASSERT_TRUE(process.getPumpFlow() > 1.0f);
+    process.updateWaterPumped(16);
+    TEST_ASSERT_TRUE(process.isAdaptivePumpPaused());
+    fakeNow += 100;
+    process.updateScaleSample(fakeNow, 4);
+    fakeNow += 1600;
+    process.updateScaleSample(fakeNow, 4);
+    TEST_ASSERT_TRUE(process.isAdaptivePumpPaused());
+    TEST_ASSERT_EQUAL_FLOAT(12, process.getEstimatedRetention());
+    fakeNow += 100;
+    process.updateScaleSample(fakeNow, 7);
+    TEST_ASSERT_FALSE(process.isAdaptivePumpPaused());
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.02f, process.getPumpFlow());
+    fakeNow += 100;
+    process.updateScaleSample(fakeNow, NAN);
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+}
+
+static void test_program_round_trip_live_outputs_and_held_exit() {
+    JsonDocument doc, rules;
+    Profile seed;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, seed));
+    TEST_ASSERT_FALSE(deserializeJson(rules, R"({
+        "flow":["if","firstDrop",["min","baseFlow",["+",0.1,"outflow"]],0.5],
+        "pressureLimit":["if",[">","weight",1],2,99],
+        "temperature":["-", "temperature", ["*",2,"firstDrop"]],
+        "exitWhen":["if",[">","phaseSeconds",4],["<","pressure",1],0]
+    })"));
+    doc["phases"][0]["program"] = rules;
+    doc["phases"][0]["adaptive"]["holdDuration"] = 0.5;
+    Profile parsed;
+    TEST_ASSERT_TRUE(parseProfile(doc.as<JsonObject>(), parsed));
+    JsonDocument saved;
+    auto obj = saved.to<JsonObject>();
+    writeProfile(obj, parsed);
+    TEST_ASSERT_TRUE(saved["phases"][0]["program"] == rules.as<JsonVariantConst>());
+    Profile restored;
+    TEST_ASSERT_TRUE(parseProfile(obj, restored));
+    fakeNow = 1000;
+    BrewProcess process(restored, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 1; i <= 40; ++i) {
+        fakeNow += 100;
+        process.updateScaleSample(fakeNow, 0);
+    }
+    TEST_ASSERT_EQUAL_FLOAT(0.5f, process.getPumpFlow());
+    TEST_ASSERT_EQUAL_FLOAT(3, process.getPumpPressure());
+    TEST_ASSERT_EQUAL_FLOAT(91, process.getTemperature());
+    process.updatePressure(0.5f);
+    fakeNow += 100;
+    process.updateScaleSample(fakeNow, 2);
+    TEST_ASSERT_EQUAL_FLOAT(2, process.getPumpPressure());
+    TEST_ASSERT_EQUAL_FLOAT(89, process.getTemperature());
+    TEST_ASSERT_EQUAL(PhaseExitReason::NONE, process.currentPhaseExitReason());
+    fakeNow += 500;
+    TEST_ASSERT_EQUAL(PhaseExitReason::TARGET_FLOW, process.currentPhaseExitReason());
+    process.progress();
+    TEST_ASSERT_EQUAL_UINT(1, process.phaseIndex);
+    TEST_ASSERT_EQUAL_FLOAT(2.5f, process.getPumpPressure());
+}
+
+static void test_program_cannot_override_envelopes_or_zero_flow() {
+    JsonDocument doc;
+    Profile seed;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, seed));
+    for (auto phase : doc["phases"].as<JsonArray>()) {
+        auto rules = phase["program"].to<JsonObject>();
+        rules["flow"] = 999;
+        rules["pressureLimit"] = 999;
+        rules["temperature"] = 999;
+    }
+    Profile profile;
+    TEST_ASSERT_TRUE(parseProfile(doc.as<JsonObject>(), profile));
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 1; i <= 70; ++i) {
+        fakeNow += 100;
+        process.updateScaleSample(fakeNow, 0);
+    }
+    TEST_ASSERT_TRUE(process.getPumpFlow() <= 1.2f);
+    TEST_ASSERT_EQUAL_FLOAT(3, process.getPumpPressure());
+    TEST_ASSERT_EQUAL_FLOAT(91, process.getTemperature());
+    process.updateWaterPumped(17);
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    profile.phases = {profile.phases.back()};
+    BrewProcess drain(profile, ProcessTarget::TIME);
+    drain.updateScaleSample(fakeNow, 0);
+    fakeNow += 500;
+    drain.updateScaleSample(fakeNow, 2);
+    TEST_ASSERT_EQUAL_FLOAT(0, drain.getPumpFlow());
+}
+
+static void test_invalid_program_or_ambiguous_feedback_rejected() {
+    JsonDocument doc;
+    Profile seed;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, seed));
+    for (const char *bad :
+         {R"({"flow":"unknown"})", R"({"flow":["+",1]})", R"({"flow":["/",2,0]})", R"({"flow":["if",1,2]})", R"({"flow":true})",
+          R"({"flow":10001})", R"({"power":100})", R"({"flow":["+",1,["+",1,["+",1,["+",1,["+",1,0]]]]]})", "{}", "null"}) {
+        JsonDocument rules;
+        TEST_ASSERT_FALSE(deserializeJson(rules, bad));
+        doc["phases"][0]["program"] = rules;
+        Profile rejected;
+        TEST_ASSERT_FALSE_MESSAGE(parseProfile(doc.as<JsonObject>(), rejected), bad);
+    }
+    doc["phases"][0].remove("program");
+    doc["adaptive"]["mode"] = "unknown";
+    Profile invalidMode;
+    TEST_ASSERT_FALSE(parseProfile(doc.as<JsonObject>(), invalidMode));
+    doc["adaptive"]["mode"] = "drain";
+    doc["adaptive"]["resumeRetentionMl"] = 16;
+    Profile invalidGuard;
+    TEST_ASSERT_FALSE(parseProfile(doc.as<JsonObject>(), invalidGuard));
+    doc["adaptive"]["resumeRetentionMl"] = 9;
+    doc["phases"][0]["adaptive"]["targetOutflow"] = 2;
+    Profile invalidTarget;
+    TEST_ASSERT_FALSE(parseProfile(doc.as<JsonObject>(), invalidTarget));
+}
+
+static void test_counter_loss_or_programmed_zero_pressure_stops_injection() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, profile));
+    doc["phases"][0]["program"]["pressureLimit"] = 0;
+    Profile limited;
+    TEST_ASSERT_TRUE(parseProfile(doc.as<JsonObject>(), limited));
+    fakeNow = 1000;
+    BrewProcess process(limited, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    fakeNow += 500;
+    process.updateScaleSample(fakeNow, 0);
+    TEST_ASSERT_EQUAL_FLOAT(0, process.getPumpFlow());
+    process.updateWaterPumped(2);
+    process.updateWaterPumped(0);
+    process.progress();
+    TEST_ASSERT_FALSE(process.isActive());
+    TEST_ASSERT_EQUAL(PhaseExitReason::SAFETY, process.lastExitReason);
+}
+
+static void test_program_ignores_sub_window_jitter_and_limits_complexity() {
+    JsonDocument doc;
+    Profile profile;
+    TEST_ASSERT_TRUE(readProfile(examples[1], doc, profile));
+    fakeNow = 1000;
+    BrewProcess process(profile, ProcessTarget::VOLUMETRIC);
+    process.updateScaleSample(fakeNow, 0);
+    for (int i = 1; i <= 100; ++i) {
+        fakeNow += 10;
+        process.updateScaleSample(fakeNow, i * 0.01f);
+    }
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 1, process.smoothedOutflow);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 1, process.relativeScaleGain);
+
+    std::string tree = "1";
+    for (int i = 0; i < 3; ++i)
+        tree = "[\"if\"," + tree + "," + tree + "," + tree + "]";
+    JsonDocument rules;
+    TEST_ASSERT_FALSE(deserializeJson(rules, tree));
+    brew_program::Expression expr;
+    TEST_ASSERT_FALSE(expr.compile(rules.as<JsonVariantConst>())); // 40 nodes
+    TEST_ASSERT_TRUE(expr.empty());
+}
+
 int main(int argc, char **argv) {
     UNITY_BEGIN();
+    RUN_TEST(test_counter_loss_or_programmed_zero_pressure_stops_injection);
+    RUN_TEST(test_program_ignores_sub_window_jitter_and_limits_complexity);
+    RUN_TEST(test_drain_tracks_slow_outflow_instead_of_refilling_to_the_guard);
+    RUN_TEST(test_drain_guard_survives_dropout_then_slews_from_zero);
+    RUN_TEST(test_program_round_trip_live_outputs_and_held_exit);
+    RUN_TEST(test_program_cannot_override_envelopes_or_zero_flow);
+    RUN_TEST(test_invalid_program_or_ambiguous_feedback_rejected);
     RUN_TEST(test_example_profiles_parse_write_and_reparse);
     RUN_TEST(test_explicit_zero_caps_reject_and_legacy_profile_stays_disabled);
     RUN_TEST(test_both_example_replays_cover_early_no_drip_stale_and_signed_feedback);
