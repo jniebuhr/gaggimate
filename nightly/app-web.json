@@ -1,6 +1,6 @@
 {
-  "version": "v1.10.0-14-ge3ea968c",
+  "version": "v1.10.0-15-gbcfa5c6a",
   "url": "https://github.com/jniebuhr/gaggimate/releases/download/nightly/app-web.zip",
-  "checksum": "9fec7a4c44deb0e908e7c5f37f443c3b3bc969bb1494dac994e4c7bd15b0eb0f",
+  "checksum": "857a605e094c7839599a754aba87cecea41d522c19e0e16d7daf6659f8fac9e9",
   "minAppVersion": "1.0.0"
 }
