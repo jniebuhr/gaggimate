@@ -6646,10 +6646,10 @@ void create_screen_new_profile_screen() {
                                                           LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_border_width(obj, 3, LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DISABLED);
-                            lv_obj_set_style_border_color(obj,
-                                                          lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][10]),
+                            lv_obj_set_style_border_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][3]),
                                                           LV_PART_MAIN | LV_STATE_DISABLED);
                             lv_obj_set_style_border_width(obj, 2, LV_PART_MAIN | LV_STATE_DISABLED);
+                            lv_obj_set_style_border_opa(obj, 64, LV_PART_MAIN | LV_STATE_DISABLED);
                             {
                                 lv_obj_t *parent_obj = obj;
                                 {
@@ -6731,10 +6731,10 @@ void create_screen_new_profile_screen() {
                                                           LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_border_width(obj, 3, LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DISABLED);
-                            lv_obj_set_style_border_color(obj,
-                                                          lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][10]),
+                            lv_obj_set_style_border_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][3]),
                                                           LV_PART_MAIN | LV_STATE_DISABLED);
                             lv_obj_set_style_border_width(obj, 2, LV_PART_MAIN | LV_STATE_DISABLED);
+                            lv_obj_set_style_border_opa(obj, 64, LV_PART_MAIN | LV_STATE_DISABLED);
                             {
                                 lv_obj_t *parent_obj = obj;
                                 {
@@ -6816,10 +6816,10 @@ void create_screen_new_profile_screen() {
                                                           LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_border_width(obj, 3, LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DISABLED);
-                            lv_obj_set_style_border_color(obj,
-                                                          lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][10]),
+                            lv_obj_set_style_border_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][3]),
                                                           LV_PART_MAIN | LV_STATE_DISABLED);
                             lv_obj_set_style_border_width(obj, 2, LV_PART_MAIN | LV_STATE_DISABLED);
+                            lv_obj_set_style_border_opa(obj, 64, LV_PART_MAIN | LV_STATE_DISABLED);
                             {
                                 lv_obj_t *parent_obj = obj;
                                 {
@@ -6901,10 +6901,10 @@ void create_screen_new_profile_screen() {
                                                           LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_border_width(obj, 3, LV_PART_MAIN | LV_STATE_CHECKED);
                             lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DISABLED);
-                            lv_obj_set_style_border_color(obj,
-                                                          lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][10]),
+                            lv_obj_set_style_border_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][3]),
                                                           LV_PART_MAIN | LV_STATE_DISABLED);
                             lv_obj_set_style_border_width(obj, 2, LV_PART_MAIN | LV_STATE_DISABLED);
+                            lv_obj_set_style_border_opa(obj, 64, LV_PART_MAIN | LV_STATE_DISABLED);
                             {
                                 lv_obj_t *parent_obj = obj;
                                 {
@@ -10835,7 +10835,7 @@ void change_color_theme(uint32_t theme_index) {
             lv_obj_set_style_border_color(objects.profile_tile0, lv_color_hex(theme_colors[theme_index][7]),
                                           LV_PART_MAIN | LV_STATE_CHECKED);
         if (objects.profile_tile0)
-            lv_obj_set_style_border_color(objects.profile_tile0, lv_color_hex(theme_colors[theme_index][10]),
+            lv_obj_set_style_border_color(objects.profile_tile0, lv_color_hex(theme_colors[theme_index][3]),
                                           LV_PART_MAIN | LV_STATE_DISABLED);
         if (objects.obj66)
             lv_obj_set_style_bg_color(objects.obj66, lv_color_hex(theme_colors[theme_index][9]), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -10855,7 +10855,7 @@ void change_color_theme(uint32_t theme_index) {
             lv_obj_set_style_border_color(objects.profile_tile1, lv_color_hex(theme_colors[theme_index][7]),
                                           LV_PART_MAIN | LV_STATE_CHECKED);
         if (objects.profile_tile1)
-            lv_obj_set_style_border_color(objects.profile_tile1, lv_color_hex(theme_colors[theme_index][10]),
+            lv_obj_set_style_border_color(objects.profile_tile1, lv_color_hex(theme_colors[theme_index][3]),
                                           LV_PART_MAIN | LV_STATE_DISABLED);
         if (objects.obj68)
             lv_obj_set_style_bg_color(objects.obj68, lv_color_hex(theme_colors[theme_index][9]), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -10875,7 +10875,7 @@ void change_color_theme(uint32_t theme_index) {
             lv_obj_set_style_border_color(objects.profile_tile2, lv_color_hex(theme_colors[theme_index][7]),
                                           LV_PART_MAIN | LV_STATE_CHECKED);
         if (objects.profile_tile2)
-            lv_obj_set_style_border_color(objects.profile_tile2, lv_color_hex(theme_colors[theme_index][10]),
+            lv_obj_set_style_border_color(objects.profile_tile2, lv_color_hex(theme_colors[theme_index][3]),
                                           LV_PART_MAIN | LV_STATE_DISABLED);
         if (objects.obj70)
             lv_obj_set_style_bg_color(objects.obj70, lv_color_hex(theme_colors[theme_index][9]), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -10895,7 +10895,7 @@ void change_color_theme(uint32_t theme_index) {
             lv_obj_set_style_border_color(objects.profile_tile3, lv_color_hex(theme_colors[theme_index][7]),
                                           LV_PART_MAIN | LV_STATE_CHECKED);
         if (objects.profile_tile3)
-            lv_obj_set_style_border_color(objects.profile_tile3, lv_color_hex(theme_colors[theme_index][10]),
+            lv_obj_set_style_border_color(objects.profile_tile3, lv_color_hex(theme_colors[theme_index][3]),
                                           LV_PART_MAIN | LV_STATE_DISABLED);
         if (objects.obj72)
             lv_obj_set_style_bg_color(objects.obj72, lv_color_hex(theme_colors[theme_index][9]), LV_PART_MAIN | LV_STATE_DEFAULT);

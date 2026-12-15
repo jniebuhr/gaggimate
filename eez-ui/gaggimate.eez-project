@@ -208,7 +208,7 @@
         "objID": "7451c4f4-047e-4df4-95d9-dec74511eca1",
         "name": "profile_tile_0",
         "type": "struct:ProfileTile",
-        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, has_image: false, image_loaded: false}",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
         "persistent": false,
         "native": false
       },
@@ -216,7 +216,7 @@
         "objID": "e45f6d76-b2fe-445a-8cfd-3b7931aaaef1",
         "name": "profile_tile_1",
         "type": "struct:ProfileTile",
-        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, has_image: false, image_loaded: false}",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
         "persistent": false,
         "native": false
       },
@@ -224,7 +224,7 @@
         "objID": "32abcac0-6426-4047-a5f0-015a8baa0f8a",
         "name": "profile_tile_2",
         "type": "struct:ProfileTile",
-        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, has_image: false, image_loaded: false}",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
         "persistent": false,
         "native": false
       },
@@ -232,7 +232,7 @@
         "objID": "c52196e6-353c-4050-95fd-26695dbc16f6",
         "name": "profile_tile_3",
         "type": "struct:ProfileTile",
-        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, has_image: false, image_loaded: false}",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
         "persistent": false,
         "native": false
       }
@@ -736,11 +736,6 @@
           {
             "objID": "54915c4e-b1ba-4402-b497-f968e9fce895",
             "name": "is_current",
-            "type": "boolean"
-          },
-          {
-            "objID": "c414268b-ead9-4514-a6c5-8f9a97c21d42",
-            "name": "has_image",
             "type": "boolean"
           },
           {
@@ -14255,8 +14250,9 @@
                             },
                             "DISABLED": {
                               "bg_opa": 0,
-                              "border_color": "BorderShade",
-                              "border_width": 2
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
                             }
                           }
                         }
@@ -14376,7 +14372,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "!profile_tile_0.has_image",
+                          "hiddenFlag": "!profile_tile_0.image_loaded",
                           "text": "profile_tile_0.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14431,7 +14427,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "profile_tile_0.has_image",
+                          "hiddenFlag": "profile_tile_0.image_loaded",
                           "text": "profile_tile_0.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14502,8 +14498,9 @@
                             },
                             "DISABLED": {
                               "bg_opa": 0,
-                              "border_color": "BorderShade",
-                              "border_width": 2
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
                             }
                           }
                         }
@@ -14623,7 +14620,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "!profile_tile_1.has_image",
+                          "hiddenFlag": "!profile_tile_1.image_loaded",
                           "text": "profile_tile_1.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14678,7 +14675,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "profile_tile_1.has_image",
+                          "hiddenFlag": "profile_tile_1.image_loaded",
                           "text": "profile_tile_1.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14749,8 +14746,9 @@
                             },
                             "DISABLED": {
                               "bg_opa": 0,
-                              "border_color": "BorderShade",
-                              "border_width": 2
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
                             }
                           }
                         }
@@ -14870,7 +14868,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "!profile_tile_2.has_image",
+                          "hiddenFlag": "!profile_tile_2.image_loaded",
                           "text": "profile_tile_2.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14925,7 +14923,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "profile_tile_2.has_image",
+                          "hiddenFlag": "profile_tile_2.image_loaded",
                           "text": "profile_tile_2.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -14996,8 +14994,9 @@
                             },
                             "DISABLED": {
                               "bg_opa": 0,
-                              "border_color": "BorderShade",
-                              "border_width": 2
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
                             }
                           }
                         }
@@ -15117,7 +15116,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "!profile_tile_3.has_image",
+                          "hiddenFlag": "!profile_tile_3.image_loaded",
                           "text": "profile_tile_3.name",
                           "textType": "expression",
                           "longMode": "DOT",
@@ -15172,7 +15171,7 @@
                           },
                           "group": "",
                           "groupIndex": 0,
-                          "hiddenFlag": "profile_tile_3.has_image",
+                          "hiddenFlag": "profile_tile_3.image_loaded",
                           "text": "profile_tile_3.name",
                           "textType": "expression",
                           "longMode": "DOT",

@@ -152,8 +152,7 @@ enum ProfileTileFlowStructureFields {
     FLOW_STRUCTURE_PROFILE_TILE_FIELD_FILLED = 0,
     FLOW_STRUCTURE_PROFILE_TILE_FIELD_NAME = 1,
     FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT = 2,
-    FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE = 3,
-    FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED = 4,
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED = 3,
     FLOW_STRUCTURE_PROFILE_TILE_NUM_FIELDS
 };
 
@@ -711,11 +710,6 @@ struct ProfileTileValue {
     bool is_current() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT].getBoolean(); }
     void is_current(bool is_current) {
         value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT] = BooleanValue(is_current);
-    }
-
-    bool has_image() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE].getBoolean(); }
-    void has_image(bool has_image) {
-        value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE] = BooleanValue(has_image);
     }
 
     bool image_loaded() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED].getBoolean(); }

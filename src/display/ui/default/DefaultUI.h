@@ -196,7 +196,7 @@ class DefaultUI {
         int loadedGeneration = -1;
         uint8_t *pending = nullptr; // loader → UI
         String pendingId;
-        String failedId;
+        int pendingGeneration = -1;
         uint8_t *shown = nullptr; // UI-only
         String shownId;
         std::array<lv_img_dsc_t, 2> dsc = {};
@@ -209,7 +209,8 @@ class DefaultUI {
     bool isProfileGrid() const;
     int gridProfileIndex(int slot) const;
     int selectedProfilePage() const;
-    void selectProfileAt(int index);
+    void selectProfile(const String &id);
+    std::array<String, profile_grid::TILES> tileProfileIds;
     String getErrorMessage();
 
     void adjustDials(lv_obj_t *dials);

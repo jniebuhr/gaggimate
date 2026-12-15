@@ -502,13 +502,11 @@ void DefaultUI::loadRequestedGridImage() {
         }
         {
             std::lock_guard<std::mutex> guard(imageMutex);
-            if (thumb == nullptr) {
-                slot.failedId = wanted;
-            } else {
-                slot.failedId = "";
+            if (thumb != nullptr) {
                 free(slot.pending);
                 slot.pending = thumb;
                 slot.pendingId = wanted;
+                slot.pendingGeneration = generation;
             }
         }
         rerender = true;
@@ -582,6 +580,11 @@ void DefaultUI::onProfileSwitch() {
     }
     profileDetailsVisible = false;
     profileLayoutMenuOpen = false;
+    {
+        std::lock_guard<std::mutex> guard(imageMutex);
+        for (auto &image : gridImages)
+            image.request++;
+    }
     changeScreen(SCREEN_ID_NEW_PROFILE_SCREEN);
 }
 
@@ -631,21 +634,29 @@ void DefaultUI::onProfileDetailToggle() {
     rerender = true;
 }
 
-void DefaultUI::onProfileSelect() { selectProfileAt(currentProfileIdx); }
+void DefaultUI::onProfileSelect() {
+    String id;
+    {
+        std::lock_guard<std::mutex> guard(profilesMutex);
+        if (currentProfileIdx >= 0 && currentProfileIdx < static_cast<int>(favoritedProfileIds.size()))
+            id = favoritedProfileIds[currentProfileIdx];
+    }
+    selectProfile(id);
+}
 
 void DefaultUI::onProfileTileSelect(lv_obj_t *tile) {
     const lv_obj_t *tiles[profile_grid::TILES] = {objects.profile_tile0, objects.profile_tile1, objects.profile_tile2,
                                                   objects.profile_tile3};
-    int index = -1;
+    String id;
     {
         std::lock_guard<std::mutex> guard(profilesMutex);
         for (int slot = 0; slot < profile_grid::TILES; slot++) {
             if (tiles[slot] == tile)
-                index = gridProfileIndex(slot);
+                id = tileProfileIds[slot];
         }
     }
-    if (index >= 0)
-        selectProfileAt(index);
+    if (!id.isEmpty())
+        selectProfile(id);
 }
 
 void DefaultUI::onProfileSelectorClose() { changeScreen(SCREEN_ID_BREW_SCREEN); }
@@ -661,14 +672,7 @@ void DefaultUI::setProfileLayoutMenuOpen(bool open) {
     rerender = true;
 }
 
-void DefaultUI::selectProfileAt(int index) {
-    String id;
-    {
-        std::lock_guard<std::mutex> guard(profilesMutex);
-        if (index >= 0 && index < static_cast<int>(favoritedProfileIds.size())) {
-            id = favoritedProfileIds[index];
-        }
-    }
+void DefaultUI::selectProfile(const String &id) {
     if (id.isEmpty() || !profileManager->selectProfile(id)) {
         reloadProfiles();
         return;
@@ -1054,18 +1058,18 @@ void DefaultUI::updateProfileInfo() {
             const int index = gridProfileIndex(slot);
             tile.filled(index >= 0);
             if (index < 0) {
+                tileProfileIds[slot] = "";
                 if (stringChanged(tile.name(), ""))
                     tile.name("");
                 tile.is_current(false);
-                tile.has_image(false);
                 tile.image_loaded(false);
                 continue;
             }
             const String &id = favoritedProfileIds[index];
+            tileProfileIds[slot] = id;
             if (stringChanged(tile.name(), favoritedProfiles[index].label.c_str()))
                 tile.name(favoritedProfiles[index].label.c_str());
             tile.is_current(id == selected.id);
-            tile.has_image(favoritedHasImage[index]);
             tile.image_loaded(gridImages[slot].shown != nullptr && gridImages[slot].shownId == id);
         }
     }
@@ -1518,12 +1522,15 @@ void DefaultUI::updateProfileGridPreview() {
             free(image.shown);
             image.shown = nullptr;
             image.shownId = "";
+            profileTiles[slot].image_loaded(false);
         }
         uint8_t *pixels = nullptr;
-        bool failed = false;
         {
             std::lock_guard<std::mutex> guard(imageMutex);
-            failed = !ids[slot].isEmpty() && image.failedId == ids[slot];
+            if (image.pending != nullptr && image.pendingGeneration != generation) {
+                free(image.pending);
+                image.pending = nullptr;
+            }
             const String wanted = hasImage[slot] && image.shownId != ids[slot] ? ids[slot] : String();
             if (wanted != image.wantedId) {
                 image.wantedId = wanted;
@@ -1534,8 +1541,6 @@ void DefaultUI::updateProfileGridPreview() {
                 image.pending = nullptr;
             }
         }
-        if (failed)
-            profileTiles[slot].has_image(false);
         if (pixels == nullptr)
             continue;
         image.dscIndex ^= 1;
