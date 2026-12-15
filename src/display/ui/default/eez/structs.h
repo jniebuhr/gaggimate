@@ -21,7 +21,8 @@ enum FlowStructures {
     FLOW_STRUCTURE_BOILER = 16386,
     FLOW_STRUCTURE_UI_FLAGS = 16387,
     FLOW_STRUCTURE_BREW_PROCESS = 16388,
-    FLOW_STRUCTURE_WARNINGS = 16389
+    FLOW_STRUCTURE_WARNINGS = 16389,
+    FLOW_STRUCTURE_PROFILE_TILE = 16390
 };
 
 enum FlowArrayOfStructures {
@@ -30,7 +31,8 @@ enum FlowArrayOfStructures {
     FLOW_ARRAY_OF_STRUCTURE_BOILER = 81922,
     FLOW_ARRAY_OF_STRUCTURE_UI_FLAGS = 81923,
     FLOW_ARRAY_OF_STRUCTURE_BREW_PROCESS = 81924,
-    FLOW_ARRAY_OF_STRUCTURE_WARNINGS = 81925
+    FLOW_ARRAY_OF_STRUCTURE_WARNINGS = 81925,
+    FLOW_ARRAY_OF_STRUCTURE_PROFILE_TILE = 81926
 };
 
 enum SystemStatusFlowStructureFields {
@@ -95,6 +97,9 @@ enum UIFlagsFlowStructureFields {
     FLOW_STRUCTURE_UI_FLAGS_FIELD_CHART_MODE = 9,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_DETAILS_VISIBLE = 10,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE = 11,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID = 12,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE = 13,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE_COUNT = 14,
     FLOW_STRUCTURE_UI_FLAGS_NUM_FIELDS
 };
 
@@ -139,6 +144,15 @@ enum WarningsFlowStructureFields {
     FLOW_STRUCTURE_WARNINGS_FIELD_CLEAN_WARN = 13,
     FLOW_STRUCTURE_WARNINGS_FIELD_LABELS = 14,
     FLOW_STRUCTURE_WARNINGS_NUM_FIELDS
+};
+
+enum ProfileTileFlowStructureFields {
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_FILLED = 0,
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_NAME = 1,
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT = 2,
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE = 3,
+    FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED = 4,
+    FLOW_STRUCTURE_PROFILE_TILE_NUM_FIELDS
 };
 
 struct SystemStatusValue {
@@ -423,6 +437,21 @@ struct UIFlagsValue {
     void steam_active(bool steam_active) {
         value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE] = BooleanValue(steam_active);
     }
+
+    bool profile_grid() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID].getBoolean(); }
+    void profile_grid(bool profile_grid) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID] = BooleanValue(profile_grid);
+    }
+
+    int profile_page() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE].getInt(); }
+    void profile_page(int profile_page) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE] = IntegerValue(profile_page);
+    }
+
+    int profile_page_count() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE_COUNT].getInt(); }
+    void profile_page_count(int profile_page_count) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE_COUNT] = IntegerValue(profile_page_count);
+    }
 };
 
 typedef ArrayOf<UIFlagsValue, FLOW_ARRAY_OF_STRUCTURE_UI_FLAGS> ArrayOfUIFlagsValue;
@@ -648,5 +677,39 @@ struct WarningsValue {
 };
 
 typedef ArrayOf<WarningsValue, FLOW_ARRAY_OF_STRUCTURE_WARNINGS> ArrayOfWarningsValue;
+struct ProfileTileValue {
+    Value value;
+
+    ProfileTileValue() { value = Value::makeArrayRef(FLOW_STRUCTURE_PROFILE_TILE_NUM_FIELDS, FLOW_STRUCTURE_PROFILE_TILE, 0); }
+
+    ProfileTileValue(Value value) : value(value) {}
+
+    operator Value() const { return value; }
+
+    operator bool() const { return value.isArray(); }
+
+    bool filled() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_FILLED].getBoolean(); }
+    void filled(bool filled) { value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_FILLED] = BooleanValue(filled); }
+
+    const char *name() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_NAME].getString(); }
+    void name(const char *name) { value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_NAME] = StringValue(name); }
+
+    bool is_current() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT].getBoolean(); }
+    void is_current(bool is_current) {
+        value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IS_CURRENT] = BooleanValue(is_current);
+    }
+
+    bool has_image() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE].getBoolean(); }
+    void has_image(bool has_image) {
+        value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_HAS_IMAGE] = BooleanValue(has_image);
+    }
+
+    bool image_loaded() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED].getBoolean(); }
+    void image_loaded(bool image_loaded) {
+        value.getArray()->values[FLOW_STRUCTURE_PROFILE_TILE_FIELD_IMAGE_LOADED] = BooleanValue(image_loaded);
+    }
+};
+
+typedef ArrayOf<ProfileTileValue, FLOW_ARRAY_OF_STRUCTURE_PROFILE_TILE> ArrayOfProfileTileValue;
 
 #endif /*EEZ_LVGL_UI_STRUCTS_H*/

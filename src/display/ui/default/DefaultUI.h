@@ -1,8 +1,10 @@
 #ifndef DEFAULTUI_H
 #define DEFAULTUI_H
 
+#include <array>
 #include <atomic>
 #include <display/core/PluginManager.h>
+#include <display/core/ProfileGrid.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/constants.h>
 #include <display/drivers/Driver.h>
@@ -56,6 +58,8 @@ class DefaultUI {
     void onNextProfile();
     void onPreviousProfile();
     void onProfileSelect();
+    void onProfileTileSelect(lv_obj_t *tile);
+    void onProfileSelectorClose();
     void onProfileDetailToggle();
     void setBrightness(int brightness) {
         if (panelDriver) {
@@ -179,6 +183,30 @@ class DefaultUI {
     uint8_t imageDscIndex = 0;
     uint8_t *imageShown = nullptr; // UI-only
     String imageShownId;
+
+    // Grid tiles: same hand-over as above, one 150x150 thumbnail per tile slot.
+    struct GridImageSlot {
+        String wantedId; // UI → loader
+        int request = 0;
+        String loadedId; // loader-only
+        int loadedRequest = -1;
+        int loadedGeneration = -1;
+        uint8_t *pending = nullptr; // loader → UI
+        String pendingId;
+        String failedId;
+        uint8_t *shown = nullptr; // UI-only
+        String shownId;
+        std::array<lv_img_dsc_t, 2> dsc = {};
+        uint8_t dscIndex = 0;
+    };
+    std::array<GridImageSlot, profile_grid::TILES> gridImages;
+    int gridShownGeneration = -1;
+    void loadRequestedGridImage();
+    void updateProfileGridPreview();
+    bool isProfileGrid() const;
+    int gridProfileIndex(int slot) const;
+    int selectedProfilePage() const;
+    void selectProfileAt(int index);
     String getErrorMessage();
 
     void adjustDials(lv_obj_t *dials);
@@ -227,6 +255,7 @@ class DefaultUI {
     ProfileInfoValue previewProfileInfo;
     BoilerValue boiler;
     UIFlagsValue uiFlags;
+    std::array<ProfileTileValue, profile_grid::TILES> profileTiles;
     BrewProcessValue brewProcess;
     WarningsValue warnings;
     bool brewConfirmVisible = false;
@@ -237,12 +266,15 @@ class DefaultUI {
 
     int profileDirty = 0;
     int currentProfileIdx = 0;
+    int profilePage = 0;
+    int appliedProfileSelectorLayout = -1;
     std::atomic<int> profileLoaded{0}; // cleared from event callbacks on arbitrary tasks
     // The profile task (core 0) rebuilds these while the UI task reads them (GM-147).
     std::mutex profilesMutex;
     std::vector<String> favoritedProfileIds;
     std::vector<Profile> favoritedProfiles;
     std::vector<bool> favoritedHasImage;
+    std::vector<int> gridOrder; // grid position -> index above, in saved favorites order
     int profilesGeneration = 0; // bumped on every reload so previews re-render
     int currentThemeMode = -1;  // Force applyTheme on first loop
 

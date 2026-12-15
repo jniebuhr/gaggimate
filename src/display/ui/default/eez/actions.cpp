@@ -249,6 +249,10 @@ void action_on_simple_process_toggle(lv_event_t *e) {
 
 void action_on_profile_load(lv_event_t *e) { controller.getUI()->onProfileSelect(); };
 
+void action_on_profile_selector_close(lv_event_t *e) { controller.getUI()->onProfileSelectorClose(); }
+
+void action_on_profile_tile_select(lv_event_t *e) { controller.getUI()->onProfileTileSelect(lv_event_get_current_target(e)); };
+
 void action_on_previous_profile(lv_event_t *e) { controller.getUI()->onPreviousProfile(); };
 
 void action_on_next_profile(lv_event_t *e) { controller.getUI()->onNextProfile(); };
@@ -294,6 +298,7 @@ void action_on_screen_load(lv_event_t *e) {
     applyClickArea(objects.select_profile_1, 30);
     applyClickArea(objects.previous_profile_1, 30);
     applyClickArea(objects.next_profile_1, 30);
+    applyClickArea(objects.close_profile_selector, 30);
     applyClickArea(objects.obj47, 20); // profile image/details toggle
     applyClickArea(objects.obj48, 20);
     applyClickArea(objects.btn_brew_1, 15);

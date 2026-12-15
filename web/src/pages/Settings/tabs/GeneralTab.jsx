@@ -273,6 +273,22 @@ export function GeneralTab({
                 <option value={1}>{t`Light Theme`}</option>
               </select>
             </SettingsFormField>
+            <SettingsFormField
+              label={t`Display Profile Selector`}
+              htmlFor='profileSelectorLayout'
+              noMargin
+            >
+              <select
+                id='profileSelectorLayout'
+                name='profileSelectorLayout'
+                className='select select-bordered w-full'
+                value={formData.profileSelectorLayout ?? 0}
+                onChange={onChange('profileSelectorLayout')}
+              >
+                <option value={0}>{t`Single profile`}</option>
+                <option value={1}>{t`Grid (2×2)`}</option>
+              </select>
+            </SettingsFormField>
             {pressureAvailable.value && (
               <SettingsFormField
                 label={t`Brew Status Display`}

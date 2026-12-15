@@ -1514,6 +1514,10 @@ msgid "Dismiss"
 msgstr "忽略"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Display Profile Selector"
+msgstr "屏幕配置文件选择器"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
 msgstr "显示设置"
 
@@ -2248,6 +2252,10 @@ msgstr "克"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "grams per second"
 msgstr "克/秒"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Grid (2×2)"
+msgstr "网格 (2×2)"
 
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
@@ -5059,6 +5067,10 @@ msgstr "单卡片"
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Single Origin, Blend..."
 msgstr "单品、拼配..."
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Single profile"
+msgstr "单个配置文件"
 
 #: src/pages/SetupWizard/index.jsx
 msgid "Skip"
