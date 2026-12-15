@@ -84,8 +84,8 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     manager->on("controller:bluetooth:connect", [this](Event const &) {
         if (this->controller != nullptr && this->controller->getMode() != MODE_STANDBY) {
             ESP_LOGI("BLEScalePlugin", "Resuming scanning");
+            active = true; // before scan(): loop() drops a scan request while inactive
             scan();
-            active = true;
         }
     });
     manager->on("controller:bluetooth:disconnect", [this](Event const &) {
@@ -98,8 +98,8 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     manager->on("controller:mode:change", [this](Event const &event) {
         if (event.getInt("value") != MODE_STANDBY) {
             ESP_LOGI("BLEScalePlugin", "Resuming scanning");
+            active = true; // before scan(): loop() drops a scan request while inactive
             scan();
-            active = true;
             shutdownPending = false;
         } else {
             shutdownPending = true;
@@ -115,8 +115,9 @@ void BLEScalePlugin::loop() {
     const uint32_t tareSeq = tareRequestSeq.load();
     if (tareSeq != tareDoneSeq.load()) {
         // A request whose caller already gave up is dropped: taring then would zero the scale in the middle of a shot.
-        if (millis() - tareRequestedAt.load() < TARE_WAIT_MS) {
-            runTare();
+        const unsigned long requestedAt = tareRequestedAt.load();
+        if (millis() - requestedAt < TARE_WAIT_MS) {
+            runTare(requestedAt);
         } else {
             ESP_LOGW("BLEScalePlugin", "Dropping a stale tare request");
         }
@@ -154,10 +155,10 @@ void BLEScalePlugin::loop() {
     }
     const unsigned long now = millis();
     if (scanRequested.exchange(false)) {
-        if (scanner != nullptr && (scale == nullptr || !scale->isConnected())) {
+        if (active && scanner != nullptr && (scale == nullptr || !scale->isConnected())) {
             scanner->initializeAsyncScan();
         }
-        // No running scan (scale connected, scanner missing) closes the window right away.
+        // No running scan (standby, scale connected, scanner missing) closes the window right away.
         const bool scanning = scanner != nullptr && scanner->isScanRunning();
         scanWindowOpen = true;
         scanDeadline = now + (scanning ? SCAN_WINDOW_MS : 0);
@@ -332,11 +333,17 @@ void BLEScalePlugin::onProcessStart() {
     }
 }
 
-void BLEScalePlugin::runTare() {
+void BLEScalePlugin::runTare(std::optional<unsigned long> requestedAt) {
     if (scale != nullptr && scale->isConnected()) {
         // Double tare with validation
         scale->tare();
         delay(50);
+
+        // The first tare can wait long for its response. Once the caller gave up, the brew may be running.
+        if (requestedAt.has_value() && millis() - *requestedAt >= TARE_WAIT_MS) {
+            ESP_LOGW("BLEScalePlugin", "Skipping the second tare, the request expired");
+            return;
+        }
 
         // Check if scale is still connected before second tare
         if (scale != nullptr && scale->isConnected()) {

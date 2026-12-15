@@ -7,6 +7,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <memory>
+#include <optional>
 
 void on_ble_measurement(float value);
 
@@ -71,7 +72,8 @@ class BLEScalePlugin : public Plugin {
   private:
     void update();
     void onProcessStart();
-    void runTare();
+    // requestedAt: when another task asked for the tare; no second tare is sent once that task has stopped waiting.
+    void runTare(std::optional<unsigned long> requestedAt = std::nullopt);
     bool onLoopTask() const { return loopTask != nullptr && xTaskGetCurrentTaskHandle() == loopTask; }
     void pollScaleMetadata();
 
