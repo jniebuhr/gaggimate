@@ -112,7 +112,12 @@ void BLEScalePlugin::loop() {
     if (loopTask == nullptr) {
         loopTask = xTaskGetCurrentTaskHandle();
     }
+    // The previous brew's timer stop goes out before a newer tare, which also starts the timer on some scales (Bookoo).
+    // Reading the tare request first makes sure that a stop posted before it is seen here.
     const uint32_t tareSeq = tareRequestSeq.load();
+    if (stopTimerRequested.exchange(false) && scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
+        scale->stopTimer();
+    }
     if (tareSeq != tareDoneSeq.load()) {
         // A request whose caller already gave up is dropped: taring then would zero the scale in the middle of a shot.
         const unsigned long requestedAt = tareRequestedAt.load();
@@ -122,9 +127,6 @@ void BLEScalePlugin::loop() {
             ESP_LOGW("BLEScalePlugin", "Dropping a stale tare request");
         }
         tareDoneSeq = tareSeq;
-    }
-    if (stopTimerRequested.exchange(false) && scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
-        scale->stopTimer();
     }
     if (forgetRequested.exchange(false) && controller != nullptr) {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
