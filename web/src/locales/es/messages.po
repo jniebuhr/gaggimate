@@ -1514,10 +1514,6 @@ msgid "Dismiss"
 msgstr "Cerrar"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Display Profile Selector"
-msgstr "Selector de perfiles en pantalla"
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
 msgstr "Ajustes de pantalla"
 
@@ -2252,10 +2248,6 @@ msgstr "gramos"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "grams per second"
 msgstr "gramos por segundo"
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Grid (2×2)"
-msgstr "Cuadrícula (2×2)"
 
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
@@ -5067,10 +5059,6 @@ msgstr "Tarjeta única"
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Single Origin, Blend..."
 msgstr "Origen único, blend..."
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Single profile"
-msgstr "Perfil único"
 
 #: src/pages/SetupWizard/index.jsx
 msgid "Skip"

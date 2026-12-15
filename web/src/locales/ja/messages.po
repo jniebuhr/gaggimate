@@ -1514,10 +1514,6 @@ msgid "Dismiss"
 msgstr "閉じる"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Display Profile Selector"
-msgstr "ディスプレイのプロファイル選択"
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
 msgstr "ディスプレイ設定"
 
@@ -2252,10 +2248,6 @@ msgstr "グラム"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "grams per second"
 msgstr "グラム/秒"
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Grid (2×2)"
-msgstr "グリッド (2×2)"
 
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
@@ -5067,10 +5059,6 @@ msgstr "単一カード"
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Single Origin, Blend..."
 msgstr "シングルオリジン、ブレンド..."
-
-#: src/pages/Settings/tabs/GeneralTab.jsx
-msgid "Single profile"
-msgstr "単一プロファイル"
 
 #: src/pages/SetupWizard/index.jsx
 msgid "Skip"

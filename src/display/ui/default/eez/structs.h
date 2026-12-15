@@ -98,8 +98,10 @@ enum UIFlagsFlowStructureFields {
     FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_DETAILS_VISIBLE = 10,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE = 11,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID = 12,
-    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE = 13,
-    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE_COUNT = 14,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_SINGLE = 13,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_LAYOUT_MENU = 14,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE = 15,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE_COUNT = 16,
     FLOW_STRUCTURE_UI_FLAGS_NUM_FIELDS
 };
 
@@ -441,6 +443,18 @@ struct UIFlagsValue {
     bool profile_grid() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID].getBoolean(); }
     void profile_grid(bool profile_grid) {
         value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_GRID] = BooleanValue(profile_grid);
+    }
+
+    bool profile_single() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_SINGLE].getBoolean(); }
+    void profile_single(bool profile_single) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_SINGLE] = BooleanValue(profile_single);
+    }
+
+    bool profile_layout_menu() {
+        return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_LAYOUT_MENU].getBoolean();
+    }
+    void profile_layout_menu(bool profile_layout_menu) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_LAYOUT_MENU] = BooleanValue(profile_layout_menu);
     }
 
     int profile_page() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_PAGE].getInt(); }

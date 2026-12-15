@@ -60,6 +60,8 @@ class DefaultUI {
     void onProfileSelect();
     void onProfileTileSelect(lv_obj_t *tile);
     void onProfileSelectorClose();
+    void onProfileLayoutSelect(int layout);
+    void setProfileLayoutMenuOpen(bool open);
     void onProfileDetailToggle();
     void setBrightness(int brightness) {
         if (panelDriver) {
@@ -168,6 +170,7 @@ class DefaultUI {
     String profileChartId;
     int profileChartGeneration = -1;
     bool profileDetailsVisible = false;
+    bool profileLayoutMenuOpen = false;
 
     // Profile image: the UI task asks for an id, the profile task loads it from SD into PSRAM and hands it over.
     void loadRequestedImage();

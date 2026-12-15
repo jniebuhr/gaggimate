@@ -343,14 +343,21 @@ static const char *object_names[] = {"standby_screen",
                                      "obj87",
                                      "obj88",
                                      "obj89",
-                                     "obj90",
-                                     "obj91",
+                                     "profile_layout_menu_button",
                                      "select_profile_1",
                                      "close_profile_selector",
                                      "previous_profile_1",
                                      "next_profile_1",
+                                     "profile_layout_menu",
+                                     "profile_layout_menu_card",
+                                     "profile_layout_menu_single",
+                                     "obj90",
+                                     "obj91",
+                                     "profile_layout_menu_grid",
                                      "obj92",
                                      "obj93",
+                                     "obj94",
+                                     "obj95",
                                      "welcome_icon",
                                      "standby_icons_2",
                                      "wifi_icon_2",
@@ -358,7 +365,7 @@ static const char *object_names[] = {"standby_screen",
                                      "update_icon_2",
                                      "status_1",
                                      "qrcode_welcome",
-                                     "obj94"};
+                                     "obj96"};
 
 screen_brew_screen_state_t screen_brew_screen_state;
 screen_status_screen_state_t screen_status_screen_state;
@@ -1151,6 +1158,17 @@ static void event_handler_cb_new_profile_screen_profile_tile3(lv_event_t *e) {
     }
 }
 
+static void event_handler_cb_new_profile_screen_profile_layout_menu_button(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_CLICKED) {
+        e->user_data = (void *)0;
+        action_on_profile_layout_menu_open(e);
+    }
+}
+
 static void event_handler_cb_new_profile_screen_select_profile_1(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
@@ -1192,6 +1210,109 @@ static void event_handler_cb_new_profile_screen_next_profile_1(lv_event_t *e) {
     if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)0;
         action_on_next_profile(e);
+    }
+}
+
+static void event_handler_cb_new_profile_screen_profile_layout_menu(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_CLICKED) {
+        e->user_data = (void *)0;
+        action_on_profile_layout_menu_close(e);
+    }
+}
+
+static void event_handler_cb_new_profile_screen_profile_layout_menu_single(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 116, 3, value, "Failed to assign Checked state");
+        }
+    }
+    if (event == LV_EVENT_CLICKED) {
+        e->user_data = (void *)0;
+        action_on_profile_layout_single(e);
+    }
+}
+
+static void event_handler_cb_new_profile_screen_obj90(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 117, 3, value, "Failed to assign Checked state");
+        }
+    }
+}
+
+static void event_handler_cb_new_profile_screen_obj91(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 118, 3, value, "Failed to assign Checked state");
+        }
+    }
+}
+
+static void event_handler_cb_new_profile_screen_profile_layout_menu_grid(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 119, 3, value, "Failed to assign Checked state");
+        }
+    }
+    if (event == LV_EVENT_CLICKED) {
+        e->user_data = (void *)0;
+        action_on_profile_layout_grid(e);
+    }
+}
+
+static void event_handler_cb_new_profile_screen_obj92(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 120, 3, value, "Failed to assign Checked state");
+        }
+    }
+}
+
+static void event_handler_cb_new_profile_screen_obj93(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 121, 3, value, "Failed to assign Checked state");
+        }
     }
 }
 
@@ -5409,7 +5530,7 @@ void create_screen_new_profile_screen() {
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.obj24 = obj;
-                    lv_obj_set_pos(obj, 0, -180);
+                    lv_obj_set_pos(obj, 0, -173);
                     lv_obj_set_size(obj, 260, LV_SIZE_CONTENT);
                     lv_label_set_long_mode(obj, LV_LABEL_LONG_SCROLL_CIRCULAR);
                     lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_obj24, LV_EVENT_ALL, flowState);
@@ -7157,28 +7278,17 @@ void create_screen_new_profile_screen() {
             }
         }
         {
+            // profileLayoutMenuButton
             lv_obj_t *obj = lv_imgbtn_create(parent_obj);
-            objects.obj90 = obj;
-            lv_obj_set_pos(obj, -25, -175);
+            objects.profile_layout_menu_button = obj;
+            lv_obj_set_pos(obj, 0, -212);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, 32);
-            lv_imgbtn_set_src(obj, LV_IMGBTN_STATE_RELEASED, NULL, &img_gallery, NULL);
-            lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+            lv_imgbtn_set_src(obj, LV_IMGBTN_STATE_RELEASED, NULL, &img_menu_dots, NULL);
+            lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_profile_layout_menu_button, LV_EVENT_ALL, flowState);
             lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_img_recolor(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+            lv_obj_set_style_img_recolor(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][3]),
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_img_recolor_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-        }
-        {
-            lv_obj_t *obj = lv_imgbtn_create(parent_obj);
-            objects.obj91 = obj;
-            lv_obj_set_pos(obj, 25, -175);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, 32);
-            lv_imgbtn_set_src(obj, LV_IMGBTN_STATE_RELEASED, NULL, &img_list, NULL);
-            lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_img_recolor(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
-                                         LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_img_recolor_opa(obj, 100, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
         {
             // selectProfile_1
@@ -7240,6 +7350,169 @@ void create_screen_new_profile_screen() {
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_img_recolor_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_img_opa(obj, 125, LV_PART_MAIN | LV_STATE_DISABLED);
+        }
+        {
+            // profileLayoutMenu
+            lv_obj_t *obj = lv_obj_create(parent_obj);
+            objects.profile_layout_menu = obj;
+            lv_obj_set_pos(obj, 0, 0);
+            lv_obj_set_size(obj, 480, 480);
+            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_profile_layout_menu, LV_EVENT_ALL, flowState);
+            lv_obj_clear_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE | LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_color(obj, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_opa(obj, 150, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            {
+                lv_obj_t *parent_obj = obj;
+                {
+                    // profileLayoutMenuCard
+                    lv_obj_t *obj = lv_obj_create(parent_obj);
+                    objects.profile_layout_menu_card = obj;
+                    lv_obj_set_pos(obj, 0, -128);
+                    lv_obj_set_size(obj, 200, 112);
+                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE | LV_OBJ_FLAG_SCROLLABLE);
+                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_radius(obj, 18, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_bg_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][9]),
+                                              LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_border_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][10]),
+                                                  LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_border_width(obj, 1, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    {
+                        lv_obj_t *parent_obj = obj;
+                        {
+                            // profileLayoutMenuSingle
+                            lv_obj_t *obj = lv_obj_create(parent_obj);
+                            objects.profile_layout_menu_single = obj;
+                            lv_obj_set_pos(obj, 0, -26);
+                            lv_obj_set_size(obj, 188, 48);
+                            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_profile_layout_menu_single, LV_EVENT_ALL,
+                                                flowState);
+                            lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_radius(obj, 12, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_bg_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                                      LV_PART_MAIN | LV_STATE_CHECKED);
+                            lv_obj_set_style_bg_opa(obj, 40, LV_PART_MAIN | LV_STATE_CHECKED);
+                            {
+                                lv_obj_t *parent_obj = obj;
+                                {
+                                    lv_obj_t *obj = lv_img_create(parent_obj);
+                                    objects.obj90 = obj;
+                                    lv_obj_set_pos(obj, 14, 0);
+                                    lv_obj_set_size(obj, 32, 32);
+                                    lv_img_set_src(obj, &img_single);
+                                    lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_obj90, LV_EVENT_ALL, flowState);
+                                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                                    lv_obj_set_style_align(obj, LV_ALIGN_LEFT_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
+                                }
+                                {
+                                    lv_obj_t *obj = lv_label_create(parent_obj);
+                                    objects.obj91 = obj;
+                                    lv_obj_set_pos(obj, 60, 0);
+                                    lv_obj_set_size(obj, 120, 30);
+                                    lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
+                                    lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_obj91, LV_EVENT_ALL, flowState);
+                                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                                    lv_obj_set_style_align(obj, LV_ALIGN_LEFT_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_color(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_font(obj, &ui_font_montserrat_24_accented,
+                                                               LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_color(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
+                                    lv_label_set_text(obj, "Single");
+                                }
+                            }
+                        }
+                        {
+                            // profileLayoutMenuGrid
+                            lv_obj_t *obj = lv_obj_create(parent_obj);
+                            objects.profile_layout_menu_grid = obj;
+                            lv_obj_set_pos(obj, 0, 26);
+                            lv_obj_set_size(obj, 188, 48);
+                            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_profile_layout_menu_grid, LV_EVENT_ALL,
+                                                flowState);
+                            lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_radius(obj, 12, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+                            lv_obj_set_style_bg_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                                      LV_PART_MAIN | LV_STATE_CHECKED);
+                            lv_obj_set_style_bg_opa(obj, 40, LV_PART_MAIN | LV_STATE_CHECKED);
+                            {
+                                lv_obj_t *parent_obj = obj;
+                                {
+                                    lv_obj_t *obj = lv_img_create(parent_obj);
+                                    objects.obj92 = obj;
+                                    lv_obj_set_pos(obj, 14, 0);
+                                    lv_obj_set_size(obj, 32, 32);
+                                    lv_img_set_src(obj, &img_grid);
+                                    lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_obj92, LV_EVENT_ALL, flowState);
+                                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                                    lv_obj_set_style_align(obj, LV_ALIGN_LEFT_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_img_recolor(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
+                                }
+                                {
+                                    lv_obj_t *obj = lv_label_create(parent_obj);
+                                    objects.obj93 = obj;
+                                    lv_obj_set_pos(obj, 60, 0);
+                                    lv_obj_set_size(obj, 120, 30);
+                                    lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
+                                    lv_obj_add_event_cb(obj, event_handler_cb_new_profile_screen_obj93, LV_EVENT_ALL, flowState);
+                                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+                                    lv_obj_set_style_align(obj, LV_ALIGN_LEFT_MID, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_color(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_font(obj, &ui_font_montserrat_24_accented,
+                                                               LV_PART_MAIN | LV_STATE_DEFAULT);
+                                    lv_obj_set_style_text_color(
+                                        obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
+                                    lv_label_set_text(obj, "Grid");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -7336,12 +7609,19 @@ void delete_screen_new_profile_screen() {
     objects.obj87 = 0;
     objects.obj88 = 0;
     objects.obj89 = 0;
-    objects.obj90 = 0;
-    objects.obj91 = 0;
+    objects.profile_layout_menu_button = 0;
     objects.select_profile_1 = 0;
     objects.close_profile_selector = 0;
     objects.previous_profile_1 = 0;
     objects.next_profile_1 = 0;
+    objects.profile_layout_menu = 0;
+    objects.profile_layout_menu_card = 0;
+    objects.profile_layout_menu_single = 0;
+    objects.obj90 = 0;
+    objects.obj91 = 0;
+    objects.profile_layout_menu_grid = 0;
+    objects.obj92 = 0;
+    objects.obj93 = 0;
     screen_new_profile_screen_state.profile_dials_1.scale = 0;
     screen_new_profile_screen_state.profile_dials_1.indicator = 0;
     screen_new_profile_screen_state.profile_dials_1.indicator1 = 0;
@@ -8136,7 +8416,7 @@ void tick_screen_new_profile_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 111, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 110, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.select_profile_1, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.select_profile_1;
@@ -8149,7 +8429,7 @@ void tick_screen_new_profile_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 112, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 111, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.close_profile_selector, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.close_profile_selector;
@@ -8162,7 +8442,7 @@ void tick_screen_new_profile_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 113, 3, "Failed to evaluate Disabled state");
+        bool new_val = evalBooleanProperty(flowState, 112, 3, "Failed to evaluate Disabled state");
         bool cur_val = lv_obj_has_state(objects.previous_profile_1, LV_STATE_DISABLED);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.previous_profile_1;
@@ -8175,7 +8455,7 @@ void tick_screen_new_profile_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 114, 3, "Failed to evaluate Disabled state");
+        bool new_val = evalBooleanProperty(flowState, 113, 3, "Failed to evaluate Disabled state");
         bool cur_val = lv_obj_has_state(objects.next_profile_1, LV_STATE_DISABLED);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.next_profile_1;
@@ -8183,6 +8463,97 @@ void tick_screen_new_profile_screen() {
                 lv_obj_add_state(objects.next_profile_1, LV_STATE_DISABLED);
             } else {
                 lv_obj_clear_state(objects.next_profile_1, LV_STATE_DISABLED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 114, 3, "Failed to evaluate Hidden flag");
+        bool cur_val = lv_obj_has_flag(objects.profile_layout_menu, LV_OBJ_FLAG_HIDDEN);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.profile_layout_menu;
+            if (new_val) {
+                lv_obj_add_flag(objects.profile_layout_menu, LV_OBJ_FLAG_HIDDEN);
+            } else {
+                lv_obj_clear_flag(objects.profile_layout_menu, LV_OBJ_FLAG_HIDDEN);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 116, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.profile_layout_menu_single, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.profile_layout_menu_single;
+            if (new_val) {
+                lv_obj_add_state(objects.profile_layout_menu_single, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.profile_layout_menu_single, LV_STATE_CHECKED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 117, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.obj90, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.obj90;
+            if (new_val) {
+                lv_obj_add_state(objects.obj90, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.obj90, LV_STATE_CHECKED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 118, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.obj91, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.obj91;
+            if (new_val) {
+                lv_obj_add_state(objects.obj91, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.obj91, LV_STATE_CHECKED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 119, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.profile_layout_menu_grid, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.profile_layout_menu_grid;
+            if (new_val) {
+                lv_obj_add_state(objects.profile_layout_menu_grid, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.profile_layout_menu_grid, LV_STATE_CHECKED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 120, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.obj92, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.obj92;
+            if (new_val) {
+                lv_obj_add_state(objects.obj92, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.obj92, LV_STATE_CHECKED);
+            }
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 121, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.obj93, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.obj93;
+            if (new_val) {
+                lv_obj_add_state(objects.obj93, LV_STATE_CHECKED);
+            } else {
+                lv_obj_clear_state(objects.obj93, LV_STATE_CHECKED);
             }
             tick_value_change_obj = NULL;
         }
@@ -8204,7 +8575,7 @@ void create_screen_welcome_screen() {
         lv_obj_t *parent_obj = obj;
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj92 = obj;
+            objects.obj94 = obj;
             lv_obj_set_pos(obj, 0, -140);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -8216,7 +8587,7 @@ void create_screen_welcome_screen() {
         }
         {
             lv_obj_t *obj = lv_img_create(parent_obj);
-            objects.obj93 = obj;
+            objects.obj95 = obj;
             lv_obj_set_pos(obj, 0, -80);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_img_set_src(obj, &img_logo);
@@ -8331,7 +8702,7 @@ void create_screen_welcome_screen() {
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj94 = obj;
+            objects.obj96 = obj;
             lv_obj_set_pos(obj, 0, -10);
             lv_obj_set_size(obj, 400, LV_SIZE_CONTENT);
             lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -8350,8 +8721,8 @@ void create_screen_welcome_screen() {
 void delete_screen_welcome_screen() {
     lv_obj_del(objects.welcome_screen);
     objects.welcome_screen = 0;
-    objects.obj92 = 0;
-    objects.obj93 = 0;
+    objects.obj94 = 0;
+    objects.obj95 = 0;
     objects.welcome_icon = 0;
     objects.standby_icons_2 = 0;
     objects.wifi_icon_2 = 0;
@@ -8359,7 +8730,7 @@ void delete_screen_welcome_screen() {
     objects.update_icon_2 = 0;
     objects.status_1 = 0;
     objects.qrcode_welcome = 0;
-    objects.obj94 = 0;
+    objects.obj96 = 0;
     deletePageFlowState(9);
 }
 
@@ -8368,13 +8739,13 @@ void tick_screen_welcome_screen() {
     (void)flowState;
     {
         bool new_val = evalBooleanProperty(flowState, 0, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.obj92, LV_OBJ_FLAG_HIDDEN);
+        bool cur_val = lv_obj_has_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj92;
+            tick_value_change_obj = objects.obj94;
             if (new_val) {
-                lv_obj_add_flag(objects.obj92, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_add_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
             } else {
-                lv_obj_clear_flag(objects.obj92, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_clear_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
             }
             tick_value_change_obj = NULL;
         }
@@ -8468,13 +8839,13 @@ void tick_screen_welcome_screen() {
     }
     {
         bool new_val = evalBooleanProperty(flowState, 10, 3, "Failed to evaluate Hidden flag");
-        bool cur_val = lv_obj_has_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
+        bool cur_val = lv_obj_has_flag(objects.obj96, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj94;
+            tick_value_change_obj = objects.obj96;
             if (new_val) {
-                lv_obj_add_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_add_flag(objects.obj96, LV_OBJ_FLAG_HIDDEN);
             } else {
-                lv_obj_clear_flag(objects.obj94, LV_OBJ_FLAG_HIDDEN);
+                lv_obj_clear_flag(objects.obj96, LV_OBJ_FLAG_HIDDEN);
             }
             tick_value_change_obj = NULL;
         }
@@ -10566,11 +10937,8 @@ void change_color_theme(uint32_t theme_index) {
             lv_obj_set_style_bg_color(objects.obj88, lv_color_hex(theme_colors[theme_index][3]), LV_PART_MAIN | LV_STATE_DEFAULT);
         if (objects.obj89)
             lv_obj_set_style_bg_color(objects.obj89, lv_color_hex(theme_colors[theme_index][0]), LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj90)
-            lv_obj_set_style_img_recolor(objects.obj90, lv_color_hex(theme_colors[theme_index][0]),
-                                         LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj91)
-            lv_obj_set_style_img_recolor(objects.obj91, lv_color_hex(theme_colors[theme_index][0]),
+        if (objects.profile_layout_menu_button)
+            lv_obj_set_style_img_recolor(objects.profile_layout_menu_button, lv_color_hex(theme_colors[theme_index][3]),
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
         if (objects.select_profile_1)
             lv_obj_set_style_img_recolor(objects.select_profile_1, lv_color_hex(theme_colors[theme_index][0]),
@@ -10584,6 +10952,42 @@ void change_color_theme(uint32_t theme_index) {
         if (objects.next_profile_1)
             lv_obj_set_style_img_recolor(objects.next_profile_1, lv_color_hex(theme_colors[theme_index][0]),
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.profile_layout_menu_card)
+            lv_obj_set_style_bg_color(objects.profile_layout_menu_card, lv_color_hex(theme_colors[theme_index][9]),
+                                      LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.profile_layout_menu_card)
+            lv_obj_set_style_border_color(objects.profile_layout_menu_card, lv_color_hex(theme_colors[theme_index][10]),
+                                          LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.profile_layout_menu_single)
+            lv_obj_set_style_bg_color(objects.profile_layout_menu_single, lv_color_hex(theme_colors[theme_index][7]),
+                                      LV_PART_MAIN | LV_STATE_CHECKED);
+        if (objects.obj90)
+            lv_obj_set_style_img_recolor(objects.obj90, lv_color_hex(theme_colors[theme_index][0]),
+                                         LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.obj90)
+            lv_obj_set_style_img_recolor(objects.obj90, lv_color_hex(theme_colors[theme_index][7]),
+                                         LV_PART_MAIN | LV_STATE_CHECKED);
+        if (objects.obj91)
+            lv_obj_set_style_text_color(objects.obj91, lv_color_hex(theme_colors[theme_index][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.obj91)
+            lv_obj_set_style_text_color(objects.obj91, lv_color_hex(theme_colors[theme_index][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
+        if (objects.profile_layout_menu_grid)
+            lv_obj_set_style_bg_color(objects.profile_layout_menu_grid, lv_color_hex(theme_colors[theme_index][7]),
+                                      LV_PART_MAIN | LV_STATE_CHECKED);
+        if (objects.obj92)
+            lv_obj_set_style_img_recolor(objects.obj92, lv_color_hex(theme_colors[theme_index][0]),
+                                         LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.obj92)
+            lv_obj_set_style_img_recolor(objects.obj92, lv_color_hex(theme_colors[theme_index][7]),
+                                         LV_PART_MAIN | LV_STATE_CHECKED);
+        if (objects.obj93)
+            lv_obj_set_style_text_color(objects.obj93, lv_color_hex(theme_colors[theme_index][0]),
+                                        LV_PART_MAIN | LV_STATE_DEFAULT);
+        if (objects.obj93)
+            lv_obj_set_style_text_color(objects.obj93, lv_color_hex(theme_colors[theme_index][7]),
+                                        LV_PART_MAIN | LV_STATE_CHECKED);
         {
             screen_new_profile_screen_state_t *parent_state = state;
             int startWidgetIndex;
@@ -10647,11 +11051,11 @@ void change_color_theme(uint32_t theme_index) {
         if (objects.welcome_screen)
             lv_obj_set_style_bg_color(objects.welcome_screen, lv_color_hex(theme_colors[theme_index][1]),
                                       LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj92)
-            lv_obj_set_style_text_color(objects.obj92, lv_color_hex(theme_colors[theme_index][0]),
+        if (objects.obj94)
+            lv_obj_set_style_text_color(objects.obj94, lv_color_hex(theme_colors[theme_index][0]),
                                         LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj93)
-            lv_obj_set_style_img_recolor(objects.obj93, lv_color_hex(theme_colors[theme_index][0]),
+        if (objects.obj95)
+            lv_obj_set_style_img_recolor(objects.obj95, lv_color_hex(theme_colors[theme_index][0]),
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
         if (objects.welcome_icon)
             lv_obj_set_style_img_recolor(objects.welcome_icon, lv_color_hex(theme_colors[theme_index][0]),
@@ -10677,8 +11081,8 @@ void change_color_theme(uint32_t theme_index) {
         if (objects.status_1)
             lv_obj_set_style_text_color(objects.status_1, lv_color_hex(theme_colors[theme_index][0]),
                                         LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj94)
-            lv_obj_set_style_text_color(objects.obj94, lv_color_hex(theme_colors[theme_index][0]),
+        if (objects.obj96)
+            lv_obj_set_style_text_color(objects.obj96, lv_color_hex(theme_colors[theme_index][0]),
                                         LV_PART_MAIN | LV_STATE_DEFAULT);
     }
     lv_style_set_text_color(get_style_text_theme_color_MAIN_DEFAULT(), lv_color_hex(theme_colors[theme_index][0]));

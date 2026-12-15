@@ -581,6 +581,7 @@ void DefaultUI::onProfileSwitch() {
         profilePage = selectedProfilePage();
     }
     profileDetailsVisible = false;
+    profileLayoutMenuOpen = false;
     changeScreen(SCREEN_ID_NEW_PROFILE_SCREEN);
 }
 
@@ -648,6 +649,17 @@ void DefaultUI::onProfileTileSelect(lv_obj_t *tile) {
 }
 
 void DefaultUI::onProfileSelectorClose() { changeScreen(SCREEN_ID_BREW_SCREEN); }
+
+void DefaultUI::onProfileLayoutSelect(int layout) {
+    controller->getSettings().setProfileSelectorLayout(layout);
+    profileLayoutMenuOpen = false;
+    rerender = true;
+}
+
+void DefaultUI::setProfileLayoutMenuOpen(bool open) {
+    profileLayoutMenuOpen = open;
+    rerender = true;
+}
 
 void DefaultUI::selectProfileAt(int index) {
     String id;
@@ -906,6 +918,8 @@ void DefaultUI::updateState() {
     }
     const bool grid = layout == PROFILE_SELECTOR_GRID;
     uiFlags.profile_grid(grid);
+    uiFlags.profile_single(!grid);
+    uiFlags.profile_layout_menu(profileLayoutMenuOpen);
     {
         std::lock_guard<std::mutex> guard(profilesMutex);
         const int gridCount = static_cast<int>(gridOrder.size());

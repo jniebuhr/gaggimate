@@ -354,14 +354,21 @@ typedef struct _objects_t {
     lv_obj_t *obj87;
     lv_obj_t *obj88;
     lv_obj_t *obj89;
-    lv_obj_t *obj90;
-    lv_obj_t *obj91;
+    lv_obj_t *profile_layout_menu_button;
     lv_obj_t *select_profile_1;
     lv_obj_t *close_profile_selector;
     lv_obj_t *previous_profile_1;
     lv_obj_t *next_profile_1;
+    lv_obj_t *profile_layout_menu;
+    lv_obj_t *profile_layout_menu_card;
+    lv_obj_t *profile_layout_menu_single;
+    lv_obj_t *obj90;
+    lv_obj_t *obj91;
+    lv_obj_t *profile_layout_menu_grid;
     lv_obj_t *obj92;
     lv_obj_t *obj93;
+    lv_obj_t *obj94;
+    lv_obj_t *obj95;
     lv_obj_t *welcome_icon;
     lv_obj_t *standby_icons_2;
     lv_obj_t *wifi_icon_2;
@@ -369,7 +376,7 @@ typedef struct _objects_t {
     lv_obj_t *update_icon_2;
     lv_obj_t *status_1;
     lv_obj_t *qrcode_welcome;
-    lv_obj_t *obj94;
+    lv_obj_t *obj96;
 } objects_t;
 
 extern objects_t objects;
