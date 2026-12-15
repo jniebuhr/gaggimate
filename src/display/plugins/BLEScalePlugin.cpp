@@ -93,11 +93,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
         active = false;
     });
     manager->on("controller:brew:prestart", [this](Event const &) { onProcessStart(); });
-    manager->on("controller:brew:end", [this](Event const &) {
-        if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
-            scale->stopTimer();
-        }
-    });
+    manager->on("controller:brew:end", [this](Event const &) { stopTimerRequested = true; });
     manager->on("controller:grind:start", [this](Event const &) { onProcessStart(); });
     manager->on("controller:mode:change", [this](Event const &event) {
         if (event.getInt("value") != MODE_STANDBY) {
@@ -113,6 +109,22 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
 }
 
 void BLEScalePlugin::loop() {
+    if (loopTask == nullptr) {
+        loopTask = xTaskGetCurrentTaskHandle();
+    }
+    const uint32_t tareSeq = tareRequestSeq.load();
+    if (tareSeq != tareDoneSeq.load()) {
+        // A request whose caller already gave up is dropped: taring then would zero the scale in the middle of a shot.
+        if (millis() - tareRequestedAt.load() < TARE_WAIT_MS) {
+            runTare();
+        } else {
+            ESP_LOGW("BLEScalePlugin", "Dropping a stale tare request");
+        }
+        tareDoneSeq = tareSeq;
+    }
+    if (stopTimerRequested.exchange(false) && scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
+        scale->stopTimer();
+    }
     if (forgetRequested.exchange(false) && controller != nullptr) {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
         controller->getSettings().setSavedScale("");
@@ -142,6 +154,9 @@ void BLEScalePlugin::loop() {
     }
     const unsigned long now = millis();
     if (scanRequested.exchange(false)) {
+        if (scanner != nullptr && (scale == nullptr || !scale->isConnected())) {
+            scanner->initializeAsyncScan();
+        }
         // No running scan (scale connected, scanner missing) closes the window right away.
         const bool scanning = scanner != nullptr && scanner->isScanRunning();
         scanWindowOpen = true;
@@ -250,17 +265,8 @@ void BLEScalePlugin::connect(const std::string &uuid) {
     controller->getSettings().setSavedScale(uuid.data());
 }
 
-void BLEScalePlugin::scan() {
-    scanRequested = true;
-    if (scale != nullptr && scale->isConnected()) {
-        return;
-    }
-    if (scanner == nullptr) {
-        ESP_LOGE("BLEScalePlugin", "Scanner not initialized, cannot start scan");
-        return;
-    }
-    scanner->initializeAsyncScan();
-}
+// Starts the scan from loop(): the scanner and NimBLE must not be driven from the caller's task (see TARE_WAIT_MS).
+void BLEScalePlugin::scan() { scanRequested = true; }
 
 void BLEScalePlugin::forget() { forgetRequested = true; }
 
@@ -304,7 +310,29 @@ void BLEScalePlugin::disconnect() {
     }
 }
 
-void BLEScalePlugin::onProcessStart() const {
+// Runs the tare on the loop task. Other tasks wait for it, so a brew still starts on a tared scale, but only up to
+// TARE_WAIT_MS: the loop task can sit in a blocking scale connect.
+void BLEScalePlugin::onProcessStart() {
+    if (onLoopTask()) {
+        runTare();
+        return;
+    }
+    if (loopTask == nullptr) {
+        return; // loop() never ran, so no scale is connected
+    }
+    const unsigned long start = millis();
+    tareRequestedAt = start;
+    const uint32_t seq = tareRequestSeq.fetch_add(1) + 1;
+    while (static_cast<int32_t>(tareDoneSeq.load() - seq) < 0) {
+        if (millis() - start >= TARE_WAIT_MS) {
+            ESP_LOGW("BLEScalePlugin", "Scale tare still pending after %lu ms", TARE_WAIT_MS);
+            return;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+}
+
+void BLEScalePlugin::runTare() {
     if (scale != nullptr && scale->isConnected()) {
         // Double tare with validation
         scale->tare();
@@ -334,7 +362,7 @@ void BLEScalePlugin::pollScaleMetadata() {
     }
 }
 
-void BLEScalePlugin::tare() const { onProcessStart(); }
+void BLEScalePlugin::tare() { onProcessStart(); }
 
 void BLEScalePlugin::establishConnection() {
     doConnect = false;
