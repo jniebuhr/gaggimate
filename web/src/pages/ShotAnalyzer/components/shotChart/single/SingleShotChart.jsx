@@ -462,6 +462,9 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
     viewportResizeNonce,
   ]);
 
+  const [availableSeries, setAvailableSeries] = useState('');
+  const singleSeriesLabels = [...SHOT_CHART_SERIES_LEGEND_LABELS];
+  if (hasWeightData && availableSeries) singleSeriesLabels.push(...availableSeries.split('|'));
   const handleLegendToggle = label => {
     if (isExportingRef.current) return;
     const key = VISIBILITY_KEY_BY_LABEL[label];
@@ -560,6 +563,15 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
       brewModeMeta,
       usePhaseNumbers: true,
     });
+    const settings = shotData?.profile?.adaptive || shotData?.adaptive || profileData?.adaptive;
+    const extraLabels = [];
+    if (model.series.actualOutflow.length) extraLabels.push('Scale outflow');
+    if (model.series.retention.length) extraLabels.push('Retained water');
+    if (model.series.retentionGuard.some(point => point.y != null))
+      extraLabels.push('Estimated pause');
+    if (settings?.tailSeconds > 0 && model.series.predictedEndWeight.length)
+      extraLabels.push('Predicted yield');
+    setAvailableSeries(extraLabels.join('|'));
     setChartMaxTime(model.maxTime || 0);
     const tooltipColorByLabel = getTooltipColorByLabel(colors);
     const updateExternalTooltip = ({ chart, tooltip }) => {
@@ -885,7 +897,7 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
         </button>
         {isMobileSeriesLegendExpanded ? (
           <ShotChartLegendToggles
-            labels={SHOT_CHART_SERIES_LEGEND_LABELS}
+            labels={singleSeriesLabels}
             hiddenLegendLabels={[]}
             hasWeightData={hasWeightData}
             hasWeightFlowData={hasWeightFlowData}
@@ -899,7 +911,7 @@ export function SingleShotChart({ shotData, profileData, results, desktopCardHei
       </div>
       <div ref={desktopLegendRef}>
         <ShotChartLegendToggles
-          labels={SHOT_CHART_SERIES_LEGEND_LABELS}
+          labels={singleSeriesLabels}
           hiddenLegendLabels={[]}
           hasWeightData={hasWeightData}
           hasWeightFlowData={hasWeightFlowData}

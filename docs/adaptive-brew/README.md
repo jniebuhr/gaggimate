@@ -8,6 +8,10 @@ These examples require firmware that supports adaptive profiles, a pressure-limi
 
 ## Choose the control strategy
 
+Open a Pro profile and turn on **Adaptive brew control** in **Profile Information**. Choose a strategy, then open **Limits and tuning** to adjust the defaults. Turning the switch off keeps the stored settings and phase programs inactive.
+
+Use **+** beside **Adaptive phase settings** to add individual fields. Use the trash button to remove one. The adaptive exit conditions must all hold together. Each ordinary **Stop when** condition can still end the phase independently. Expand **Phase program (JSON)** only if you need an expression.
+
 Set `adaptive.enabled` to true. Each phase needs an explicit flow-mode pump object, with a positive pressure limit when pumping. Select the strategy in the extended profile editor or set `adaptive.mode`:
 
 - **track** (default) supports either timed yield (below) or a fixed outflow per phase. For fixed outflow, after the first 0.4 g, the firmware corrects the profile flow towards the phase's `adaptive.targetOutflow` (g/s). The correction is 0.2 times the flow error, bounded by `maxFlowCorrection` (ml/s) and `correctionSlewPerSecond` (ml/s²). Both must be positive to track. A slow shot can request more pump flow. This is not the gravity strategy.
@@ -19,7 +23,7 @@ Missing or stale physical samples inhibit pumping. The pump model never substitu
 
 ## Aim for a weight in a given time
 
-In **Track**, set **Target shot time** (`adaptive.targetShotSeconds`) and use the existing final **Weight reached** or **Ratio reached** target. For example, 18 g at 1:2 gives 36 g. Adjusting the dose to 19 g changes the goal to 38 g. Zero or an omitted time disables pacing. Switching to Drain in the editor clears the time.
+In **Track**, set **Target shot time** (`adaptive.targetShotSeconds`) and use the existing final **Weight reached** or **Ratio reached** target. For example, 18 g at 1:2 gives 36 g. Adjusting the dose to 19 g changes the goal to 38 g. Zero or an omitted time disables pacing. When switching to Drain, remove any existing time with the trash button. Switching back before removal preserves the value.
 
 The shot clock includes preinfusion and pauses. Pacing starts in brew phases once the scale has gained 0.4 g. For example, with 12 g in the cup at 15 s, a 36 g / 30 s shot needs another 24 g in 15 s. The controller caps the pump request at about 1.6 ml/s, using 1 ml ≈ 1 g. Each fresh sample updates the ceiling from the remaining weight divided by the remaining time (at least 0.1 s). Only the final stop applies any tail prediction.
 
@@ -72,5 +76,7 @@ A flow expression can further limit timed yield. It replaces fixed outflow track
 `exitWhen` joins the phase's adaptive conditions with AND. After `minimumDuration`, conditions must stay true for the larger of `holdDuration` and `debounceMs`. An outflow-below test requires first drops. Existing phase targets, duration and `fallbackDuration` remain independent ways to end a phase.
 
 ## Final weight and charts
+
+In the single-shot chart, use the legend (**Show legend** on mobile) to turn on **Scale outflow**, **Retained water**, **Estimated pause** or **Predicted yield**. These overlays start hidden. The available choices depend on the recorded data and the profile. For example, an estimated pause only appears when the reconstructed retention reaches its threshold. The original **Weight Flow** line has its own switch.
 
 `tailSeconds` applies only to the final adaptive weight stop. It replaces the legacy delay term with smoothed scale outflow times tail seconds, capped at 8 g. Intermediate weight handoffs use measured weight. `interpolateTemperature` follows the phase transition. Chart estimates are reconstructed from recorded samples and available profile settings, not a log of controller decisions. Shot notes do not infer actual dose from a recipe name.

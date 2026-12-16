@@ -44,9 +44,6 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
   };
 
   const targets = phase?.targets || [];
-  const adaptive = phase?.adaptive || {};
-  const onAdaptiveChange = (field, value) =>
-    onFieldChange('adaptive', { ...adaptive, [field]: value });
 
   const pumpPower = isNumber(phase.pump) ? phase.pump : 100;
   const pressure = !isNumber(phase.pump) ? phase.pump.pressure : 0;
@@ -606,44 +603,6 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
           />
         </Fragment>
       ))}
-
-      <fieldset className='grid grid-cols-1 gap-3 rounded border p-3 md:grid-cols-2'>
-        <legend className='px-1 text-sm font-medium'>
-          <Trans>Adaptive phase conditions (optional)</Trans>
-        </legend>
-        {[
-          [
-            'targetOutflow',
-            'Target outflow (g/s, 0 for timed brew, drain or flow program)',
-            0,
-            10,
-            0.01,
-          ],
-          ['outflowBelow', 'Exit below outflow (g/s)', 0, 10, 0.01],
-          ['pressureBelow', 'Exit below pressure (bar, -1 off)', -1, 16, 0.1],
-          ['minRetentionMl', 'Minimum retention (ml, -1 off)', -1, 100, 0.5],
-          ['maxRetentionMl', 'Maximum retention (ml, -1 off)', -1, 100, 0.5],
-          ['minimumDuration', 'Minimum phase time (s)', 0, 120, 0.1],
-          ['holdDuration', 'Condition hold (s)', 0, 30, 0.1],
-          ['debounceMs', 'Debounce (ms)', 0, 10000, 100],
-          ['fallbackDuration', 'Timed fallback (s)', 0, 300, 0.1],
-        ].map(([key, label, min, max, step]) => (
-          <label key={key} className='form-control'>
-            <span className='label-text'>{label}</span>
-            <input
-              className='input input-bordered'
-              type='number'
-              min={min}
-              max={max}
-              step={step}
-              value={
-                adaptive[key] ?? (key === 'pressureBelow' || key.endsWith('RetentionMl') ? -1 : 0)
-              }
-              onChange={e => onAdaptiveChange(key, Number(e.target.value) || 0)}
-            />
-          </label>
-        ))}
-      </fieldset>
     </div>
   );
 }

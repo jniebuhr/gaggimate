@@ -41,6 +41,10 @@ export function getLegendColorByLabel(colors) {
     'Liquid Resistance': colors.liquidResistance,
     Weight: colors.weight,
     'Weight Flow': colors.weightFlow,
+    'Scale outflow': colors.weightFlow,
+    'Retained water': colors.puckFlow,
+    'Estimated pause': colors.pressure,
+    'Predicted yield': colors.weight,
   };
 }
 

@@ -164,7 +164,7 @@ export function buildSeries(samples, adaptive = {}) {
   return series;
 }
 
-export function buildAxisRanges(series) {
+export function buildAxisRanges(series, visibility = {}) {
   const hasWeight = series.weight.some(point => point.y > 0);
 
   // The left axis should represent pressure/flow-family values only. Weight has its
@@ -195,8 +195,11 @@ export function buildAxisRanges(series) {
     1.02 *
       Math.max(
         weightAxisMaxRaw,
-        getSpikeResistantSeriesMax(series.retention, { fallback: 0, seriesKind: 'weight' }),
-        getSpikeResistantSeriesMax(series.predictedEndWeight, {
+        getSpikeResistantSeriesMax(
+          visibility.retention || visibility.retentionGuard ? series.retention : [],
+          { fallback: 0, seriesKind: 'weight' },
+        ),
+        getSpikeResistantSeriesMax(visibility.predictedEndWeight ? series.predictedEndWeight : [], {
           fallback: 0,
           seriesKind: 'weight',
         }),

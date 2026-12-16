@@ -55,7 +55,13 @@ export function createShotChartConfigs({
     { scaleId: 'yMain', label: 'bar / ml/s' },
     { scaleId: 'yMain', label: t`Phase`, side: 'center', yOffset: 0 },
   ];
-  const showWeightAxis = Boolean(showWeightSeries && visibility.weight);
+  const showWeightAxis = Boolean(
+    showWeightSeries &&
+      (visibility.weight ||
+        (visibility.retention && model.series.retention.length) ||
+        (visibility.retentionGuard && model.series.retentionGuard.length) ||
+        (visibility.predictedEndWeight && model.series.predictedEndWeight.length)),
+  );
   const rightAxisUnitLabels = [];
   if (showWeightAxis) {
     rightAxisUnitLabels.push({
@@ -242,7 +248,7 @@ export function createShotChartConfigs({
       hidden: !showWeightSeries || !visibility.weight,
     },
     {
-      label: 'Actual Outflow (scale, g/s)',
+      label: 'Scale outflow',
       data: model.series.actualOutflow,
       borderColor: colors.weightFlow,
       backgroundColor: colors.weightFlow,
@@ -251,10 +257,11 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: THIN_LINE_WIDTH,
       tension: 0.2,
-      hidden: !showWeightSeries || !visibility.weightFlow,
+      borderDash: [5, 3],
+      hidden: !showWeightSeries || !visibility.actualOutflow || !model.series.actualOutflow.length,
     },
     {
-      label: 'Estimated Retention (ml)',
+      label: 'Retained water',
       data: model.series.retention,
       borderColor: colors.puckFlow,
       backgroundColor: colors.puckFlow,
@@ -263,10 +270,11 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: THIN_LINE_WIDTH,
       tension: 0.2,
-      hidden: !showWeightAxis,
+      borderDash: [5, 3],
+      hidden: !showWeightSeries || !visibility.retention || !model.series.retention.length,
     },
     {
-      label: 'Retention Guard Estimate (ml)',
+      label: 'Estimated pause',
       data: model.series.retentionGuard,
       borderColor: colors.pressure,
       backgroundColor: colors.pressure,
@@ -275,10 +283,11 @@ export function createShotChartConfigs({
       pointRadius: 0,
       borderWidth: STANDARD_LINE_WIDTH,
       tension: 0,
-      hidden: !showWeightAxis || model.series.retentionGuard.length === 0,
+      hidden:
+        !showWeightSeries || !visibility.retentionGuard || !model.series.retentionGuard.length,
     },
     {
-      label: 'Predicted End Weight (g, capped tail)',
+      label: 'Predicted yield',
       data: model.series.predictedEndWeight,
       borderColor: colors.weight,
       backgroundColor: colors.weight,
@@ -288,7 +297,10 @@ export function createShotChartConfigs({
       borderWidth: THIN_LINE_WIDTH,
       borderDash: [4, 4],
       tension: 0.2,
-      hidden: !showWeightAxis,
+      hidden:
+        !showWeightSeries ||
+        !visibility.predictedEndWeight ||
+        !model.series.predictedEndWeight.length,
     },
     {
       label: 'Weight Flow',

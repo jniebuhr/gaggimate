@@ -98,6 +98,7 @@ export function ProfileMainInformation(props) {
           onChange={props.onChangeUtility}
         />
       </div>
+      {props.children}
       <ProfileImageUpload profileId={props.data?.id} />
     </Card>
   );

@@ -55,8 +55,65 @@ export function finalYield(phases, dose) {
   return Number.isFinite(grams) && grams > 0 ? grams : 0;
 }
 
+const profileBounds = {
+  maxShotSeconds: ['Shot time limit', 1, 600, true],
+  pausePumpedMl: ['Water limit', 1, 500],
+  staleSampleMs: ['Scale timeout', 500, 5000, true],
+  maxFlowCorrection: ['Max flow correction', 0, 2],
+  correctionSlewPerSecond: ['Flow adjustment rate', 0, 1],
+  tailSeconds: ['Prediction tail', 0, 3],
+  pauseRetentionMl: ['Pause threshold', 0, 100],
+  resumeRetentionMl: ['Resume threshold', 0, 100],
+};
+const phaseBounds = {
+  targetOutflow: ['Target outflow', 0, 10],
+  outflowBelow: ['Outflow threshold', 0, 10],
+  pressureBelow: ['Pressure threshold', -1, 16],
+  minRetentionMl: ['Minimum retained water', -1, 100],
+  maxRetentionMl: ['Maximum retained water', -1, 100],
+  minimumDuration: ['Minimum phase time', 0, 120],
+  holdDuration: ['Condition hold time', 0, 30],
+  debounceMs: ['Debounce', 0, 10000, true],
+  fallbackDuration: ['Fallback time', 0, 300],
+};
+
+function rangeError(values, bounds) {
+  if (!values) return '';
+  for (const [key, [label, min, max, integer]] of Object.entries(bounds)) {
+    const n = values[key];
+    if (n === undefined || (min === -1 && n === -1)) continue;
+    if (
+      !Number.isFinite(n) ||
+      n < Math.max(0, min) ||
+      n > max ||
+      (integer && !Number.isInteger(n))
+    ) {
+      if (key === 'pausePumpedMl') return `Water limit must be between ${min} and 500 ml.`;
+      return `${label} must be ${integer ? 'a whole number ' : ''}between ${Math.max(0, min)} and ${max}.`;
+    }
+  }
+  return '';
+}
+
 export function adaptiveError(settings, phases, dose) {
-  if (!settings?.enabled) return '';
+  if (!settings) return '';
+  const boundsIssue = rangeError(
+    settings,
+    settings.enabled
+      ? profileBounds
+      : {
+          ...profileBounds,
+          maxShotSeconds: ['Shot time limit', 0, 600, true],
+          pausePumpedMl: ['Water limit', 0, 500],
+          staleSampleMs: ['Scale timeout', 0, 5000, true],
+        },
+  );
+  if (boundsIssue) return boundsIssue;
+  for (const [i, phase] of phases.entries()) {
+    const invalidField = rangeError(phase.adaptive, phaseBounds);
+    if (invalidField) return `Phase ${i + 1}: ${invalidField}`;
+  }
+  if (!settings.enabled) return '';
   const drain = settings.mode === 'drain';
   const seconds = settings.targetShotSeconds === undefined ? 0 : settings.targetShotSeconds;
   if (
@@ -67,7 +124,8 @@ export function adaptiveError(settings, phases, dose) {
   )
     return 'Target shot time must be zero (off) or below the shot time cap.';
   if (seconds > 0) {
-    if (drain) return 'Timed yield requires Track mode.';
+    if (drain)
+      return 'Timed yield requires Track mode. Remove the target shot time to use drainage control.';
     const available = phases.reduce((sum, phase) => {
       const fallback = phase.adaptive?.fallbackDuration;
       return sum + (fallback > 0 ? Math.min(phase.duration, fallback) : Number(phase.duration));
@@ -83,6 +141,8 @@ export function adaptiveError(settings, phases, dose) {
   for (const [i, phase] of phases.entries()) {
     const { pump, adaptive, program } = phase;
     const prefix = `Phase ${i + 1}: `;
+    const invalidField = rangeError(adaptive, phaseBounds);
+    if (invalidField) return prefix + invalidField;
     if (
       pump?.target !== 'flow' ||
       !(pump.flow >= 0) ||

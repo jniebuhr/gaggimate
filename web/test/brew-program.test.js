@@ -48,6 +48,13 @@ test('expressions have bounded depth and node count', () => {
 
 const timed = () => load('../../docs/adaptive-brew/adaptive-timed-yield.json');
 
+test('disabled profiles accept the inactive firmware limit values', () => {
+  const p = timed();
+  const settings = { enabled: false, maxShotSeconds: 0, staleSampleMs: 0, pausePumpedMl: 0 };
+  assert.equal(adaptiveError(settings, p.phases, p.dose), '');
+  assert.ok(adaptiveError({ ...settings, enabled: true }, p.phases, p.dose));
+});
+
 test('timed yield uses the last weight or dose-adjusted ratio and permits tighter programs', () => {
   const p = timed();
   const last = p.phases.at(-1);
@@ -93,5 +100,17 @@ test('timed yield rejects competing controls and invalid times', () => {
   assert.match(error(), /Phase 2/);
   assert.equal(validate(p), false);
   p.adaptive.enabled = false;
+  assert.equal(error(), '');
+});
+
+test('hidden limits and other phases cannot bypass save validation', () => {
+  const p = timed();
+  const error = () => adaptiveError(p.adaptive, p.phases, p.dose);
+  p.adaptive.maxShotSeconds = 601;
+  assert.match(error(), /Shot time limit/);
+  p.adaptive.maxShotSeconds = 45;
+  p.phases[0].adaptive = { debounceMs: 0.5 };
+  assert.match(error(), /Phase 1.*Debounce/);
+  p.phases[0].adaptive = { pressureBelow: -1, minRetentionMl: 0 };
   assert.equal(error(), '');
 });
