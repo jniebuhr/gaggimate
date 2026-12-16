@@ -1,6 +1,7 @@
 #ifndef ADS_ADC_H
 #define ADS_ADC_H
 
+#include "Adc.h"
 #include "AdcSchedule.h"
 #include "SharedI2CBus.h"
 #include <ADS1X15.h>
@@ -12,21 +13,18 @@
 // Rates are configured per channel; zero disables a channel.
 constexpr uint32_t ADC_I2C_CLOCK_HZ = 400000;
 constexpr uint32_t ADC_CONVERSION_WAIT_US = 1400;
-constexpr float ADC_STEP = 6.144f / 32767.0f;
 
-using ads_callback_t = std::function<void(uint8_t, int)>;
 using AdcRates = std::array<uint16_t, 4>;
 
-class ADSAdc {
+class ADSAdc : public Adc {
   public:
     ADSAdc(uint8_t sda_pin, uint8_t scl_pin, AdcRates rates = {500, 0, 0, 0}, SemaphoreHandle_t sharedBusMutex = nullptr);
-    ~ADSAdc() = default;
 
-    void setup();
+    void setup() override;
     void loop();
     int getValue(uint8_t channel = 0) const { return _value[channel]; };
     void setScale(float pressure_scale);
-    void registerCallback(ads_callback_t callback);
+    void registerCallback(ads_callback_t callback) override;
     uint16_t sampleRate(uint8_t channel) const { return channel < 4 ? _rates[channel] : 0; }
     bool consumeAverage(uint8_t channel, float &average, uint16_t &count, int &minimum, int &maximum);
 

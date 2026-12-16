@@ -6,6 +6,7 @@
 #include <atomic>
 #include <freertos/queue.h>
 #include <memory>
+#include <peripherals/ADSAdc.h>
 #include <peripherals/DigitalInput.h>
 #include <peripherals/DistanceSensor.h>
 #include <peripherals/FlowSensor.h>
@@ -19,6 +20,7 @@
 #include <peripherals/PwmLight.h>
 #include <peripherals/SimpleRelay.h>
 #include <peripherals/addons/GearpumpAddon.h>
+#include <peripherals/addons/PressureDimmerAddon.h>
 #include <vector>
 
 constexpr double PING_TIMEOUT_SECONDS = 20.0;
@@ -94,6 +96,7 @@ class GaggiMateController {
     std::unique_ptr<HardwareScale> hardwareScale;
 
     std::unique_ptr<GearpumpAddon> gearpumpAddon;
+    std::unique_ptr<PressureDimmerAddon> pressureDimmerAddon;
 
     std::array<char, 128> albaSwTxBuffer{};
     std::array<char, 128> albaSwRxBuffer{};
