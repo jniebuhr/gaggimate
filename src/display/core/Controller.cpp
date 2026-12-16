@@ -9,6 +9,7 @@
 #include <ctime>
 #include <display/config.h>
 #include <display/core/constants.h>
+#include <display/core/process/AdaptivePumpGuard.h>
 #include <display/core/process/BrewProcess.h>
 #include <display/core/process/GrindProcess.h>
 #include <display/core/process/PumpProcess.h>
@@ -1112,7 +1113,36 @@ void Controller::updateControl() {
     relay.index = 0;
 
     bool handled = false;
-    if (active && systemInfo.capabilities.pressure) {
+    if (active && proc->getType() == MODE_BREW) {
+        auto *brewProcess = static_cast<BrewProcess *>(proc);
+        if (brewProcess->profile.adaptive.enabled) {
+            relay.open = brewProcess->isRelayActive();
+            const float pressureLimit = brewProcess->getPumpPressure();
+            const float sensorLimit = pressureLimit + settings.getPressureOffset();
+            const float requestedFlow = brewProcess->getPumpFlow();
+            const bool advancedFlowPhase =
+                brewProcess->isAdvancedPump() && brewProcess->getPumpTarget() == PumpTarget::PUMP_TARGET_FLOW;
+            if (!std::isfinite(sensorLimit) || sensorLimit <= 0 || pressureLimit <= 0 ||
+                shouldInhibitAdaptivePump(true, systemInfo.capabilities.pressure && systemInfo.capabilities.dimming,
+                                          advancedFlowPhase, brewProcess->isAdaptivePumpPaused(), requestedFlow)) {
+                // Always override any cached pressure/power request when adaptive safety data or mode is unavailable.
+                pump.mode = PumpControlMode::Power;
+                pump.power = 0;
+                pump.pressure = 0.0f;
+                pump.flow = 0.0f;
+                targetPressure = 0.0f;
+                targetFlow = 0.0f;
+            } else {
+                pump.mode = PumpControlMode::Flow;
+                pump.flow = requestedFlow;
+                pump.pressure = sensorLimit;
+                targetPressure = pressureLimit;
+                targetFlow = requestedFlow;
+            }
+            handled = true;
+        }
+    }
+    if (!handled && active && systemInfo.capabilities.pressure) {
         if (proc->getType() == MODE_STEAM) {
             targetPressure = settings.getSteamPumpCutoff();
             targetFlow = proc->getPumpValue() * 0.1f;
@@ -1494,7 +1524,9 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
             latestFlowEstimation = measurement;
             flowEstimationValid = true;
 
-            if (activeBrew && physicalSourceSelected && !isScaleSourceHealthy(currentVolumetricSource)) {
+            if (activeBrew && physicalSourceSelected &&
+                !static_cast<BrewProcess *>(currentProcess.get())->profile.adaptive.enabled &&
+                !isScaleSourceHealthy(currentVolumetricSource)) {
                 // Continue from the last physical weight, including the virtual
                 // weight accumulated during the physical source's timeout.
                 flowEstimationOffset =
@@ -1551,6 +1583,14 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
         return;
     }
     if (currentProcess != nullptr) {
+        if (currentProcess->getType() == MODE_BREW) {
+            auto *brew = static_cast<BrewProcess *>(currentProcess.get());
+            // An estimated pump output is not an independent feedback signal.
+            if (brew->profile.adaptive.enabled && source != VolumetricMeasurementSource::HARDWARE &&
+                source != VolumetricMeasurementSource::BLUETOOTH)
+                return;
+            brew->updateScaleSample(millis(), static_cast<float>(effectiveMeasurement));
+        }
         currentProcess->updateVolume(effectiveMeasurement);
     }
     if (lastProcess != nullptr && !lastProcess->isComplete()) {

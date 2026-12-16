@@ -64,7 +64,8 @@ export function buildSampleTimeline(samples) {
   };
 }
 
-export function buildSeries(samples) {
+export function buildSeries(samples, adaptive = {}) {
+  const timeline = buildSampleTimeline(samples);
   const series = {
     pressure: [],
     flow: [],
@@ -74,12 +75,28 @@ export function buildSeries(samples) {
     temp: [],
     weight: [],
     weightFlow: [],
+    actualOutflow: [],
+    retention: [],
+    retentionGuard: [],
+    predictedEndWeight: [],
     targetPressure: [],
     targetFlow: [],
     targetTemp: [],
   };
 
-  samples.forEach(sample => {
+  let previousWeight = null;
+  let previousTime = null;
+  let scaleBaseline = null;
+  let gainOffset = 0;
+  let gain = 0;
+  const staleSeconds = (adaptive?.staleSampleMs || 1500) / 1000;
+  let smoothedActualOutflow = 0;
+  let guardPaused = false;
+  const tailSeconds = Math.min(3, Math.max(0, Number(adaptive?.tailSeconds) || 0));
+  const pauseAt = Number(adaptive?.pauseRetentionMl) || 0;
+  const resumeAt = Number(adaptive?.resumeRetentionMl) || 0;
+
+  samples.forEach((sample, index) => {
     const t = (sample.t || 0) / 1000;
 
     // Samples may come from different sources/versions, so each series resolves a
@@ -104,6 +121,36 @@ export function buildSeries(samples) {
     if (temp !== null) series.temp.push({ x: t, y: temp });
     if (weight !== null && weight >= 0) series.weight.push({ x: t, y: weight });
     if (weightFlow !== null) series.weightFlow.push({ x: t, y: Math.max(0, weightFlow) });
+    if (weight !== null && weight >= 0) {
+      if (scaleBaseline === null) scaleBaseline = weight;
+      const dt = previousTime === null ? 0 : t - previousTime;
+      const delta = previousWeight === null ? 0 : weight - previousWeight;
+      if (dt > staleSeconds || delta < -0.2 || delta > 20) {
+        gainOffset = gain;
+        scaleBaseline = weight;
+        smoothedActualOutflow = 0;
+      } else if (dt >= 0.05) {
+        gain = gainOffset + Math.max(0, weight - scaleBaseline);
+        smoothedActualOutflow = smoothedActualOutflow * 0.65 + (Math.max(0, delta) / dt) * 0.35;
+      }
+      series.actualOutflow.push({ x: t, y: smoothedActualOutflow });
+      const pumped = timeline.cumulativeWaterTotalBySample[index] || 0;
+      const retention = Math.max(0, pumped - gain);
+      series.retention.push({ x: t, y: retention });
+      if (pauseAt > resumeAt && pauseAt > 0) {
+        if (!guardPaused && retention >= pauseAt) guardPaused = true;
+        if (guardPaused && retention <= resumeAt) guardPaused = false;
+      }
+      if (guardPaused) series.retentionGuard.push({ x: t, y: retention });
+      else if (series.retentionGuard.at(-1)?.y != null)
+        series.retentionGuard.push({ x: t, y: null });
+      series.predictedEndWeight.push({
+        x: t,
+        y: weight + Math.min(8, smoothedActualOutflow * tailSeconds),
+      });
+      previousWeight = weight;
+      previousTime = t;
+    }
 
     if (targetPressure !== null) {
       series.targetPressure.push({ x: t, y: Math.min(targetPressure, TARGET_PRESSURE_MAX) });
@@ -117,7 +164,7 @@ export function buildSeries(samples) {
   return series;
 }
 
-export function buildAxisRanges(series) {
+export function buildAxisRanges(series, visibility = {}) {
   const hasWeight = series.weight.some(point => point.y > 0);
 
   // The left axis should represent pressure/flow-family values only. Weight has its
@@ -129,6 +176,7 @@ export function buildAxisRanges(series) {
       ...series.flow.map(point => point.y),
       ...series.puckFlow.map(point => point.y),
       ...series.targetFlow.map(point => point.y),
+      getSpikeResistantSeriesMax(series.actualOutflow, { fallback: 0, seriesKind: 'weightFlow' }),
       getSpikeResistantSeriesMax(series.weightFlow, {
         fallback: 0,
         seriesKind: 'weightFlow',
@@ -142,7 +190,21 @@ export function buildAxisRanges(series) {
     fallback: 1,
     seriesKind: 'weight',
   });
-  const weightAxisMax = Math.max(1, weightAxisMaxRaw * 1.02);
+  const weightAxisMax = Math.max(
+    1,
+    1.02 *
+      Math.max(
+        weightAxisMaxRaw,
+        getSpikeResistantSeriesMax(
+          visibility.retention || visibility.retentionGuard ? series.retention : [],
+          { fallback: 0, seriesKind: 'weight' },
+        ),
+        getSpikeResistantSeriesMax(visibility.predictedEndWeight ? series.predictedEndWeight : [], {
+          fallback: 0,
+          seriesKind: 'weight',
+        }),
+      ),
+  );
   const puckResistanceAxisMax = Math.max(
     1,
     safeMax(

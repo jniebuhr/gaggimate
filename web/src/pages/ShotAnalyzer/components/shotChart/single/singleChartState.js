@@ -12,6 +12,10 @@ const SINGLE_METRIC_PAGE_SERIES = {
   [SINGLE_METRIC_PAGE_KEYS.TEMPERATURE]: [],
   [SINGLE_METRIC_PAGE_KEYS.PUCK_RESISTANCE]: ['puckResistance', 'liquidResistance'],
   [SINGLE_METRIC_PAGE_KEYS.ALL]: [
+    'actualOutflow',
+    'retention',
+    'retentionGuard',
+    'predictedEndWeight',
     'pressure',
     'targetPressure',
     'flow',
@@ -25,6 +29,10 @@ const SINGLE_METRIC_PAGE_SERIES = {
 };
 
 const SINGLE_CHART_SERIES_VISIBILITY_KEYS = [
+  'actualOutflow',
+  'retention',
+  'retentionGuard',
+  'predictedEndWeight',
   'pressure',
   'targetPressure',
   'flow',
@@ -46,6 +54,10 @@ function getDefaultSingleChartVisibility() {
 
   return {
     ...INITIAL_VISIBILITY,
+    actualOutflow: false,
+    retention: false,
+    retentionGuard: false,
+    predictedEndWeight: false,
     // Keep the first mobile view quiet; persisted user choices still take precedence.
     phaseNames: showContextOverlaysByDefault,
     stops: showContextOverlaysByDefault,
