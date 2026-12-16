@@ -292,6 +292,31 @@ export function GeneralTab({
                 </select>
               </SettingsFormField>
             )}
+            <InputGroupField
+              label={t`Display rotation offset`}
+              htmlFor='displayRotationOffset'
+              helpText={t`Adjust the display orientation to compensate for touchscreen mounting misalignment.`}
+              noMargin
+            >
+              <input
+                id='displayRotationOffset'
+                name='displayRotationOffset'
+                type='number'
+                min='-180'
+                max='180'
+                step='1'
+                value={formData.displayRotationOffset ?? 0}
+                onChange={onChange('displayRotationOffset')}
+              />
+              <span aria-label={t`degrees`}>°</span>
+              <button
+                type='button'
+                className='btn btn-ghost btn-xs'
+                onClick={() => onChange('displayRotationOffset')({ currentTarget: { value: 0 } })}
+              >
+                <Trans>Reset</Trans>
+              </button>
+            </InputGroupField>
           </div>
 
           {/* Standby Display */}
