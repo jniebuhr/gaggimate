@@ -60,7 +60,11 @@ void BleClientTransport::scan() {
 void BleClientTransport::maintain() {
     if (_client == nullptr || _scanner == nullptr)
         return; // init() failed to create the client/scanner
-    if (_searchEnabled && !_readyForConnection && !_client->isConnected() && !_scanner->isScanning()) {
+    if (!_searchEnabled || _readyForConnection || _client->isConnected())
+        return;
+    // The scan object is shared with the scale scanner, which would otherwise keep the controller's adverts to itself.
+    _scanner->setAdvertisedDeviceCallbacks(this, true);
+    if (!_scanner->isScanning()) {
         ESP_LOGI(LOG_TAG, "Scan stalled, restarting");
         scan();
     }
@@ -116,13 +120,28 @@ bool BleClientTransport::connectToServer() {
         return false;
     }
 
-    _writeChar = service->getCharacteristic(NimBLEUUID(gm_proto::RX_CHAR_UUID));
-    _notifyChar = service->getCharacteristic(NimBLEUUID(gm_proto::TX_CHAR_UUID));
+    _writeChar = nullptr;
+    _notifyChar = nullptr;
+    const std::vector<NimBLERemoteCharacteristic *> *characteristics = service->getCharacteristics(true);
+    for (NimBLERemoteCharacteristic *characteristic : *characteristics) {
+        if (characteristic->getUUID() == NimBLEUUID(gm_proto::RX_CHAR_UUID))
+            _writeChar = characteristic;
+        else if (characteristic->getUUID() == NimBLEUUID(gm_proto::TX_CHAR_UUID))
+            _notifyChar = characteristic;
+    }
     // A link that dropped mid-discovery also yields no characteristics; that is not an old controller.
     if (!_client->isConnected()) {
         ESP_LOGW(LOG_TAG, "Link dropped during discovery, waiting for rescan");
         _writeChar = nullptr;
         _notifyChar = nullptr;
+        return false;
+    }
+    // RX is the first characteristic of current firmware, so an empty list or RX without TX means discovery failed.
+    if (characteristics->empty() || (_writeChar != nullptr && _notifyChar == nullptr)) {
+        ESP_LOGW(LOG_TAG, "Characteristic discovery failed, rescanning");
+        _writeChar = nullptr;
+        _client->disconnect();
+        scan();
         return false;
     }
     if (_writeChar == nullptr || _notifyChar == nullptr) {
