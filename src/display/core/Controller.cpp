@@ -298,6 +298,7 @@ void Controller::setupBluetooth() {
             pluginManager->trigger("controller:bluetooth:disconnect");
             waitingForController = true;
             setMode(MODE_STANDBY);
+            applyConnectionPriority(true);
         }
     });
     comms.onSystemInfo([this](const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
@@ -860,8 +861,11 @@ void Controller::applyConnectionPriority(bool force) {
     if (force || lowLatency != connLowLatency) {
         connLowLatency = lowLatency;
         comms.setLowLatency(lowLatency);
-        const bool radioLink = comms.getLinkType() != LinkType::Uart;
-        esp_coex_preference_set(lowLatency && radioLink ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
+        const LinkType link = comms.getLinkType();
+        if (link == LinkType::None)
+            esp_coex_preference_set(ESP_COEX_PREFER_BALANCE); // searching must not lose every radio conflict to Wi-Fi
+        else
+            esp_coex_preference_set(lowLatency && link == LinkType::Ble ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
     }
 }
 
