@@ -1566,6 +1566,10 @@ msgstr "Fatto"
 msgid "Dose"
 msgstr "Dose"
 
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Dose {dose} g"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Dose In"
 msgstr "Dose in ingresso"
@@ -2292,6 +2296,10 @@ msgstr "Macinatura"
 msgctxt "relay function"
 msgid "Grind"
 msgstr "Macinatura"
+
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Grind by weight"
+msgstr ""
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "Grind once with GbS to see which recipe number your grinder reports."
@@ -3362,6 +3370,10 @@ msgstr "Le notifiche sono bloccate. Consentile per GaggiMate nelle impostazioni 
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Brewing"
 msgstr "Erogazione in corso"
+
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr "Macinatura in corso"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx

@@ -118,3 +118,27 @@ test('close() marks the machine disconnected and schedules nothing', () => {
   mock.timers.tick(60_000);
   assert.equal(sockets().length, 1);
 });
+
+test('evt:status gn sets the grind notice, null clears it, and frames without gn keep it', () => {
+  api.connect();
+  sockets()[0].fire('open');
+  const notice = () => api.state.value.status.grindNotice;
+
+  api._onStatus({ tp: 'evt:status', m: 4, ct: 93 });
+  assert.equal(notice(), '');
+
+  api._onStatus({ tp: 'evt:status', gn: 'GBW is in a menu', m: 4 });
+  assert.equal(notice(), 'GBW is in a menu');
+  assert.equal(api.state.value.status.mode, 4);
+
+  api._onStatus({ tp: 'evt:status', ct: 94 });
+  assert.equal(notice(), 'GBW is in a menu', 'a frame without gn leaves the notice in place');
+  assert.equal(api.state.value.status.currentTemperature, 94);
+
+  api._onStatus({ tp: 'evt:status', gn: null, m: 4 });
+  assert.equal(notice(), '');
+  assert.equal(api.state.value.status.mode, 4, 'other keys are kept');
+
+  api._onStatus({ tp: 'evt:status', gn: 12 });
+  assert.equal(notice(), '', 'a non-string gn gives no notice');
+});

@@ -1,4 +1,4 @@
-import { grindAvailable } from '../../utils/grind.js';
+import { grindTabAvailable } from '../../utils/grind.js';
 import { computed } from '@preact/signals';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { useQuery } from 'preact-fetching';
@@ -6,6 +6,7 @@ import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { MODES } from './utils.js';
 import { t } from '@lingui/core/macro';
 import { computeWaterLevel } from '../../utils/waterLevel.js';
+import { processKind } from '../../utils/finishedProcess.js';
 
 const status = computed(() => machine.value.status);
 const capabilities = computed(() => machine.value.capabilities);
@@ -40,6 +41,7 @@ export function useDashboardState() {
   const isFinished = !!p?.e && !isActive;
   const isBrewing = mode === 1;
   const isGrinding = mode === 4;
+  const isGrindProcess = processKind(p) === 'grind';
   // The firmware flags a flush (utility process) so this state survives re-renders and reloads.
   const flushRunning = !!p?.u && isActive;
   const flushFinished = !!p?.u && isFinished;
@@ -47,7 +49,7 @@ export function useDashboardState() {
 
   const isSmartGrindEnabled = settings?.smartGrindActive || false;
   const altRelayFunction = settings?.altRelayFunction ?? 1;
-  const isGrindAvailable = grindAvailable(settings, caps);
+  const isGrindAvailable = grindTabAvailable(settings, caps, s.grindByWeight);
   const showGrindTab = isGrindAvailable || isGrinding;
   // Dual boilers steam and dispense water from brew mode; keep a hidden tab while it is the current mode.
   const steamWaterAvailable = !caps?.dualBoiler;
@@ -160,6 +162,8 @@ export function useDashboardState() {
     volumetricAvailable: s.volumetricAvailable,
     brewTarget: !!s.brewTarget,
     grindTarget: s.grindTarget,
+    grindWeightAvailable: !!s.grindWeightAvailable,
+    grindNotice: s.grindNotice || '',
     grindTargetDuration: s.grindTargetDuration,
     grindTargetVolume: s.grindTargetVolume,
     selectedProfile: s.selectedProfile,
@@ -173,6 +177,7 @@ export function useDashboardState() {
     isFinished,
     isBrewing,
     isGrinding,
+    isGrindProcess,
     isGrindAvailable,
     showGrindTab,
     visibleModes,

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildDeviceList, deviceModelName } from '../src/utils/bluetoothDevices.js';
+import {
+  buildDeviceList,
+  deviceModelName,
+  isGrindByWeightGrinder,
+} from '../src/utils/bluetoothDevices.js';
 
 const SCALE = 'aa:aa:aa:aa:aa:01';
 const GRINDER = 'aa:aa:aa:aa:aa:02';
@@ -93,4 +97,32 @@ test('model names resolve per device type', () => {
   assert.equal(deviceModelName('BOOKOO MT80 0A1B2C3D', 'grinder'), 'Bookoo Motto 80');
   assert.equal(deviceModelName('BOOKOO_SC_U 000001', 'scale'), 'Bookoo Themis Ultra');
   assert.equal(deviceModelName('Something else', 'grinder'), null);
+});
+
+test('the Smart Grind By Weight grinder gets its model name from the jaapp-gbw prefix', () => {
+  assert.equal(deviceModelName('jaapp-gbw', 'grinder'), 'jaapp-gbw (Smart Grind By Weight)');
+  assert.equal(deviceModelName('JAAPP-GBW', 'grinder'), 'jaapp-gbw (Smart Grind By Weight)');
+  assert.equal(deviceModelName('GrindByWeight', 'grinder'), null);
+  assert.equal(deviceModelName('xjaapp-gbw', 'grinder'), null);
+  assert.equal(deviceModelName('jaapp-gbw', 'scale'), null);
+});
+
+test('the grind by weight badge needs a connected grinder that reported the capability', () => {
+  const connected = { type: 'grinder', connected: true, grindByWeight: true };
+  assert.equal(isGrindByWeightGrinder(connected), true);
+  assert.equal(isGrindByWeightGrinder({ ...connected, connected: false }), false);
+  assert.equal(isGrindByWeightGrinder({ ...connected, grindByWeight: false }), false);
+  assert.equal(isGrindByWeightGrinder({ type: 'grinder', connected: true }), false);
+  assert.equal(isGrindByWeightGrinder({ ...connected, type: 'scale' }), false);
+  assert.equal(isGrindByWeightGrinder(undefined), false);
+});
+
+test('capability flags and the reported dose reach the connected row', () => {
+  const rows = buildDeviceList(
+    response({
+      grinder: { connected: true, address: GRINDER, saved: GRINDER, grindByWeight: true, dose: 18 },
+    }),
+  );
+  assert.equal(isGrindByWeightGrinder(rows[0]), true);
+  assert.equal(rows[0].dose, 18);
 });

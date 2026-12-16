@@ -39,7 +39,10 @@ class GrindProcess : public Process {
     void progress() override {
         // Progress should be called around every 100ms, as defined in PROGRESS_INTERVAL, while GrindProcess is active
         if (target == ProcessTarget::TIME) {
-            active = millis() - started < time;
+            if (active && millis() - started >= time) {
+                active = false;
+                finished = millis();
+            }
         } else {
             double currentRate = volumetricRateCalculator.getRate();
             ESP_LOGI("GrindProcess", "Current rate: %f, Current volume: %f, Expected Offset: %f", currentRate, currentVolume,

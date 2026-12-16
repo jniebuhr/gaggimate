@@ -8,6 +8,8 @@ import { useEffect, useState } from 'preact/hooks';
 import TargetToggle from '../TargetToggle.jsx';
 import Adjuster from '../Adjuster.jsx';
 import { FlushButton } from '../FlushButton.jsx';
+import { grindWeightEnabled } from '../../../utils/grind.js';
+import { Notice } from '../../../app/Notice.jsx';
 
 export function ActionCard({
   mode,
@@ -26,7 +28,8 @@ export function ActionCard({
   targetTemperature,
   changeTarget,
   grindTarget,
-  volumetricAvailable,
+  grindWeightAvailable = false,
+  grindNotice = '',
   grindTargetDuration,
   grindTargetVolume,
   raiseTarget,
@@ -41,10 +44,9 @@ export function ActionCard({
   const showSteam = mode === 2;
 
   const showFlush = isBrewing && (isFlushing || (!isActive && !isFinished)); // stays mounted while held
-  const grindValue =
-    grindTarget === 1 && volumetricAvailable
-      ? `${grindTargetVolume}g`
-      : `${Math.round(grindTargetDuration / 1000)}s`;
+  const grindValue = grindWeightEnabled(grindWeightAvailable, grindTarget)
+    ? `${grindTargetVolume}g`
+    : `${Math.round(grindTargetDuration / 1000)}s`;
 
   const handlePrimary = () => {
     if (isActive) deactivate();
@@ -69,7 +71,11 @@ export function ActionCard({
       {isGrinding && (
         <div className='col-span-full mb-4 flex flex-col gap-4'>
           <div className='flex justify-center'>
-            <TargetToggle value={grindTarget ? 1 : 0} onChange={changeTarget} />
+            <TargetToggle
+              value={grindWeightEnabled(grindWeightAvailable, grindTarget) ? 1 : 0}
+              onChange={changeTarget}
+              weightDisabled={!grindWeightAvailable}
+            />
           </div>
           <Adjuster
             label={t`Grind target`}
@@ -77,6 +83,7 @@ export function ActionCard({
             onDecrease={lowerTarget}
             onIncrease={raiseTarget}
           />
+          {grindNotice && <Notice variant='warning'>{grindNotice}</Notice>}
         </div>
       )}
       {!showStandby && (
@@ -135,6 +142,8 @@ ActionCard.propTypes = {
   isBrewing: PropTypes.bool.isRequired,
   isGrinding: PropTypes.bool.isRequired,
   isGrindAvailable: PropTypes.bool.isRequired,
+  grindWeightAvailable: PropTypes.bool,
+  grindNotice: PropTypes.string,
   isFlushing: PropTypes.bool.isRequired,
   activate: PropTypes.func.isRequired,
   deactivate: PropTypes.func.isRequired,

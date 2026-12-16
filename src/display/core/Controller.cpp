@@ -8,8 +8,10 @@
 #include <cmath>
 #include <ctime>
 #include <display/config.h>
+#include <display/core/GrindRouting.h>
 #include <display/core/constants.h>
 #include <display/core/process/BrewProcess.h>
+#include <display/core/process/GrindByWeightProcess.h>
 #include <display/core/process/GrindProcess.h>
 #include <display/core/process/PumpProcess.h>
 #include <display/core/process/SteamProcess.h>
@@ -128,10 +130,24 @@ void Controller::setup() {
         String id = event.getString("id");
         if (id == profileManager->getSelectedProfile().id) {
             this->handleProfileUpdate();
+            this->applyProfileDoseToGrindTarget();
         }
     });
 
-    pluginManager->on("profiles:profile:select", [this](Event const &event) { this->handleProfileUpdate(); });
+    pluginManager->on("profiles:profile:select", [this](Event const &event) {
+        this->handleProfileUpdate();
+        this->applyProfileDoseToGrindTarget();
+    });
+
+    // A grinder that gained grind by weight (connect, handshake done) takes the selected profile's dose as the grind target.
+    pluginManager->on("bluetooth:grinder:capability:change", [this](Event const &event) {
+        if (event.getInt("value") != 0) {
+            // The event fires only when the grinder gains the capability (edge), once per connect: weight becomes the
+            // default then, and the user may switch to time afterwards. Property::set skips an unchanged value.
+            settings.setVolumetricTarget(true);
+            this->applyProfileDoseToGrindTarget();
+        }
+    });
 
     buttons.setCallback([this](uint8_t index, ButtonHandler::Event event) { onButtonEvent(index, event); });
 
@@ -712,13 +728,14 @@ void Controller::loopLogic() {
                     brewProcess->target == ProcessTarget::VOLUMETRIC) {
                     newBrewDelay = brewProcess->getNewDelayTime();
                 }
-            } else if (lastProcess->getType() == MODE_GRIND) {
+            } else if (lastProcess->getType() == MODE_GRIND && !lastProcess->isDelegated()) { // not the grinder's own grind
                 if (auto *grindProcess = static_cast<GrindProcess *>(lastProcess.get());
                     grindProcess->target == ProcessTarget::VOLUMETRIC) {
                     newGrindDelay = grindProcess->getNewDelayTime();
                 }
             }
         }
+        captureGrindDoseLocked(false);
     }
     if (processEnded)
         afterDeactivate();
@@ -729,6 +746,8 @@ void Controller::loopLogic() {
     if (newGrindDelay >= 0) {
         settings.setGrindDelay(newGrindDelay);
     }
+    publishGrindByWeightWeight();
+    publishGrindByWeightNotice();
 
     unsigned long now = millis();
 
@@ -810,6 +829,33 @@ bool Controller::isVolumetricAvailable() const {
 #endif
 }
 
+bool Controller::isGrindByWeightAvailable() const { return BLEDevices.isGrindByWeightAvailable(); }
+
+bool Controller::isGrindRelayAvailable() const {
+    return grindRelayAvailable(settings.isSmartGrindActive(), systemInfo.capabilities.dualBoiler,
+                               settings.getAltRelayFunction() == ALT_RELAY_GRIND);
+}
+
+bool Controller::isGrindWeightMode() const {
+    return effectiveGrindWeightMode(settings.isVolumetricTarget(), isGrindByWeightAvailable(), isGrindRelayAvailable());
+}
+
+bool Controller::isGrindWeightAvailable() const {
+    return ::isGrindWeightAvailable(isGrindByWeightAvailable(), isVolumetricAvailable());
+}
+
+void Controller::getGrindTargetRange(double &minGrams, double &maxGrams) const {
+    minGrams = BREW_MIN_VOLUMETRIC;
+    maxGrams = BREW_MAX_VOLUMETRIC;
+    if (isGrindByWeightAvailable()) {
+        const GrinderCapabilities caps = BLEDevices.getGrinderCapabilities();
+        if (caps.doseMax > 0.0f) {
+            minGrams = caps.doseMin;
+            maxGrams = caps.doseMax;
+        }
+    }
+}
+
 void Controller::autotune(int testTime, int samples, int heaterWattage) {
     if (isActive() || !isReady()) {
         return;
@@ -841,6 +887,10 @@ void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vecto
         return;
     }
     processCompleted = false;
+    captureGrindDoseLocked(true); // the process it replaces as lastProcess is decided now, before a new grind clears the value
+    if (process->getType() == MODE_GRIND) {
+        pendingGrindDose.clear(); // a new grind replaces the dose of the last one, also when it fails or is stopped
+    }
     this->currentProcess = std::move(process);
     applyConnectionPriority(); // shot started -> tight BLE interval
     events.push_back("controller:process:start");
@@ -1037,11 +1087,11 @@ void Controller::lowerBrewTarget() {
 }
 
 void Controller::raiseGrindTarget() {
-    if (settings.isVolumetricTarget() && isVolumetricAvailable()) {
+    if (isGrindWeightMode() && isGrindWeightAvailable()) {
+        double minGrams, maxGrams;
+        getGrindTargetRange(minGrams, maxGrams);
         double newTarget = settings.getTargetGrindVolume() + 0.5;
-        if (newTarget > BREW_MAX_VOLUMETRIC) {
-            newTarget = BREW_MAX_VOLUMETRIC;
-        }
+        newTarget = std::clamp(newTarget, minGrams, maxGrams);
         setTargetGrindVolume(newTarget);
     } else {
         int newDuration = getTargetGrindDuration() + 1000;
@@ -1053,11 +1103,11 @@ void Controller::raiseGrindTarget() {
 }
 
 void Controller::lowerGrindTarget() {
-    if (settings.isVolumetricTarget() && isVolumetricAvailable()) {
+    if (isGrindWeightMode() && isGrindWeightAvailable()) {
+        double minGrams, maxGrams;
+        getGrindTargetRange(minGrams, maxGrams);
         double newTarget = settings.getTargetGrindVolume() - 0.5;
-        if (newTarget < BREW_MIN_VOLUMETRIC) {
-            newTarget = BREW_MIN_VOLUMETRIC;
-        }
+        newTarget = std::clamp(newTarget, minGrams, maxGrams);
         setTargetGrindVolume(newTarget);
     } else {
         int newDuration = getTargetGrindDuration() - 1000;
@@ -1300,15 +1350,17 @@ void Controller::deactivateLocked(std::vector<const char *> &events) {
     if (currentProcess == nullptr) {
         return;
     }
+    currentProcess->cancel(); // a grinder that runs its own grind is told to stop; no-op for every other process
     lastProcess = std::move(currentProcess);
+    grindDoseDecided = false; // the new lastProcess gets its own decision
     bool utility = false;
     if (lastProcess->getType() == MODE_BREW) {
         utility = static_cast<BrewProcess *>(lastProcess.get())->isUtility();
         if (!utility)
             flushPending = true; // a shot leaves grounds behind, a flush does not
         events.push_back("controller:brew:end");
-    } else if (lastProcess->getType() == MODE_GRIND) {
-        events.push_back("controller:grind:end");
+    } else if (lastProcess->getType() == MODE_GRIND && !lastProcess->isDelegated()) {
+        events.push_back("controller:grind:end"); // switches the smart-grind plug and the like; not for the grinder's own grind
     }
     events.push_back("controller:process:end");
     updateLastAction();
@@ -1325,7 +1377,35 @@ void Controller::clear() {
     dispatchEvents(events);
 }
 
+// Decides the dose a finished grind leaves for the next shot's history note (chg007). Runs under processMutex, once per
+// grind: from the loop when the grind is complete, or early (final) when lastProcess is about to go: Finish, a new
+// process, standby. A final decision uses what is known by then: the scale weight so far, or no value for a grinder whose
+// result has not arrived. Never writes the profile dose or a target.
+void Controller::captureGrindDoseLocked(bool final) {
+    if (grindDoseDecided || lastProcess == nullptr || lastProcess->getType() != MODE_GRIND) {
+        return;
+    }
+    float dose = 0.0f;
+    if (lastProcess->isDelegated()) {
+        const GbwGrindTracker &tracker = static_cast<GrindByWeightProcess *>(lastProcess.get())->getTracker();
+        if (!final && !tracker.isComplete(millis())) {
+            return;
+        }
+        dose = gbwGrindDose(tracker);
+    } else {
+        auto *grind = static_cast<GrindProcess *>(lastProcess.get());
+        if (!final && !grind->isComplete()) {
+            return;
+        }
+        dose = scaleGrindDose(grind->target == ProcessTarget::VOLUMETRIC, static_cast<float>(grind->grindVolume),
+                              static_cast<float>(grind->currentVolume));
+    }
+    pendingGrindDose.set(dose);
+    grindDoseDecided = true;
+}
+
 void Controller::clearLocked(std::vector<const char *> &events) {
+    captureGrindDoseLocked(true); // before lastProcess is reset
     processCompleted = true;
     if (lastProcess != nullptr && lastProcess->getType() == MODE_BREW) {
         events.push_back("controller:brew:clear");
@@ -1344,12 +1424,19 @@ void Controller::clearLocked(std::vector<const char *> &events) {
 }
 
 void Controller::activateGrind() {
+    const auto grindScaleSource = getGrindScaleSource();
+    const GrindRoute route = chooseGrindRoute(isGrindWeightMode(), isGrindByWeightAvailable(),
+                                              grindScaleSource != VolumetricMeasurementSource::INACTIVE);
+    if (route == GrindRoute::GRIND_BY_WEIGHT) {
+        // The grinder's own grind: no grind-start event (smart-grind plug, scale tare) and no relay.
+        activateGrindByWeight();
+        return;
+    }
     pluginManager->trigger("controller:grind:start");
     if (isGrindActive())
         return;
     clear();
-    const auto grindScaleSource = getGrindScaleSource();
-    if (settings.isVolumetricTarget() && grindScaleSource != VolumetricMeasurementSource::INACTIVE) {
+    if (route == GrindRoute::SCALE) {
         {
             std::lock_guard<std::recursive_mutex> guard(processMutex);
             currentVolumetricSource = grindScaleSource;
@@ -1361,14 +1448,118 @@ void Controller::activateGrind() {
     }
 }
 
+// Weight mode with a capable grinder: the grams are only the transient target of this start; the grinder's Profile
+// Dose is never written from here. START on the grinder, then a process follows what it reports.
+void Controller::activateGrindByWeight() {
+    if (isGrindActive())
+        return;
+    if (!isMachineHardwareReady() || !isReady())
+        return;
+    const float grams = static_cast<float>(settings.getTargetGrindVolume());
+    double minGrams, maxGrams;
+    getGrindTargetRange(minGrams, maxGrams);
+    if (!isGrindTargetInRange(grams, static_cast<float>(minGrams), static_cast<float>(maxGrams))) {
+        ESP_LOGW(LOG_TAG, "Grind target %.1f g is outside the grinder's range %.1f to %.1f g, not started", grams, minGrams,
+                 maxGrams);
+        showGrindNotice(grindRefusalNotice(GRIND_REFUSAL_OUT_OF_RANGE, BLEDevices.getGrindProgress()));
+        return;
+    }
+    const GrindProgress before = BLEDevices.getGrindProgress();
+    const std::string blocked = grindStartBlockReason(before);
+    if (!blocked.empty()) {
+        ESP_LOGW(LOG_TAG, "Grinder cannot start a grind now (%s), not started", blocked.c_str());
+        showGrindNotice(grindRefusalNotice(blocked, before));
+        return;
+    }
+    clear();
+    if (!BLEDevices.startGrindByWeight(grams)) {
+        ESP_LOGW(LOG_TAG, "Grinder did not take the start of %.1f g", grams);
+        showGrindNotice(grindRefusalNotice(GRIND_REFUSAL_NOT_CONNECTED, before));
+        return;
+    }
+    GrindByWeightProcess::Link link;
+    link.progress = [] { return BLEDevices.getGrindProgress(); };
+    link.available = [] { return BLEDevices.isGrindByWeightAvailable(); };
+    link.stop = [] { BLEDevices.stopGrind(); };
+    lastGbwWeight.store(NAN); // the next reading is published even when it equals the last grind's
+    startProcess(new GrindByWeightProcess(grams, before.hasResult ? before.result.seq : 0, std::move(link)));
+    if (!isGrindActive()) {
+        BLEDevices.stopGrind(); // the process did not start (not ready, or one was running): do not leave a grind behind
+    }
+}
+
+// The grinder's weight stands in for the scale on the grind screen and the web card while it grinds: the same event
+// the scales feed, so the display and the web UI need nothing new.
+void Controller::publishGrindByWeightWeight() {
+    float weight = 0.0f;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        Process *proc = currentProcess != nullptr ? currentProcess.get() : lastProcess.get();
+        if (proc == nullptr || !proc->isDelegated()) {
+            return;
+        }
+        const GbwGrindTracker &tracker = static_cast<GrindByWeightProcess *>(proc)->getTracker();
+        if (!tracker.hasWeight() && !tracker.hasResult()) {
+            return;
+        }
+        weight = tracker.weight();
+    }
+    if (weight == lastGbwWeight.load()) {
+        return;
+    }
+    lastGbwWeight.store(weight);
+    pluginManager->trigger(F("controller:volumetric-measurement:active:change"), "value", normalizeWeightForDisplay(weight));
+}
+
+// Picks up the end-of-grind notice of the grinder's process (once per grind) and shows it.
+void Controller::publishGrindByWeightNotice() {
+    std::string text;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        Process *proc = currentProcess != nullptr ? currentProcess.get() : lastProcess.get();
+        if (proc == nullptr || !proc->isDelegated()) {
+            return;
+        }
+        if (!static_cast<GrindByWeightProcess *>(proc)->takeNotice(text)) {
+            return;
+        }
+    }
+    showGrindNotice(text);
+}
+
+void Controller::showGrindNotice(const std::string &text) {
+    if (text.empty()) {
+        return;
+    }
+    std::lock_guard<std::mutex> guard(grindNoticeMutex);
+    grindNotice = text;
+    grindNoticeSince = millis();
+}
+
+std::string Controller::getGrindNotice() const {
+    std::lock_guard<std::mutex> guard(grindNoticeMutex);
+    if (grindNotice.empty() || millis() - grindNoticeSince >= GRIND_NOTICE_MS) {
+        return "";
+    }
+    return grindNotice;
+}
+
+// True while a grind that a grinder runs shows its weight, so a Bluetooth scale does not fight it for the display.
+bool Controller::grindByWeightOwnsWeight() const {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    Process *proc = currentProcess != nullptr ? currentProcess.get() : lastProcess.get();
+    return proc != nullptr && proc->isDelegated() && !proc->isComplete();
+}
+
 void Controller::deactivateGrind() {
     deactivate();
     clear();
 }
 
 void Controller::activateStandby() {
-    setMode(MODE_STANDBY);
+    // End the process first: a grinder's own grind gets its stop before the Bluetooth plugin goes down with the mode change.
     deactivate();
+    setMode(MODE_STANDBY);
 }
 
 void Controller::deactivateStandby() {
@@ -1403,6 +1594,12 @@ void Controller::setMode(int newMode) {
     Event modeEvent = pluginManager->trigger("controller:mode:change", "value", newMode);
     const int previousMode = mode;
     mode = modeEvent.getInt("value");
+    if (mode == MODE_STANDBY) {
+        // The grind dose expires on standby (chg007). Decide an undecided grind first so it cannot set the value afterwards.
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        captureGrindDoseLocked(true);
+        pendingGrindDose.clear();
+    }
     if (systemInfo.capabilities.dualBoiler) {
         if (mode == MODE_STANDBY) {
             if (previousMode != MODE_STANDBY && settings.getDefaultSteamMode() == 2)
@@ -1525,7 +1722,7 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
     // Live health-based selection is only used while no process source is
     // locked. This keeps shot history, the UI, and process volume in agreement
     // if another scale remains healthy after the selected scale stops reporting.
-    if (source == getEffectiveScaleSource()) {
+    if (source == getEffectiveScaleSource() && !grindByWeightOwnsWeight()) {
         pluginManager->trigger(F("controller:volumetric-measurement:active:change"), "value",
                                normalizeWeightForDisplay(effectiveMeasurement));
     }
@@ -1882,6 +2079,18 @@ void Controller::handleProfileUpdate() {
     pluginManager->trigger("boiler:targetTemperature:change", "value", profileManager->getSelectedProfile().temperature);
     pluginManager->trigger("controller:targetDuration:change", "value", profileManager->getSelectedProfile().getTotalDuration());
     pluginManager->trigger("controller:targetVolume:change", "value", profileManager->getSelectedProfile().getTotalVolume());
+}
+
+// Only profile select/save and the grinder gaining grind by weight call this, so the +/- on the grind screen stays a
+// transient per-grind value that never touches the profile and is not undone by periodic events.
+void Controller::applyProfileDoseToGrindTarget() {
+    double minGrams, maxGrams;
+    getGrindTargetRange(minGrams, maxGrams);
+    const float target = grindTargetFromProfile(profileManager->getSelectedProfile().dose, isGrindByWeightAvailable(),
+                                                static_cast<float>(minGrams), static_cast<float>(maxGrams));
+    if (target > 0.0f && std::fabs(settings.getTargetGrindVolume() - target) >= 0.001) {
+        setTargetGrindVolume(target);
+    }
 }
 
 void Controller::loopLogicTask(void *arg) {

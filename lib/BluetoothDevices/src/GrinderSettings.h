@@ -14,6 +14,7 @@ struct GrinderSettings {
     bool hasGrindSize() const { return grindSize >= 0.0f; }
     bool hasRpm() const { return rpm >= 0; }
     bool hasFeedRpm() const { return feedRpm >= 0; }
+    bool hasDose() const { return dose > 0.0f; }
     bool isEmpty() const { return !hasGrindSize() && !hasRpm() && !hasFeedRpm(); }
 
     bool operator==(const GrinderSettings &other) const {

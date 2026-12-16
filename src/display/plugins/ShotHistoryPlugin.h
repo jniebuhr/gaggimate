@@ -86,6 +86,11 @@ class ShotHistoryPlugin : public Plugin {
     bool shotStartedVolumetric = false; // Track initial volumetric mode
     double currentBrewDelay = 0.0;      // Brew delay (ms) the active shot was started with
     float shotDose = 0.0f;              // Dose (g) of the brew process's profile snapshot; captured at brew end
+    // Grind dose (g) peeked at shot start (not consumed); committed to shotGrindDose at shot end, consumed only when kept
+    float pendingShotGrindDose = 0.0f;
+    uint16_t pendingShotGrindGeneration = 0;
+    float shotGrindDose = 0.0f; // Grind dose of the shot being saved; not reset at shot start (next shot must not overwrite it)
+    uint16_t shotGrindGeneration = 0;
     unsigned long shotStart = 0;
     unsigned long extendedRecordingStart = 0;
     unsigned long lastWeightChangeTime = 0;

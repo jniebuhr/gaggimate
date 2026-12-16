@@ -1570,6 +1570,10 @@ msgstr "Concluído"
 msgid "Dose"
 msgstr "Dose"
 
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Dose {dose} g"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Dose In"
 msgstr "Dose de entrada"
@@ -2296,6 +2300,10 @@ msgstr "Moagem"
 msgctxt "relay function"
 msgid "Grind"
 msgstr "Moagem"
+
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Grind by weight"
+msgstr ""
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "Grind once with GbS to see which recipe number your grinder reports."
@@ -3366,6 +3374,10 @@ msgstr "As notificações estão bloqueadas. Permita-as para o GaggiMate nas con
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Brewing"
 msgstr "Extraindo agora"
+
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr "Moendo agora"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx

@@ -2,6 +2,7 @@
 #include <cmath> // For isfinite()
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
+#include <GrinderProfileSync.h>
 
 static const char *TAG = "BluetoothDevices";
 
@@ -119,6 +120,13 @@ void BluetoothDevicesPlugin::loop() {
             if (device == nullptr) {
                 continue;
             }
+            // A grinder's own grind may have been stopped just now (standby, error): send that stop before the link goes.
+            if (type == BluetoothDeviceType::GRINDER && device->isConnected()) {
+                BluetoothGrinder *connected = device->asGrinder();
+                if (connected != nullptr && connected->supportsGrindByWeight()) {
+                    connected->update();
+                }
+            }
             // Entering standby powers the device off too; a no-op for drivers without shutdown support.
             if (shutdownPending && device->isConnected()) {
                 device->shutdown();
@@ -148,6 +156,44 @@ void BluetoothDevicesPlugin::loop() {
         lastUpdate = now;
         update();
     }
+    updateGrinderFast();
+}
+
+// A grind-by-weight grinder is updated between the 1 s rounds; it must be connected, as update() would reconnect it blocking.
+void BluetoothDevicesPlugin::updateGrinderFast() {
+    const unsigned long now = millis(); // not the loop's: update() stamps lastGrinderUpdate later than that
+    if (!active || now - lastGrinderUpdate < GRINDER_FAST_UPDATE_INTERVAL_MS) {
+        return;
+    }
+    BluetoothGrinder *connected = grinder();
+    if (connected == nullptr || !connected->isConnected() || !connected->supportsGrindByWeight()) {
+        return;
+    }
+    lastGrinderUpdate = now;
+    connected->update();
+    pollGrinderCapability();
+}
+
+// Announces a change of the grind-by-weight capability once, e.g. after the handshake or when the link drops.
+void BluetoothDevicesPlugin::pollGrinderCapability() {
+    const bool available = isGrindByWeightAvailable();
+    const BluetoothGrinder *connected = grinder();
+    const bool takesDose = connected != nullptr && isGrinderConnected() && connected->supportsDose();
+    if (available != lastGrindByWeight) {
+        lastGrindByWeight = available;
+        if (pluginManager != nullptr) {
+            pluginManager->trigger("bluetooth:grinder:capability:change", "value", available ? 1 : 0);
+        }
+    }
+    // The connect-time sync runs before the handshake told what the grinder takes, so a dose-only profile was skipped.
+    // Dose support and grind by weight are separate flags: either one turning on triggers the resend (the event is only
+    // about grind by weight).
+    const bool gained = (available && !syncedGrindByWeight) || (takesDose && !syncedDose);
+    syncedGrindByWeight = available;
+    syncedDose = takesDose;
+    if (gained) {
+        syncGrinderProfile(true);
+    }
 }
 
 void BluetoothDevicesPlugin::update() {
@@ -170,8 +216,12 @@ void BluetoothDevicesPlugin::update() {
             continue;
         }
         device->update();
+        if (type == BluetoothDeviceType::GRINDER) {
+            lastGrinderUpdate = millis();
+        }
         pollDeviceMetadata(type);
     }
+    pollGrinderCapability();
     if (connectionLost) {
         // A stopped scanner still lists the lost device; starting it clears the list so it is not "found" right away.
         scanner->initializeAsyncScan();
@@ -327,6 +377,9 @@ void BluetoothDevicesPlugin::disconnect(BluetoothDeviceType type) {
     deviceSlot.device = nullptr;
     deviceSlot.address = "";
     deviceSlot.doConnect = false;
+    if (type == BluetoothDeviceType::GRINDER) {
+        pollGrinderCapability();
+    }
     // A different model may connect next, so its metadata has to be announced again.
     deviceSlot.lastBatteryLevel = BLUETOOTH_BATTERY_UNKNOWN;
 }
@@ -364,6 +417,7 @@ void BluetoothDevicesPlugin::pollDeviceMetadata(BluetoothDeviceType type) {
 void BluetoothDevicesPlugin::tare() const { onProcessStart(); }
 
 // Hands the selected profile's grinder settings to the grinder; unchanged settings are only resent when forced.
+// A dose-only profile goes to grinders that take a dose (supportsDose()); for the others it is skipped as before.
 void BluetoothDevicesPlugin::syncGrinderProfile(bool force) {
     BluetoothGrinder *connectedGrinder = grinder();
     if (controller == nullptr || connectedGrinder == nullptr || !connectedGrinder->isConnected()) {
@@ -376,7 +430,7 @@ void BluetoothDevicesPlugin::syncGrinderProfile(bool force) {
     settings.feedRpm = profile.grinder.feedRpm;
     settings.dose = profile.dose > 0.0f ? profile.dose : -1.0f;
     settings.label = profile.label.c_str();
-    if (settings.isEmpty() || (!force && settings == lastGrinderSettings)) {
+    if (!shouldSyncGrinderSettings(settings, lastGrinderSettings, force, connectedGrinder->supportsDose())) {
         return;
     }
     ESP_LOGI(TAG, "Sending grinder settings of profile %s", profile.label.c_str());

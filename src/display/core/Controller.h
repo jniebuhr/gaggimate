@@ -7,7 +7,9 @@
 #include "SystemInfo.h"
 #include <WiFi.h>
 #include <atomic>
+#include <cmath>
 #include <display/core/ButtonHandler.h>
+#include <display/core/GrindDose.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
 #include <display/core/process/Process.h>
@@ -75,6 +77,17 @@ class Controller {
     bool isAutotuning() const;
     bool isReady() const;
     bool isVolumetricAvailable() const;
+    // Grind paths only (never brew): a connected grinder that grinds to a weight on its own scale, and whether the grind
+    // screen / web grind card may offer the weight mode at all (grinder or scale).
+    bool isGrindByWeightAvailable() const;
+    bool isGrindWeightAvailable() const;
+    bool isGrindRelayAvailable() const;
+    // The grind's weight mode: the user's choice, forced on when only a grinder that weighs on its own can grind.
+    bool isGrindWeightMode() const;
+    // Weight range the grind target may take; the grinder's dose range when it grinds by weight, else the brew range.
+    void getGrindTargetRange(double &minGrams, double &maxGrams) const;
+    // Short text for a refused grind-by-weight start or a fault, empty once its GRIND_NOTICE_MS are over. Safe from any task.
+    std::string getGrindNotice() const;
     bool isSDCard() const { return sdcard; }
     virtual float getTargetPressure() const { return targetPressure; }
     virtual float getTargetFlow() const { return targetFlow; }
@@ -96,6 +109,10 @@ class Controller {
     Process *getProcess() const { return currentProcess.get(); }
     Process *getLastProcess() const { return lastProcess.get(); }
     std::recursive_mutex &getProcessLock() const { return processMutex; }
+    // The grind dose the next shot may use (chg007): lock-free, any task. Peek at the start of a shot, consume it once the
+    // shot is kept, only while the generation still matches.
+    PendingGrindDose::Peek peekPendingGrindDose() const { return pendingGrindDose.peek(); }
+    bool consumePendingGrindDose(PendingGrindDose::Generation generation) { return pendingGrindDose.consumeIfGeneration(generation); }
     Settings &getSettings() { return settings; }
     ProfileManager *getProfileManager() { return profileManager; }
 #ifndef GAGGIMATE_HEADLESS
@@ -217,6 +234,12 @@ class Controller {
     // so plugin handlers never run under the lock (avoids lock-order inversions).
     bool isActiveLocked() const { return currentProcess != nullptr && currentProcess->isActive(); }
     void startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events);
+    void activateGrindByWeight();
+    void publishGrindByWeightWeight();
+    void publishGrindByWeightNotice();
+    // Stores the text for GRIND_NOTICE_MS (empty is ignored); a new one replaces and re-arms the old.
+    void showGrindNotice(const std::string &text);
+    bool grindByWeightOwnsWeight() const;
     void deactivateLocked(std::vector<const char *> &events);
     void afterDeactivate();
     // Relax the BLE interval only once the stop command has been acknowledged (see afterDeactivate()).
@@ -224,6 +247,7 @@ class Controller {
     unsigned long relaxRequestedAt = 0;
     static const unsigned long RELAX_TIMEOUT_MS = 1000;
     void clearLocked(std::vector<const char *> &events);
+    void captureGrindDoseLocked(bool final);
     void dispatchEvents(const std::vector<const char *> &events);
 
     // Event handlers
@@ -241,6 +265,7 @@ class Controller {
     void handleFlushButton(bool pressed);
     void handleProfileButton(bool pressed, const String &id);
     void handleProfileUpdate();
+    void applyProfileDoseToGrindTarget();
 
     // Private Attributes
     Driver *driver = nullptr;
@@ -301,8 +326,16 @@ class Controller {
     mutable std::recursive_mutex processMutex;
     std::unique_ptr<Process> currentProcess;
     std::unique_ptr<Process> lastProcess;
+    // Dose-in left by the last finished grind for the next shot's history note (chg007). Written under processMutex,
+    // read lock-free by the history task. grindDoseDecided: lastProcess's grind has been decided (processMutex).
+    PendingGrindDose pendingGrindDose;
+    bool grindDoseDecided = false;
 
     unsigned long grindActiveUntil = 0;
+    mutable std::mutex grindNoticeMutex; // guards the three fields below; never held across LVGL or WebSocket calls
+    std::string grindNotice;
+    unsigned long grindNoticeSince = 0; // millis() when it was shown; compared by difference, so the wrap is harmless
+    std::atomic<float> lastGbwWeight{NAN}; // last grinder weight published; reset by UI/web tasks, compared in the loop task
     unsigned long lastPing = 0;
     unsigned long lastProgress = 0;
     unsigned long lastAction = 0;

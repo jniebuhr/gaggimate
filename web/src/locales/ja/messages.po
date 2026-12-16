@@ -1562,6 +1562,10 @@ msgstr "完了"
 msgid "Dose"
 msgstr "ドーズ"
 
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Dose {dose} g"
+msgstr ""
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Dose In"
 msgstr "粉量"
@@ -2288,6 +2292,10 @@ msgstr "グラインド"
 msgctxt "relay function"
 msgid "Grind"
 msgstr "グラインド"
+
+#: src/pages/Settings/tabs/BluetoothTab.jsx
+msgid "Grind by weight"
+msgstr ""
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "Grind once with GbS to see which recipe number your grinder reports."
@@ -3358,6 +3366,10 @@ msgstr "通知がブロックされています。スマートフォンの設定
 #: src/pages/Home/cards/ProfileCard.jsx
 msgid "Now Brewing"
 msgstr "抽出中"
+
+#: src/pages/Home/cards/ProfileCard.jsx
+msgid "Now Grinding"
+msgstr "グラインド中"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx

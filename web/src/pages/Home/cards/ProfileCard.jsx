@@ -9,19 +9,21 @@ import { ProcessProfileChart } from '../../../components/ProcessProfileChart.jsx
 import { profileChartHeightSignal } from '../../../utils/dashboardManager.js';
 import { SkeletonBlock } from '../../../components/SkeletonBlock.jsx';
 import { fmtElapsed, fmtPhaseTarget, getPhaseLabel } from '../utils.js';
+import { finishedGrindSummary } from '../../../utils/finishedProcess.js';
 import { parseBinaryIndex, indexToShotList } from '../../ShotHistory/parseBinaryIndex.js';
 
-function ProgressCard({ processInfo, isBrewing, isGrinding, selectedProfile }) {
+function ProgressCard({ processInfo, isBrewing, isGrinding, isGrindProcess, selectedProfile }) {
   const { t } = useLingui();
   const p = processInfo;
   const progress = Math.max(0, Math.min(100, ((p?.pp ?? 0) / (p?.pt || 1)) * 100));
-  const phase = getPhaseLabel(p, isGrinding);
-  const target = fmtPhaseTarget(p, isGrinding);
+  const grind = isGrinding || isGrindProcess;
+  const phase = getPhaseLabel(p, grind);
+  const target = fmtPhaseTarget(p, grind);
 
   return (
     <div className='card bg-primary/10 border-primary/30 flex flex-col gap-1 rounded-xl border p-3'>
       <div className='text-primary text-[0.65rem] font-semibold tracking-wider uppercase'>
-        {isBrewing ? t`Now Brewing` : t`Grinding`} ·{' '}
+        {isGrindProcess ? t`Now Grinding` : isBrewing ? t`Now Brewing` : t`Grinding`} ·{' '}
         {selectedProfile || t({ message: 'Default', context: 'profile' })}
       </div>
       <div className='flex items-baseline justify-between'>
@@ -56,6 +58,52 @@ ProgressCard.propTypes = {
   processInfo: PropTypes.object,
   isBrewing: PropTypes.bool.isRequired,
   isGrinding: PropTypes.bool.isRequired,
+  isGrindProcess: PropTypes.bool,
+  selectedProfile: PropTypes.string,
+};
+
+function FinishedGrindCard({ processInfo, selectedProfile }) {
+  const { t } = useLingui();
+  const { elapsedMs, weight, target } = finishedGrindSummary(processInfo);
+  const targetLabel = target
+    ? `${target.value.toFixed(target.unit === 'g' ? 1 : 0)}${target.unit}`
+    : null;
+  const items = [
+    weight != null && { key: 'weight', label: t`Weight`, value: `${weight.toFixed(1)}g` },
+    targetLabel && {
+      key: 'target',
+      label: t({ message: 'Target', context: 'process' }),
+      value: targetLabel,
+    },
+  ].filter(Boolean);
+
+  return (
+    <div className='card bg-success/10 border-success/30 flex flex-col gap-1 rounded-xl border p-3'>
+      <div className='text-success flex items-center gap-1.5 text-[0.65rem] font-semibold tracking-wider uppercase'>
+        <FontAwesomeIcon icon={faCheck} />
+        <Trans>Finished</Trans> · {selectedProfile || t({ message: 'Default', context: 'profile' })}
+      </div>
+      <span className='text-base-content text-center text-2xl font-bold tabular-nums'>
+        {fmtElapsed(elapsedMs ?? 0)}
+      </span>
+      {items.length > 0 && (
+        <div className='mt-1 flex gap-3'>
+          {items.map(item => (
+            <div key={item.key} className='flex-1 text-center'>
+              <div className='text-base-content text-sm font-bold tabular-nums'>{item.value}</div>
+              <div className='text-base-content/50 text-[0.6rem] font-semibold tracking-wider uppercase'>
+                {item.label}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+FinishedGrindCard.propTypes = {
+  processInfo: PropTypes.object,
   selectedProfile: PropTypes.string,
 };
 
@@ -116,6 +164,7 @@ export function ProfileCard({
   isFinished,
   isBrewing,
   isGrinding,
+  isGrindProcess = false,
   inCard = false,
   compact = false,
 }) {
@@ -149,7 +198,7 @@ export function ProfileCard({
   // shot stopped, so a fresh mount never receives it. The recent-shots index
   // always has the same stats for the most recently completed shot.
   useEffect(() => {
-    if (!isFinished || !isBrewing || finishedStats !== null) return;
+    if (!isFinished || !isBrewing || isGrindProcess || finishedStats !== null) return;
     let cancelled = false;
     fetch('/api/history/recent.bin?limit=1')
       .then(resp => (resp.ok ? resp.arrayBuffer() : null))
@@ -164,7 +213,7 @@ export function ProfileCard({
     return () => {
       cancelled = true;
     };
-  }, [isFinished, isBrewing, finishedStats]);
+  }, [isFinished, isBrewing, isGrindProcess, finishedStats]);
 
   useEffect(() => {
     if (!selectedProfileId || !apiService) {
@@ -194,6 +243,9 @@ export function ProfileCard({
 
   if (showProgress) {
     if (isFinished) {
+      if (isGrindProcess) {
+        return <FinishedGrindCard processInfo={processInfo} selectedProfile={selectedProfile} />;
+      }
       return (
         <FinishedProcessCard
           processInfo={processInfo}
@@ -209,6 +261,7 @@ export function ProfileCard({
         processInfo={processInfo}
         isBrewing={isBrewing}
         isGrinding={isGrinding}
+        isGrindProcess={isGrindProcess}
         selectedProfile={selectedProfile}
       />
     );
@@ -262,6 +315,7 @@ ProfileCard.propTypes = {
   isFinished: PropTypes.bool.isRequired,
   isBrewing: PropTypes.bool.isRequired,
   isGrinding: PropTypes.bool.isRequired,
+  isGrindProcess: PropTypes.bool,
   inCard: PropTypes.bool,
   compact: PropTypes.bool,
 };

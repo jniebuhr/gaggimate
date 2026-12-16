@@ -1,5 +1,6 @@
 #include "BluetoothDevices.h"
 #include "grinders/bookoo_motto.h"
+#include "grinders/jaapp_gbw_grinder.h"
 #include "scales/acaia.h"
 #include "scales/bookoo.h"
 #include "scales/decent.h"
@@ -30,4 +31,5 @@ void BluetoothDevices::registerBuiltinDrivers() {
 
     // Grinders
     BookooMottoGrinderPlugin::apply();
+    JaappGbwGrinderPlugin::apply();
 }

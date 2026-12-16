@@ -3,6 +3,7 @@
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/process/BrewProcess.h>
+#include <display/core/process/GrindByWeightProcess.h>
 #include <display/core/process/GrindProcess.h>
 #include <display/models/profile.h>
 #include <display/plugins/BluetoothDevicesPlugin.h>
@@ -356,6 +357,19 @@ void WebSocketHandler::handleBluetoothRequest(uint32_t clientId, const String &t
                     device["rpm"] = reported.rpm;
                 if (reported.hasFeedRpm())
                     device["feedRpm"] = reported.feedRpm;
+                if (reported.hasDose())
+                    device["dose"] = reported.dose;
+                // What the grinder accepts; grindByWeight is only true once it has announced it.
+                const GrinderCapabilities caps = BLEDevices.getGrinderCapabilities();
+                device["grindByWeight"] = caps.grindByWeight;
+                device["supportsDose"] = caps.dose;
+                device["supportsGrindSize"] = caps.grindSize;
+                device["supportsRpm"] = caps.rpm;
+                device["supportsFeedRpm"] = caps.feedRpm;
+                if (caps.dose || caps.grindByWeight) {
+                    device["doseMin"] = caps.doseMin;
+                    device["doseMax"] = caps.doseMax;
+                }
             }
         }
         JsonArray discovered = resp["discovered"].to<JsonArray>();
@@ -526,7 +540,10 @@ void WebSocketHandler::publishState(unsigned long now) {
     doc["btd"] = profile.getTotalDuration();
     doc["gtd"] = controller->getTargetGrindDuration();
     doc["gtv"] = controller->getSettings().getTargetGrindVolume();
-    doc["gt"] = controller->isVolumetricAvailable() && controller->getSettings().isVolumetricTarget() ? 1 : 0;
+    // Grind paths follow the grind rules: a grinder that weighs on its own enables the weight mode there, never on brew.
+    doc["gwa"] = controller->isGrindWeightAvailable() ? 1 : 0;
+    doc["gbw"] = controller->isGrindByWeightAvailable() ? 1 : 0;
+    doc["gt"] = controller->isGrindWeightAvailable() && controller->isGrindWeightMode() ? 1 : 0;
     doc["gact"] = controller->isGrindActive() ? 1 : 0;
     doc["up"] = updateAvailableProvider ? updateAvailableProvider() : false;
     // Same text as the display's standby label, so headless users see starting/waiting/error states too.
@@ -590,6 +607,13 @@ void WebSocketHandler::publishTelemetry() {
     statusDoc["pkr"] = 0;
     statusDoc["pf"] = 0;
     statusDoc["tf"] = 0;
+    // Short text for a refused grind-by-weight start or a grinder fault; an explicit null clears it on merging clients.
+    const std::string grindNotice = controller->getGrindNotice();
+    if (grindNotice.empty()) {
+        statusDoc["gn"] = nullptr;
+    } else {
+        statusDoc["gn"] = grindNotice;
+    }
 
     // Deref under the process lock — other tasks delete the process at any time (GM-147).
     // Released before broadcastJson so the ws send never runs under the lock.
@@ -623,12 +647,47 @@ void WebSocketHandler::publishTelemetry() {
                 pObj["pt"] = brew->getPhaseDuration();
                 pObj["pp"] = ts - brew->currentPhaseStarted;
             }
+        } else if (process->getType() == MODE_GRIND && process->isDelegated()) {
+            // The grinder's own grind: its phase and weight, no GaggiMate relay.
+            const GbwGrindTracker &tracker = static_cast<GrindByWeightProcess *>(process)->getTracker();
+            const uint32_t end = tracker.isActive() ? millis() : tracker.endTime();
+            pObj["s"] = "grind";
+            switch (tracker.phase()) {
+            case GbwGrindTracker::Phase::STARTING:
+                pObj["l"] = "Starting";
+                break;
+            case GbwGrindTracker::Phase::LEAD_IN:
+                pObj["l"] = "Lead-in";
+                break;
+            case GbwGrindTracker::Phase::GRINDING:
+                pObj["l"] = "Grinding";
+                break;
+            default:
+                // An unanswered start (TIMEOUT / SEND_FAILED) is not a refusal: the grinder never said no.
+                if (tracker.endReason() == GbwGrindTracker::End::START_REFUSED) {
+                    pObj["l"] = tracker.error() == "TIMEOUT" || tracker.error() == "SEND_FAILED" ? "No answer" : "Start refused";
+                } else {
+                    pObj["l"] = tracker.endReason() == GbwGrindTracker::End::LINK_LOST       ? "Grinder lost"
+                                : tracker.endReason() == GbwGrindTracker::End::START_TIMEOUT ? "No answer"
+                                                                                             : "Finished";
+                }
+                break;
+            }
+            pObj["e"] = end - tracker.startTime();
+            pObj["tt"] = "volumetric";
+            pObj["pt"] = tracker.targetWeight();
+            pObj["pp"] = tracker.weight();
+            if (!tracker.error().empty()) {
+                pObj["err"] = tracker.error();
+            }
         } else if (process->getType() == MODE_GRIND) {
             auto *grind = static_cast<GrindProcess *>(process);
             unsigned long ts = grind->isActive() && controller->isActive() ? millis() : grind->finished;
             pObj["s"] = "grind";
             pObj["l"] = grind->isActive() ? "Grinding" : "Finished";
-            pObj["e"] = ts - grind->started;
+            // A grind stopped without a recorded end time has finished == 0; never let the subtraction wrap.
+            const unsigned long elapsed = ts >= grind->started ? ts - grind->started : 0;
+            pObj["e"] = elapsed;
             const bool isVolumetric = grind->target == ProcessTarget::VOLUMETRIC && controller->isVolumetricAvailable();
             pObj["tt"] = isVolumetric ? "volumetric" : "time";
             if (isVolumetric) {
@@ -636,7 +695,7 @@ void WebSocketHandler::publishTelemetry() {
                 pObj["pp"] = grind->currentVolume;
             } else {
                 pObj["pt"] = grind->time;
-                pObj["pp"] = ts - grind->started;
+                pObj["pp"] = elapsed;
             }
         }
     }

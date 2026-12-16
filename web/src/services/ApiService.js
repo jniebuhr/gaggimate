@@ -4,6 +4,7 @@ import { signal } from '@preact/signals';
 import uuidv4 from '../utils/uuid.js';
 import { isApp } from '../app/platform.js';
 import { machineSocketUrl } from '../app/machines.js';
+import { grindNoticeText } from '../utils/grind.js';
 
 function randomId() {
   return Math.random()
@@ -232,6 +233,9 @@ export default class ApiService {
     map('gtv', 'grindTargetVolume', v => v || 0);
     map('gt', 'grindTarget', v => v || 0);
     map('gact', 'grindActive', v => v || false);
+    map('gwa', 'grindWeightAvailable', v => !!v);
+    map('gbw', 'grindByWeight', v => !!v);
+    map('gn', 'grindNotice', grindNoticeText);
     map('cw', 'currentWeight', v => v || 0);
     map('smartDose', 'smartDose');
     map('bc', 'bluetoothConnected', v => v || false);
@@ -340,6 +344,9 @@ export const createMachineState = () =>
       grindTargetVolume: 0,
       grindTarget: 0,
       grindActive: false,
+      grindWeightAvailable: false,
+      grindByWeight: false,
+      grindNotice: '',
       process: null,
       update: false,
       warnings: [],

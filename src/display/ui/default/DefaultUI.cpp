@@ -13,6 +13,7 @@
 #include <display/drivers/common/LV_Helper.h>
 #endif
 #include <cmath>
+#include <cstring>
 #include <display/main.h>
 #include <display/plugins/SmartDosePlugin.h>
 #include <display/ui/utils/effects.h>
@@ -425,6 +426,54 @@ void DefaultUI::loop() {
                 lv_obj_set_style_img_opa(icon, opacity, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
     }
+    // A refused grind-by-weight start or a grinder fault shows as a pop-up in the middle of the grind screen (there is no EEZ
+    // object for it). Created lazily on that screen; the pop-up dies with the screen, so a delete handler clears the pointers.
+    static lv_obj_t *grindNoticeBox = nullptr;
+    static lv_obj_t *grindNoticeLabel = nullptr;
+    static uint32_t lastGrindNoticeUpdate = 0;
+    if (currentScreen == SCREEN_ID_GRIND_SCREEN && objects.grind_screen != nullptr && millis() - lastGrindNoticeUpdate >= 100u) {
+        lastGrindNoticeUpdate = millis();
+        const std::string notice = controller->getGrindNotice(); // copy; its lock is not held here
+        if (!notice.empty() && grindNoticeBox == nullptr) {
+            grindNoticeBox = lv_obj_create(objects.grind_screen);
+            lv_obj_remove_style_all(grindNoticeBox);
+            lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_set_width(grindNoticeBox, 252); // ~70% of the 360 px content area
+            lv_obj_set_height(grindNoticeBox, LV_SIZE_CONTENT);
+            lv_obj_align(grindNoticeBox, LV_ALIGN_CENTER, 0, 0);
+            lv_obj_set_style_bg_color(grindNoticeBox, lv_color_hex(0xff746c), LV_PART_MAIN);
+            lv_obj_set_style_bg_opa(grindNoticeBox, LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_style_radius(grindNoticeBox, 16, LV_PART_MAIN);
+            lv_obj_set_style_pad_all(grindNoticeBox, 10, LV_PART_MAIN);
+            lv_obj_add_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_event_cb(
+                grindNoticeBox,
+                [](lv_event_t *) {
+                    grindNoticeBox = nullptr;
+                    grindNoticeLabel = nullptr;
+                },
+                LV_EVENT_DELETE, nullptr);
+            grindNoticeLabel = lv_label_create(grindNoticeBox);
+            lv_obj_set_width(grindNoticeLabel, lv_pct(100));
+            lv_label_set_long_mode(grindNoticeLabel, LV_LABEL_LONG_WRAP);
+            lv_obj_set_style_text_align(grindNoticeLabel, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+            lv_obj_set_style_text_color(grindNoticeLabel, lv_color_hex(0x202020), LV_PART_MAIN);
+            lv_obj_set_style_text_font(grindNoticeLabel, &lv_font_montserrat_20, LV_PART_MAIN);
+        }
+        if (grindNoticeBox != nullptr) {
+            if (notice.empty()) {
+                if (!lv_obj_has_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN))
+                    lv_obj_add_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            } else {
+                const char *shown = lv_label_get_text(grindNoticeLabel);
+                if (shown == nullptr || strcmp(shown, notice.c_str()) != 0)
+                    lv_label_set_text(grindNoticeLabel, notice.c_str());
+                if (lv_obj_has_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN))
+                    lv_obj_clear_flag(grindNoticeBox, LV_OBJ_FLAG_HIDDEN);
+            }
+        }
+    }
     lv_task_handler();
 }
 
@@ -777,7 +826,8 @@ void DefaultUI::updateState() {
     pressureAvailable = controller->getSystemInfo().capabilities.pressure ? 1 : 0;
     wifiConnected = WiFi.status() == WL_CONNECTED;
     grindAvailable = settings.isSmartGrindActive() ||
-                     (!controller->getSystemInfo().capabilities.dualBoiler && settings.getAltRelayFunction() == ALT_RELAY_GRIND);
+                     (!controller->getSystemInfo().capabilities.dualBoiler && settings.getAltRelayFunction() == ALT_RELAY_GRIND) ||
+                     controller->isGrindByWeightAvailable();
     dualBoiler = controller->getSystemInfo().capabilities.dualBoiler ? 1 : 0;
 
     uiFlags.brew_adjustments(brewScreenState == BrewScreenState::Settings);
@@ -785,7 +835,8 @@ void DefaultUI::updateState() {
                    : dualBoiler && currentScreen == SCREEN_ID_WATER_SCREEN ? controller->isWaterValveActive()
                                                                            : controller->isActive());
     uiFlags.grind_active(controller->isGrindActive());
-    uiFlags.grind_volumetric(controller->isVolumetricAvailable() && settings.isVolumetricTarget());
+    // Only the grind screen reads grind_volumetric; a grinder that weighs on its own enables the weight mode there.
+    uiFlags.grind_volumetric(controller->isGrindWeightAvailable() && controller->isGrindWeightMode());
     uiFlags.heating_flash(heatingFlash);
     uiFlags.temperature_stable(controller->getWarnings().isTemperatureStable());
     uiFlags.has_prev_profile(currentProfileIdx > 0);
@@ -828,9 +879,12 @@ void DefaultUI::updateSystemStatus() {
     const String errorLabel = error ? getErrorMessage() : "";
     if (stringChanged(systemStatus.error_label(), errorLabel.c_str()))
         systemStatus.error_label(errorLabel.c_str());
-    systemStatus.volumetric_available(controller->isVolumetricAvailable());
+    // volumetric_available and bluetooth_scales are shared with the brew screens, so a grinder that weighs on its own only
+    // counts while the grind screen is the one shown: its weight toggle appears there and never on the brew screens.
+    const bool grindByWeight = targetScreen == SCREEN_ID_GRIND_SCREEN && controller->isGrindByWeightAvailable();
+    systemStatus.volumetric_available(grindByWeight || controller->isVolumetricAvailable());
     const auto dosing = SmartDose.getUIState();
-    systemStatus.bluetooth_scales((currentScreen == SCREEN_ID_BREW_SCREEN && dosing.state != 0) ||
+    systemStatus.bluetooth_scales(grindByWeight || (currentScreen == SCREEN_ID_BREW_SCREEN && dosing.state != 0) ||
                                   controller->isScaleSourceHealthy(controller->getEffectiveScaleSource()));
     systemStatus.controller_version(controller->getSystemInfo().version.c_str());
     systemStatus.display_version(BUILD_GIT_VERSION);
