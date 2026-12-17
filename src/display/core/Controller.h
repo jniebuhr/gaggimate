@@ -370,6 +370,8 @@ class Controller {
     bool flowEstimationValid = false;
     bool physicalMeasurementValid = false;
     bool physicalEstimatorBaselineValid = false;
+    // Physical source the brew fell back from; it takes over again once it reports.
+    VolumetricMeasurementSource fallbackFromSource = VolumetricMeasurementSource::INACTIVE;
 #endif
     std::atomic<float> hardwareScaleCell1Weight{0.0f};
     std::atomic<float> hardwareScaleCell2Weight{0.0f};

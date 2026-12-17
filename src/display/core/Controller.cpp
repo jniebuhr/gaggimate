@@ -1353,6 +1353,7 @@ void Controller::clearLocked(std::vector<const char *> &events) {
     flowEstimationValid = false;
     physicalMeasurementValid = false;
     physicalEstimatorBaselineValid = false;
+    fallbackFromSource = VolumetricMeasurementSource::INACTIVE;
 #endif
 }
 
@@ -1484,6 +1485,7 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
     double effectiveMeasurement = measurement;
 #ifdef NIGHTLY_BUILD
     bool switchedToFlowEstimation = false;
+    bool switchedBackToScale = false;
     {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
         const bool physicalSourceSelected = currentVolumetricSource == VolumetricMeasurementSource::HARDWARE ||
@@ -1502,6 +1504,7 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
                         ? lastPhysicalMeasurement -
                               (physicalEstimatorBaselineValid ? estimatorAtLastPhysicalMeasurement : measurement)
                         : 0.0;
+                fallbackFromSource = currentVolumetricSource;
                 currentVolumetricSource = VolumetricMeasurementSource::FLOW_ESTIMATION;
                 switchedToFlowEstimation = true;
             }
@@ -1509,6 +1512,19 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
             if (currentVolumetricSource == VolumetricMeasurementSource::FLOW_ESTIMATION) {
                 effectiveMeasurement = measurement + flowEstimationOffset;
             }
+        } else if (activeBrew && currentVolumetricSource == VolumetricMeasurementSource::FLOW_ESTIMATION &&
+                   source == fallbackFromSource) {
+            // The scale is reporting again (e.g. after a blocking tare or a BLE hiccup):
+            // its absolute weight is more accurate than the estimate, so switch back.
+            currentVolumetricSource = source;
+            fallbackFromSource = VolumetricMeasurementSource::INACTIVE;
+            lastPhysicalMeasurement = measurement;
+            physicalMeasurementValid = true;
+            if (flowEstimationValid) {
+                estimatorAtLastPhysicalMeasurement = latestFlowEstimation;
+                physicalEstimatorBaselineValid = true;
+            }
+            switchedBackToScale = true;
         } else if (physicalSourceSelected && source == currentVolumetricSource) {
             lastPhysicalMeasurement = measurement;
             physicalMeasurementValid = true;
@@ -1522,6 +1538,10 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
     if (switchedToFlowEstimation) {
         ESP_LOGW(LOG_TAG, "Selected physical scale stopped reporting; continuing shot with flow estimation (offset %.3f g)",
                  flowEstimationOffset);
+    }
+    if (switchedBackToScale) {
+        ESP_LOGI(LOG_TAG, "Selected physical scale is reporting again; switching back from flow estimation (%.2f g)",
+                 measurement);
     }
 #endif
 
