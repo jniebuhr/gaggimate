@@ -1,6 +1,6 @@
 #include "images.h"
 
-const ext_img_desc_t images[46] = {
+const ext_img_desc_t images[47] = {
     {"angle-down-40x40", &img_angle_down_40x40},
     {"angle-left-40x40", &img_angle_left_40x40},
     {"angle-right-40x40", &img_angle_right_40x40},
@@ -31,8 +31,9 @@ const ext_img_desc_t images[46] = {
     {"wifi-20x20", &img_wifi_20x20},
     {"wind-40x40", &img_wind_40x40},
     {"wind-80x80", &img_wind_80x80},
-    {"gallery", &img_gallery},
-    {"list", &img_list},
+    {"grid", &img_grid},
+    {"single", &img_single},
+    {"menu-dots", &img_menu_dots},
     {"clock-future-past-40x40", &img_clock_future_past_40x40},
     {"settings-80x80", &img_settings_80x80},
     {"info-40x40", &img_info_40x40},

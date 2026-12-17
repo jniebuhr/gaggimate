@@ -253,9 +253,7 @@ bool ProfileManager::deleteProfile(const String &uuid) {
     if (_settings.getStartupProfile() == uuid) {
         _settings.setStartupProfile("");
     }
-    if (hasProfileImage(uuid)) {
-        _fs->remove(profile_image::path(uuid));
-    }
+    deleteProfileImage(uuid);
     return _fs->remove(profilePath(uuid));
 }
 
@@ -263,6 +261,17 @@ bool ProfileManager::profileExists(const String &uuid) { return _fs->exists(prof
 
 bool ProfileManager::hasProfileImage(const String &uuid) {
     return profile_image::isValidId(uuid) && _fs->exists(profile_image::path(uuid));
+}
+
+void ProfileManager::deleteProfileImage(const String &uuid) {
+    if (hasProfileImage(uuid))
+        _fs->remove(profile_image::path(uuid));
+    deleteProfileThumbnail(uuid);
+}
+
+void ProfileManager::deleteProfileThumbnail(const String &uuid) {
+    if (profile_image::isValidId(uuid) && _fs->exists(profile_image::thumbPath(uuid)))
+        _fs->remove(profile_image::thumbPath(uuid));
 }
 
 std::vector<String> ProfileManager::listProfileImages() {
@@ -284,16 +293,17 @@ std::vector<String> ProfileManager::listProfileImages() {
     return ids;
 }
 
-uint8_t *ProfileManager::loadProfileImage(const String &uuid) {
-    if (!profile_image::isValidId(uuid))
+static uint8_t *loadImageFile(fs::FS *fs, const String &path, uint32_t size) {
+    if (!fs->exists(path))
         return nullptr;
-    File file = _fs->open(profile_image::path(uuid), "r");
+    File file = fs->open(path, "r");
     if (!file)
         return nullptr;
     uint32_t header = 0;
-    const size_t pixelBytes = profile_image::FILE_BYTES - profile_image::HEADER_BYTES;
-    if (file.size() != profile_image::FILE_BYTES ||
-        file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) != sizeof(header) || header != profile_image::HEADER) {
+    const size_t fileBytes = profile_image::fileBytes(size);
+    const size_t pixelBytes = fileBytes - profile_image::HEADER_BYTES;
+    if (file.size() != fileBytes || file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) != sizeof(header) ||
+        header != profile_image::header(size)) {
         file.close();
         return nullptr;
     }
@@ -304,6 +314,18 @@ uint8_t *ProfileManager::loadProfileImage(const String &uuid) {
     }
     file.close();
     return pixels;
+}
+
+uint8_t *ProfileManager::loadProfileImage(const String &uuid) {
+    if (!profile_image::isValidId(uuid))
+        return nullptr;
+    return loadImageFile(_fs, profile_image::path(uuid), profile_image::SIZE);
+}
+
+uint8_t *ProfileManager::loadProfileThumbnail(const String &uuid) {
+    if (!profile_image::isValidId(uuid))
+        return nullptr;
+    return loadImageFile(_fs, profile_image::thumbPath(uuid), profile_image::THUMB_SIZE);
 }
 
 bool ProfileManager::selectProfile(const String &uuid) {

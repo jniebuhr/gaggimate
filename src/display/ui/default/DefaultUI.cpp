@@ -456,8 +456,10 @@ void DefaultUI::loopProfiles() {
             validIds.emplace_back(profileId);
             hasImage.push_back(std::find(imageIds.begin(), imageIds.end(), profileId) != imageIds.end());
         }
+        std::vector<int> order = profile_grid::gridOrder(validIds, favoritedIds);
         {
             std::lock_guard<std::mutex> guard(profilesMutex);
+            gridOrder = std::move(order);
             favoritedProfileIds = std::move(validIds);
             favoritedProfiles = std::move(profiles);
             favoritedHasImage = std::move(hasImage);
@@ -468,6 +470,40 @@ void DefaultUI::loopProfiles() {
         profileLoaded = 1;
     }
     loadRequestedImage();
+    loadRequestedGridImage();
+}
+
+static_assert(profile_image::THUMB_SIZE == profile_grid::TILE_SIZE, "grid tiles show the uploaded thumbnails");
+
+// Loads at most one tile per pass so the single-view image and the other tiles are never starved.
+void DefaultUI::loadRequestedGridImage() {
+    const int generation = imageGeneration;
+    for (auto &slot : gridImages) {
+        String wanted;
+        int request;
+        {
+            std::lock_guard<std::mutex> guard(imageMutex);
+            wanted = slot.wantedId;
+            request = slot.request;
+        }
+        if (wanted.isEmpty() || (wanted == slot.loadedId && request == slot.loadedRequest && generation == slot.loadedGeneration))
+            continue;
+        slot.loadedId = wanted;
+        slot.loadedRequest = request;
+        slot.loadedGeneration = generation;
+        uint8_t *thumb = profileManager->loadProfileThumbnail(wanted);
+        {
+            std::lock_guard<std::mutex> guard(imageMutex);
+            if (thumb != nullptr) {
+                free(slot.pending);
+                slot.pending = thumb;
+                slot.pendingId = wanted;
+                slot.pendingGeneration = generation;
+            }
+        }
+        rerender = true;
+        return;
+    }
 }
 
 // SD reads stay on this task: a slow or failing card must not block rendering or overflow the UI task's stack.
@@ -530,13 +566,43 @@ void DefaultUI::changeBrewScreenMode(BrewScreenState state) {
 
 void DefaultUI::onProfileSwitch() {
     currentProfileIdx = 0;
+    {
+        std::lock_guard<std::mutex> guard(profilesMutex);
+        profilePage = selectedProfilePage();
+    }
     profileDetailsVisible = false;
+    profileLayoutMenuOpen = false;
+    {
+        std::lock_guard<std::mutex> guard(imageMutex);
+        for (auto &image : gridImages)
+            image.request++;
+    }
     changeScreen(SCREEN_ID_NEW_PROFILE_SCREEN);
+}
+
+bool DefaultUI::isProfileGrid() const { return appliedProfileSelectorLayout == PROFILE_SELECTOR_GRID; }
+
+// Both need profilesMutex held.
+int DefaultUI::gridProfileIndex(int slot) const {
+    const int position = profile_grid::profileIndexForTile(profilePage, slot, static_cast<int>(gridOrder.size()));
+    return position < 0 ? -1 : gridOrder[position];
+}
+
+int DefaultUI::selectedProfilePage() const {
+    const String selectedId = controller->getSettings().getSelectedProfile();
+    for (size_t position = 0; position < gridOrder.size(); position++) {
+        if (favoritedProfileIds[gridOrder[position]] == selectedId)
+            return profile_grid::pageOf(static_cast<int>(position));
+    }
+    return 0;
 }
 
 void DefaultUI::onNextProfile() {
     std::lock_guard<std::mutex> guard(profilesMutex);
-    if (currentProfileIdx + 1 < static_cast<int>(favoritedProfileIds.size())) {
+    if (isProfileGrid()) {
+        if (profile_grid::hasNextPage(profilePage, static_cast<int>(gridOrder.size())))
+            profilePage++;
+    } else if (currentProfileIdx + 1 < static_cast<int>(favoritedProfileIds.size())) {
         currentProfileIdx++;
         profileDetailsVisible = false;
     }
@@ -544,7 +610,11 @@ void DefaultUI::onNextProfile() {
 }
 
 void DefaultUI::onPreviousProfile() {
-    if (currentProfileIdx > 0) {
+    std::lock_guard<std::mutex> guard(profilesMutex);
+    if (isProfileGrid()) {
+        if (profile_grid::hasPrevPage(profilePage))
+            profilePage--;
+    } else if (currentProfileIdx > 0) {
         currentProfileIdx--;
         profileDetailsVisible = false;
     }
@@ -560,10 +630,41 @@ void DefaultUI::onProfileSelect() {
     String id;
     {
         std::lock_guard<std::mutex> guard(profilesMutex);
-        if (currentProfileIdx >= 0 && currentProfileIdx < static_cast<int>(favoritedProfileIds.size())) {
+        if (currentProfileIdx >= 0 && currentProfileIdx < static_cast<int>(favoritedProfileIds.size()))
             id = favoritedProfileIds[currentProfileIdx];
+    }
+    selectProfile(id);
+}
+
+void DefaultUI::onProfileTileSelect(lv_obj_t *tile) {
+    const lv_obj_t *tiles[profile_grid::TILES] = {objects.profile_tile0, objects.profile_tile1, objects.profile_tile2,
+                                                  objects.profile_tile3};
+    String id;
+    {
+        std::lock_guard<std::mutex> guard(profilesMutex);
+        for (int slot = 0; slot < profile_grid::TILES; slot++) {
+            if (tiles[slot] == tile)
+                id = tileProfileIds[slot];
         }
     }
+    if (!id.isEmpty())
+        selectProfile(id);
+}
+
+void DefaultUI::onProfileSelectorClose() { changeScreen(SCREEN_ID_BREW_SCREEN); }
+
+void DefaultUI::onProfileLayoutSelect(int layout) {
+    controller->getSettings().setProfileSelectorLayout(layout);
+    profileLayoutMenuOpen = false;
+    rerender = true;
+}
+
+void DefaultUI::setProfileLayoutMenuOpen(bool open) {
+    profileLayoutMenuOpen = open;
+    rerender = true;
+}
+
+void DefaultUI::selectProfile(const String &id) {
     if (id.isEmpty() || !profileManager->selectProfile(id)) {
         reloadProfiles();
         return;
@@ -620,6 +721,10 @@ void DefaultUI::setupState() {
     eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_BOILER, boiler);
     eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_UI_FLAGS, uiFlags);
     eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_BREW_PROCESS_INFO, brewProcess);
+    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_PROFILE_TILE_0, profileTiles[0]);
+    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_PROFILE_TILE_1, profileTiles[1]);
+    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_PROFILE_TILE_2, profileTiles[2]);
+    eez::flow::setGlobalVariable(FLOW_GLOBAL_VARIABLE_PROFILE_TILE_3, profileTiles[3]);
 
     updateState();
     updateSystemStatus();
@@ -800,9 +905,29 @@ void DefaultUI::updateState() {
             animateGaugeTicks(!chartMode, chartMode);
         tickChartMode = chartMode;
     }
+    const int layout = settings.getProfileSelectorLayout();
+    const bool layoutChanged = layout != appliedProfileSelectorLayout;
+    if (layoutChanged) {
+        appliedProfileSelectorLayout = layout;
+        profileDetailsVisible = false;
+        uiFlags.profile_details_visible(false);
+    }
+    const bool grid = layout == PROFILE_SELECTOR_GRID;
+    uiFlags.profile_grid(grid);
+    uiFlags.profile_single(!grid);
+    uiFlags.profile_layout_menu(profileLayoutMenuOpen);
     {
         std::lock_guard<std::mutex> guard(profilesMutex);
-        uiFlags.has_next_profile(currentProfileIdx + 1 < static_cast<int>(favoritedProfileIds.size()));
+        const int gridCount = static_cast<int>(gridOrder.size());
+        profilePage = profile_grid::clampPage(layoutChanged ? selectedProfilePage() : profilePage, gridCount);
+        uiFlags.profile_page(profilePage);
+        uiFlags.profile_page_count(profile_grid::pageCount(gridCount));
+        if (grid) {
+            uiFlags.has_prev_profile(profile_grid::hasPrevPage(profilePage));
+            uiFlags.has_next_profile(profile_grid::hasNextPage(profilePage, gridCount));
+        } else {
+            uiFlags.has_next_profile(currentProfileIdx + 1 < static_cast<int>(favoritedProfileIds.size()));
+        }
     }
 }
 
@@ -916,6 +1041,28 @@ void DefaultUI::updateProfileInfo() {
                                 favoritedProfileIds[currentProfileIdx] == selected.id, favoritedHasImage[currentProfileIdx],
                                 imageLoaded(favoritedProfileIds[currentProfileIdx]));
             populated = true;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> guard(profilesMutex);
+        for (int slot = 0; slot < profile_grid::TILES; slot++) {
+            ProfileTileValue &tile = profileTiles[slot];
+            const int index = gridProfileIndex(slot);
+            tile.filled(index >= 0);
+            if (index < 0) {
+                tileProfileIds[slot] = "";
+                if (stringChanged(tile.name(), ""))
+                    tile.name("");
+                tile.is_current(false);
+                tile.image_loaded(false);
+                continue;
+            }
+            const String &id = favoritedProfileIds[index];
+            tileProfileIds[slot] = id;
+            if (stringChanged(tile.name(), favoritedProfiles[index].label.c_str()))
+                tile.name(favoritedProfiles[index].label.c_str());
+            tile.is_current(id == selected.id);
+            tile.image_loaded(gridImages[slot].shown != nullptr && gridImages[slot].shownId == id);
         }
     }
     populateProfileInfo(selectedProfileInfo, selected, true, selectedHasImage, imageLoaded(selected.id));
@@ -1265,7 +1412,14 @@ void DefaultUI::shotChartDrawCb(lv_event_t *e) {
 // Show the preview profile's image once the profile task has loaded it, and redraw the pro chart when the previewed profile
 // changes.
 void DefaultUI::updateProfilePreview() {
-    if (currentScreen != SCREEN_ID_NEW_PROFILE_SCREEN || objects.profile_preview == nullptr)
+    if (currentScreen != SCREEN_ID_NEW_PROFILE_SCREEN)
+        return;
+    if (isProfileGrid()) {
+        updateProfileGridPreview();
+        return;
+    }
+    releaseGridImages();
+    if (objects.profile_preview == nullptr)
         return;
     String id;
     bool hasImage = false;
@@ -1330,6 +1484,99 @@ void DefaultUI::updateProfilePreview() {
     }
     if (!profile.id.isEmpty())
         renderProfileChart(profile);
+}
+
+std::array<lv_obj_t *, profile_grid::TILES> DefaultUI::gridTileImages() const {
+    return {objects.profile_tile_image0, objects.profile_tile_image1, objects.profile_tile_image2, objects.profile_tile_image3};
+}
+
+// The single view keeps no tile thumbnails in PSRAM; the grid loads them again when it is shown.
+void DefaultUI::releaseGridImages() {
+    const auto images = gridTileImages();
+    for (int slot = 0; slot < profile_grid::TILES; slot++) {
+        GridImageSlot &image = gridImages[slot];
+        uint8_t *pending;
+        {
+            std::lock_guard<std::mutex> guard(imageMutex);
+            image.wantedId = "";
+            pending = image.pending;
+            image.pending = nullptr;
+        }
+        free(pending);
+        if (image.shown == nullptr)
+            continue;
+        if (images[slot] != nullptr)
+            lv_img_set_src(images[slot], nullptr);
+        free(image.shown);
+        image.shown = nullptr;
+        image.shownId = "";
+        profileTiles[slot].image_loaded(false);
+    }
+}
+
+void DefaultUI::updateProfileGridPreview() {
+    const auto images = gridTileImages();
+    String ids[profile_grid::TILES];
+    bool hasImage[profile_grid::TILES] = {};
+    {
+        std::lock_guard<std::mutex> guard(profilesMutex);
+        for (int slot = 0; slot < profile_grid::TILES; slot++) {
+            const int index = gridProfileIndex(slot);
+            if (index >= 0) {
+                ids[slot] = favoritedProfileIds[index];
+                hasImage[slot] = favoritedHasImage[index];
+            }
+        }
+    }
+    const int generation = imageGeneration;
+    const bool stale = generation != gridShownGeneration;
+    gridShownGeneration = generation;
+
+    for (int slot = 0; slot < profile_grid::TILES; slot++) {
+        GridImageSlot &image = gridImages[slot];
+        lv_obj_t *widget = images[slot];
+        if (widget == nullptr)
+            continue;
+        if (image.shown != nullptr && (stale || image.shownId != ids[slot])) {
+            lv_img_set_src(widget, nullptr);
+            free(image.shown);
+            image.shown = nullptr;
+            image.shownId = "";
+            profileTiles[slot].image_loaded(false);
+        }
+        uint8_t *pixels = nullptr;
+        {
+            std::lock_guard<std::mutex> guard(imageMutex);
+            if (image.pending != nullptr && image.pendingGeneration != generation) {
+                free(image.pending);
+                image.pending = nullptr;
+            }
+            const String wanted = hasImage[slot] && image.shownId != ids[slot] ? ids[slot] : String();
+            if (wanted != image.wantedId) {
+                image.wantedId = wanted;
+                image.request++;
+            }
+            if (image.pending != nullptr && !image.wantedId.isEmpty() && image.pendingId == image.wantedId) {
+                pixels = image.pending;
+                image.pending = nullptr;
+            }
+        }
+        if (pixels == nullptr)
+            continue;
+        image.dscIndex ^= 1;
+        lv_img_dsc_t &dsc = image.dsc[image.dscIndex];
+        dsc.header.always_zero = 0;
+        dsc.header.cf = LV_IMG_CF_TRUE_COLOR;
+        dsc.header.w = profile_grid::TILE_SIZE;
+        dsc.header.h = profile_grid::TILE_SIZE;
+        dsc.data_size = profile_grid::TILE_PIXEL_BYTES;
+        dsc.data = pixels;
+        lv_img_set_src(widget, &dsc);
+        free(image.shown);
+        image.shown = pixels;
+        image.shownId = ids[slot];
+        profileTiles[slot].image_loaded(true);
+    }
 }
 
 void DefaultUI::setupProfileChart(lv_obj_t *chart) {

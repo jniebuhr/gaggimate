@@ -203,6 +203,38 @@
         "type": "integer",
         "defaultValue": "0",
         "persistent": false
+      },
+      {
+        "objID": "7451c4f4-047e-4df4-95d9-dec74511eca1",
+        "name": "profile_tile_0",
+        "type": "struct:ProfileTile",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "e45f6d76-b2fe-445a-8cfd-3b7931aaaef1",
+        "name": "profile_tile_1",
+        "type": "struct:ProfileTile",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "32abcac0-6426-4047-a5f0-015a8baa0f8a",
+        "name": "profile_tile_2",
+        "type": "struct:ProfileTile",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "c52196e6-353c-4050-95fd-26695dbc16f6",
+        "name": "profile_tile_3",
+        "type": "struct:ProfileTile",
+        "defaultValue": "{filled: true, name: \"Soup Pro Beta\", is_current: false, image_loaded: false}",
+        "persistent": false,
+        "native": false
       }
     ],
     "structures": [
@@ -472,6 +504,31 @@
             "objID": "10df7570-ea2c-45ae-8a2a-6073f094ce9a",
             "name": "steam_active",
             "type": "boolean"
+          },
+          {
+            "objID": "a148b841-52bd-4052-ba97-143ed7625831",
+            "name": "profile_grid",
+            "type": "boolean"
+          },
+          {
+            "objID": "0a17b164-6d56-40dc-8deb-5904a271b9d3",
+            "name": "profile_single",
+            "type": "boolean"
+          },
+          {
+            "objID": "788968e7-b34f-4340-abef-3275f41f013e",
+            "name": "profile_layout_menu",
+            "type": "boolean"
+          },
+          {
+            "objID": "f04d4816-3c7d-415e-a9a7-a8f9b6d47de7",
+            "name": "profile_page",
+            "type": "integer"
+          },
+          {
+            "objID": "4fa1adfe-4c69-4ef7-9561-c1f1622ee063",
+            "name": "profile_page_count",
+            "type": "integer"
           }
         ]
       },
@@ -659,6 +716,32 @@
             "objID": "65ed0ceb-2ebc-48c2-ccd1-842e75fd36f1",
             "name": "labels",
             "type": "string"
+          }
+        ]
+      },
+      {
+        "objID": "244208c3-4354-4f17-8754-02b4ed4bdf60",
+        "name": "ProfileTile",
+        "fields": [
+          {
+            "objID": "c86b17f0-fb2a-4495-97bb-a6adf4dbee21",
+            "name": "filled",
+            "type": "boolean"
+          },
+          {
+            "objID": "0c1aa7d5-186e-4e01-8232-c9c99427a87d",
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "objID": "54915c4e-b1ba-4402-b497-f968e9fce895",
+            "name": "is_current",
+            "type": "boolean"
+          },
+          {
+            "objID": "54eab582-cec2-4a4d-94d6-9a0b6ff27569",
+            "name": "image_loaded",
+            "type": "boolean"
           }
         ]
       }
@@ -964,6 +1047,66 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "onProfileLoad",
+      "implementationType": "native"
+    },
+    {
+      "objID": "9f9af3ab-d223-449e-adbf-a6008045902c",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileTileSelect",
+      "implementationType": "native"
+    },
+    {
+      "objID": "19d559cc-324d-4ecf-84a3-a6aae9647353",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileSelectorClose",
+      "implementationType": "native"
+    },
+    {
+      "objID": "527f9c8a-4a99-40fe-a8f3-b0f63eaf22d1",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileLayoutSingle",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d6022b3d-b790-43fa-972b-850dde031d82",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileLayoutGrid",
+      "implementationType": "native"
+    },
+    {
+      "objID": "fe279a81-cfd6-40dc-8cce-4cee5b891f77",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileLayoutMenuOpen",
+      "implementationType": "native"
+    },
+    {
+      "objID": "4684fe74-bfec-413b-980c-e3b0092483c5",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "onProfileLayoutMenuClose",
       "implementationType": "native"
     },
     {
@@ -10164,7 +10307,7 @@
                   "objID": "314a131a-e846-44b9-f94b-6cc6f1870448",
                   "type": "LVGLLabelWidget",
                   "left": 0,
-                  "top": -180,
+                  "top": -173,
                   "width": 260,
                   "height": 27,
                   "customInputs": [],
@@ -11765,8 +11908,8 @@
                 }
               ],
               "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
-              "hiddenFlag": false,
-              "hiddenFlagType": "literal",
+              "hiddenFlag": "ui_flags.profile_grid",
+              "hiddenFlagType": "expression",
               "clickableFlag": true,
               "clickableFlagType": "literal",
               "flagScrollbarMode": "",
@@ -13962,10 +14105,1939 @@
               "groupIndex": 0
             },
             {
+              "objID": "b1f51404-32a0-4ff5-b575-84da8463f610",
+              "type": "LVGLContainerWidget",
+              "left": 0,
+              "top": 0,
+              "width": 480,
+              "height": 480,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "0930bec9-8fa9-4f9a-a19a-4dc593c89fb5",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "hiddenInEditor": false,
+              "timeline": [],
+              "eventHandlers": [],
+              "leftUnit": "px",
+              "topUnit": "px",
+              "widthUnit": "px",
+              "heightUnit": "px",
+              "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+              "hiddenFlagType": "expression",
+              "clickableFlagType": "literal",
+              "flagScrollbarMode": "",
+              "flagScrollDirection": "",
+              "scrollSnapX": "",
+              "scrollSnapY": "",
+              "checkedStateType": "literal",
+              "disabledStateType": "literal",
+              "states": "",
+              "localStyles": {
+                "objID": "791c1490-c9cf-47a0-8971-91356a6d9090",
+                "definition": {}
+              },
+              "group": "",
+              "groupIndex": 0,
+              "identifier": "gridView",
+              "hiddenFlag": "!ui_flags.profile_grid",
+              "children": [
+                {
+                  "objID": "cbf1db6f-e7be-4d20-87ae-45d049822b5d",
+                  "type": "LVGLContainerWidget",
+                  "left": 0,
+                  "top": 0,
+                  "width": 312,
+                  "height": 312,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "objID": "ae6018b5-99c0-40fd-b41e-62801095e44a",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "hiddenInEditor": false,
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "leftUnit": "px",
+                  "topUnit": "px",
+                  "widthUnit": "px",
+                  "heightUnit": "px",
+                  "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                  "hiddenFlagType": "literal",
+                  "clickableFlagType": "literal",
+                  "flagScrollbarMode": "",
+                  "flagScrollDirection": "",
+                  "scrollSnapX": "",
+                  "scrollSnapY": "",
+                  "checkedStateType": "literal",
+                  "disabledStateType": "literal",
+                  "states": "",
+                  "localStyles": {
+                    "objID": "7fae4773-3aa8-490a-8379-2ef60c8f53c1",
+                    "definition": {
+                      "MAIN": {
+                        "DEFAULT": {
+                          "align": "CENTER"
+                        }
+                      }
+                    }
+                  },
+                  "group": "",
+                  "groupIndex": 0,
+                  "identifier": "profileGrid",
+                  "children": [
+                    {
+                      "objID": "8846ad1a-11e9-4a8e-94ab-957dd406de55",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 150,
+                      "height": 150,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "5a93bfd9-180b-450f-af93-746229136550",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "53281da9-fe58-4e05-a400-0c5b50971b6c",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileTileSelect",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "expression",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "7e5c1504-05f0-46b6-a977-3df097adbff4",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 20,
+                              "clip_corner": true,
+                              "bg_color": "CardShade",
+                              "bg_opa": 255,
+                              "border_color": "BorderShade",
+                              "border_width": 1,
+                              "border_post": true
+                            },
+                            "CHECKED": {
+                              "border_color": "Pressure",
+                              "border_width": 3
+                            },
+                            "DISABLED": {
+                              "bg_opa": 0,
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileTile0",
+                      "checkedState": "profile_tile_0.is_current",
+                      "children": [
+                        {
+                          "objID": "319793f3-902b-43f4-8de1-9523c6c36a58",
+                          "type": "LVGLImageWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 150,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "137cb6da-a7e4-43fd-9e08-dba05b8dac95",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "dc91bd33-bc8e-4121-8953-34965a227a72",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "radius": 20,
+                                  "clip_corner": true,
+                                  "bg_opa": 0
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "identifier": "profileTileImage0",
+                          "hiddenFlag": "!profile_tile_0.image_loaded",
+                          "image": "",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL"
+                        },
+                        {
+                          "objID": "75045278-ffd8-4d73-a876-28ee79946323",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 34,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "f889a89e-8a4e-404b-8256-9d0e465228d3",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "d505a87f-f6a0-41f1-bc83-3f1f7771f443",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "BOTTOM_MID",
+                                  "bg_color": "CardShade",
+                                  "bg_opa": 180,
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented",
+                                  "pad_top": 4,
+                                  "pad_left": 8,
+                                  "pad_right": 8
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "!profile_tile_0.image_loaded",
+                          "text": "profile_tile_0.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        },
+                        {
+                          "objID": "466ba864-23e0-45ae-8f59-99271d1d8c36",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 130,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "a70ac50c-2762-4ef5-8f75-cd22d0ae34c1",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "95c69a37-5708-4d5b-9d26-bedc50509fe8",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "profile_tile_0.image_loaded",
+                          "text": "profile_tile_0.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        }
+                      ],
+                      "clickableFlag": true,
+                      "disabledState": "!profile_tile_0.filled"
+                    },
+                    {
+                      "objID": "2a98abbf-6206-4a81-b911-8dc641045d53",
+                      "type": "LVGLContainerWidget",
+                      "left": 162,
+                      "top": 0,
+                      "width": 150,
+                      "height": 150,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "d52851a0-9d62-49ca-b02a-61e4fe1bf7cf",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "ea446f59-75fa-48eb-a282-de3e971387d3",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileTileSelect",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "expression",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "b1d83c1e-d5f6-4f19-a62c-6fa561bf82a6",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 20,
+                              "clip_corner": true,
+                              "bg_color": "CardShade",
+                              "bg_opa": 255,
+                              "border_color": "BorderShade",
+                              "border_width": 1,
+                              "border_post": true
+                            },
+                            "CHECKED": {
+                              "border_color": "Pressure",
+                              "border_width": 3
+                            },
+                            "DISABLED": {
+                              "bg_opa": 0,
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileTile1",
+                      "checkedState": "profile_tile_1.is_current",
+                      "children": [
+                        {
+                          "objID": "f387b202-bd4b-4213-ac36-473d4e5e6751",
+                          "type": "LVGLImageWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 150,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "8571da3d-37e0-4a43-9f31-d4279d31d8b3",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "fbe7dd7d-4248-4994-beb3-45dac7410601",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "radius": 20,
+                                  "clip_corner": true,
+                                  "bg_opa": 0
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "identifier": "profileTileImage1",
+                          "hiddenFlag": "!profile_tile_1.image_loaded",
+                          "image": "",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL"
+                        },
+                        {
+                          "objID": "f65283d0-6eed-4978-8805-e8a035f4c72c",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 34,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "840d9685-d7d1-4cac-9164-bb13087c09cb",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "447d0e8b-5f45-4c03-a3f2-0ceff0f9de61",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "BOTTOM_MID",
+                                  "bg_color": "CardShade",
+                                  "bg_opa": 180,
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented",
+                                  "pad_top": 4,
+                                  "pad_left": 8,
+                                  "pad_right": 8
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "!profile_tile_1.image_loaded",
+                          "text": "profile_tile_1.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        },
+                        {
+                          "objID": "a375da1d-73f7-4a84-8e13-493e579383cc",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 130,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "6bb8407a-978d-4b94-a729-c5c333edb1e9",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "038f7791-dbbb-4398-9c7f-f4bf89800009",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "profile_tile_1.image_loaded",
+                          "text": "profile_tile_1.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        }
+                      ],
+                      "clickableFlag": true,
+                      "disabledState": "!profile_tile_1.filled"
+                    },
+                    {
+                      "objID": "0949c404-c389-43f1-b44c-06cbfee4b4a5",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 162,
+                      "width": 150,
+                      "height": 150,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "3e98dd1d-f36c-4b5a-895f-b79f6d4ee3d0",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "90595ac0-0967-4dc2-8f6b-2b2213cf9dd4",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileTileSelect",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "expression",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "da5524d2-4f20-4aef-8f68-dced60eb5aa9",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 20,
+                              "clip_corner": true,
+                              "bg_color": "CardShade",
+                              "bg_opa": 255,
+                              "border_color": "BorderShade",
+                              "border_width": 1,
+                              "border_post": true
+                            },
+                            "CHECKED": {
+                              "border_color": "Pressure",
+                              "border_width": 3
+                            },
+                            "DISABLED": {
+                              "bg_opa": 0,
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileTile2",
+                      "checkedState": "profile_tile_2.is_current",
+                      "children": [
+                        {
+                          "objID": "d7eb5994-1a34-4ceb-9692-0af9a98ff4a7",
+                          "type": "LVGLImageWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 150,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "d732c7bc-ff35-487f-9d07-be92e07e18f8",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "ff18abb6-f983-4946-90af-51ce8413dabb",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "radius": 20,
+                                  "clip_corner": true,
+                                  "bg_opa": 0
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "identifier": "profileTileImage2",
+                          "hiddenFlag": "!profile_tile_2.image_loaded",
+                          "image": "",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL"
+                        },
+                        {
+                          "objID": "bf7ff4cc-8d2c-490a-b9ee-18da3d194586",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 34,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "f770625b-9432-44eb-acbc-e0082194abb5",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "49da8e7e-0c9d-4dc6-bf24-b7db4d55f073",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "BOTTOM_MID",
+                                  "bg_color": "CardShade",
+                                  "bg_opa": 180,
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented",
+                                  "pad_top": 4,
+                                  "pad_left": 8,
+                                  "pad_right": 8
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "!profile_tile_2.image_loaded",
+                          "text": "profile_tile_2.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        },
+                        {
+                          "objID": "4f40fe30-e214-4a81-a540-f250e7d4dfdf",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 130,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "118e7b92-caf8-4b62-b0fc-2a03d3e99c25",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "f9108393-e0ff-43b7-bf41-88368a5b46e0",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "profile_tile_2.image_loaded",
+                          "text": "profile_tile_2.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        }
+                      ],
+                      "clickableFlag": true,
+                      "disabledState": "!profile_tile_2.filled"
+                    },
+                    {
+                      "objID": "1d839b5d-38f5-4e90-a8b8-1559f9fb255d",
+                      "type": "LVGLContainerWidget",
+                      "left": 162,
+                      "top": 162,
+                      "width": 150,
+                      "height": 150,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "f70ad96d-eefe-427b-ba2b-3b7bd6bb2a1c",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "fe195117-c57c-45a6-8fee-30d6fe02e5ce",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileTileSelect",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "expression",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "4c3f389b-e369-458e-b344-3be5c3f2fa0f",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 20,
+                              "clip_corner": true,
+                              "bg_color": "CardShade",
+                              "bg_opa": 255,
+                              "border_color": "BorderShade",
+                              "border_width": 1,
+                              "border_post": true
+                            },
+                            "CHECKED": {
+                              "border_color": "Pressure",
+                              "border_width": 3
+                            },
+                            "DISABLED": {
+                              "bg_opa": 0,
+                              "border_color": "SemiDark",
+                              "border_width": 2,
+                              "border_opa": 64
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileTile3",
+                      "checkedState": "profile_tile_3.is_current",
+                      "children": [
+                        {
+                          "objID": "916cfd49-2050-4319-8a00-84ea4b203e78",
+                          "type": "LVGLImageWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 150,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "45e033cc-32c5-4ea5-8a29-e2a3e35a46fd",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "0cb720ad-f1bf-4247-9d7f-9fc4c63b54a0",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "radius": 20,
+                                  "clip_corner": true,
+                                  "bg_opa": 0
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "identifier": "profileTileImage3",
+                          "hiddenFlag": "!profile_tile_3.image_loaded",
+                          "image": "",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL"
+                        },
+                        {
+                          "objID": "6abf82df-987a-4a1b-a202-2b3a74527a92",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 150,
+                          "height": 34,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "f1c1d224-6404-45ee-8c72-d16ca8eb92ea",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "7391a0a2-5ea0-4aa3-8bd9-f7a89b8fd337",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "BOTTOM_MID",
+                                  "bg_color": "CardShade",
+                                  "bg_opa": 180,
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented",
+                                  "pad_top": 4,
+                                  "pad_left": 8,
+                                  "pad_right": 8
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "!profile_tile_3.image_loaded",
+                          "text": "profile_tile_3.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        },
+                        {
+                          "objID": "c96a50d9-eab7-46ba-bbf0-800d1390fb1c",
+                          "type": "LVGLLabelWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 130,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "5e0bdfe6-f8ef-47b8-a089-275121c8587d",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "480d7525-e6a3-4be2-ae26-f51160d1e5e8",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "CENTER",
+                                  "text_color": "NiceWhite",
+                                  "text_align": "CENTER",
+                                  "text_font": "montserrat-24-accented"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "profile_tile_3.image_loaded",
+                          "text": "profile_tile_3.name",
+                          "textType": "expression",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "previewValue": "Soup Pro Beta",
+                          "useStaticText": true
+                        }
+                      ],
+                      "clickableFlag": true,
+                      "disabledState": "!profile_tile_3.filled"
+                    }
+                  ]
+                },
+                {
+                  "objID": "cf8adda5-5289-489e-9da0-d33191bb7df6",
+                  "type": "LVGLContainerWidget",
+                  "left": 0,
+                  "top": 172,
+                  "width": 480,
+                  "height": 10,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "objID": "49c39ac8-da3e-47ad-8af5-6e4232775377",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "hiddenInEditor": false,
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "leftUnit": "px",
+                  "topUnit": "px",
+                  "widthUnit": "px",
+                  "heightUnit": "px",
+                  "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                  "hiddenFlagType": "literal",
+                  "clickableFlagType": "literal",
+                  "flagScrollbarMode": "",
+                  "flagScrollDirection": "",
+                  "scrollSnapX": "",
+                  "scrollSnapY": "",
+                  "checkedStateType": "literal",
+                  "disabledStateType": "literal",
+                  "states": "",
+                  "localStyles": {
+                    "objID": "79270682-330c-4811-9f66-67f6c09517d2",
+                    "definition": {
+                      "MAIN": {
+                        "DEFAULT": {
+                          "align": "CENTER",
+                          "layout": "FLEX",
+                          "flex_flow": "ROW",
+                          "flex_main_place": "CENTER",
+                          "flex_cross_place": "CENTER",
+                          "flex_track_place": "CENTER",
+                          "pad_column": 8
+                        }
+                      }
+                    }
+                  },
+                  "group": "",
+                  "groupIndex": 0,
+                  "identifier": "profilePageDots",
+                  "children": [
+                    {
+                      "objID": "31125fbf-5a5e-49f9-a3e5-b7ebda5ea64e",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "91484156-cf43-4a90-ab29-1ff40148791a",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "1b2dd394-de9c-4228-990d-e0e4c612417f",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 0",
+                      "children": [
+                        {
+                          "objID": "c5d8803c-cc0b-4ebb-beed-7e011d58da71",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "98932454-1104-498e-a87f-2a05b8e029bf",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "8ee0259a-4cc3-4068-ac24-3228e2b54c1b",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 0",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "ab02ccc4-50e0-41bc-84d6-2ae21db3e736",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "4e0bff51-d008-41fb-bc64-d8379a416d67",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "efc0c5d7-45d1-4899-91da-ac929c3f2f61",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 1",
+                      "children": [
+                        {
+                          "objID": "e52f997c-b464-48dd-9a1c-9be1317f4945",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "3b90e152-cd18-4458-901e-448d2a5c5520",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "0562a7cb-8856-4c08-b053-ea108668e8aa",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 1",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "8584ae15-9fa0-458a-a7aa-0502f65239ad",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "c25bde63-1fab-49aa-97f1-c80a6783f49a",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "19d67781-73cc-443b-9f8e-bff929380298",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 2",
+                      "children": [
+                        {
+                          "objID": "b56e5305-6aa1-4c8f-8cef-10f6820353ce",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "179a73e9-64bb-4d3a-bbdd-c9dfef6e9ca5",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "88619203-773c-4627-b8b5-fc2fc38f7565",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 2",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "d68b8125-7c9b-4cfe-8c37-0dd0f973968c",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "bc8bbead-9d73-441e-9345-f97efe694f84",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "573d446f-d3f1-4fd4-9951-428d1999f70b",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 3",
+                      "children": [
+                        {
+                          "objID": "b0f7eb74-9770-4e04-8c76-607443b618be",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "30fae17e-fa67-4999-ae01-57489e9eb20a",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "9303fde6-2b22-4395-89b5-8077ea2e6ab7",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 3",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "6ba9df41-4373-44ce-a238-baad8952fd0e",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "c6ae9f01-fd4a-4544-b30a-4eaa29737cbc",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "72f60adb-37b2-4e01-9b8e-c322972a084e",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 4",
+                      "children": [
+                        {
+                          "objID": "243ce0fb-4a32-46b5-99f1-2cb1d60c05e8",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "554c92c1-2c8b-4e8a-b548-d38b375466d0",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "74430524-3185-4fb3-a99e-03af58ea809c",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 4",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "4a408ad2-ba75-4c0e-959a-a154bddbcc07",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "650279d7-84cf-43e6-a022-508522e8acc5",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "8fd3801c-e51d-4aa3-987b-ec6573ab5b92",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 5",
+                      "children": [
+                        {
+                          "objID": "9e40b1fa-4ccf-46fb-bf72-c80810ee5d9b",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "7c249331-74f5-415c-8564-a8e00b850538",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "beadc110-6b1e-4829-b08d-4171e9648d70",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 5",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "a3c8642f-5f0d-4954-84e0-d367e338cdcf",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "0ef24cec-73b1-497d-a89a-46c1bd93c7f9",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "649d1708-5ae6-4028-8a14-ec2e251f38ee",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 6",
+                      "children": [
+                        {
+                          "objID": "00de4930-8d21-4d6d-a594-791aeb467796",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "f816e24c-6d25-4cc3-968e-f2b4da55e791",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "2529e3c0-4247-45bb-a443-efc0b1d6346c",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 6",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "4e1708cb-ce90-4dea-b7f1-e196f6f83023",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 10,
+                      "height": 10,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "3bf43a01-ef55-4f42-afca-579a31be82f2",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "expression",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "literal",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "a699a93a-f3d4-48a0-af56-b9aa1a32c1b1",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "radius": 5,
+                              "bg_color": "SemiDark",
+                              "bg_opa": 90
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "hiddenFlag": "ui_flags.profile_page_count < 2 || ui_flags.profile_page_count > 8 || ui_flags.profile_page_count <= 7",
+                      "children": [
+                        {
+                          "objID": "e47642dc-3a40-4c49-9563-39abbf40a609",
+                          "type": "LVGLContainerWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 10,
+                          "height": 10,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "3c390913-4f39-48b3-9714-6bb1734e5891",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "expression",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "literal",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "810b36cb-3ab7-441c-8e9b-ee7cd7149774",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "radius": 5,
+                                  "bg_color": "NiceWhite",
+                                  "bg_opa": 255
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "hiddenFlag": "ui_flags.profile_page != 7",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "objID": "1176ec04-5060-41b0-9b8d-78d9c33338fb",
               "type": "LVGLImgbuttonWidget",
-              "left": -25,
-              "top": -175,
+              "left": 0,
+              "top": -212,
               "width": 32,
               "height": 32,
               "customInputs": [],
@@ -13976,16 +16048,24 @@
                 "conditionalStyles": [],
                 "childStyles": []
               },
-              "hiddenInEditor": true,
+              "hiddenInEditor": false,
               "timeline": [],
-              "eventHandlers": [],
+              "eventHandlers": [
+                {
+                  "objID": "a594a058-ed2c-4c6e-bb96-5ea6d6c2418a",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "onProfileLayoutMenuOpen",
+                  "userData": 0
+                }
+              ],
               "leftUnit": "px",
               "topUnit": "px",
               "widthUnit": "content",
               "heightUnit": "px",
               "children": [],
               "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
-              "hiddenFlag": true,
+              "hiddenFlag": false,
               "hiddenFlagType": "literal",
               "clickableFlag": true,
               "clickableFlagType": "literal",
@@ -14002,7 +16082,7 @@
                   "MAIN": {
                     "DEFAULT": {
                       "align": "CENTER",
-                      "img_recolor": "NiceWhite",
+                      "img_recolor": "SemiDark",
                       "img_recolor_opa": 255
                     }
                   }
@@ -14010,58 +16090,8 @@
               },
               "group": "",
               "groupIndex": 0,
-              "imageReleased": "gallery"
-            },
-            {
-              "objID": "1ee69d40-ee31-47f7-c227-361b6a7c5859",
-              "type": "LVGLImgbuttonWidget",
-              "left": 25,
-              "top": -175,
-              "width": 32,
-              "height": 32,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "0b4fd432-2c78-488a-8799-eeb6996d9c73",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "hiddenInEditor": true,
-              "timeline": [],
-              "eventHandlers": [],
-              "leftUnit": "px",
-              "topUnit": "px",
-              "widthUnit": "content",
-              "heightUnit": "px",
-              "children": [],
-              "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
-              "hiddenFlag": true,
-              "hiddenFlagType": "literal",
-              "clickableFlag": true,
-              "clickableFlagType": "literal",
-              "flagScrollbarMode": "",
-              "flagScrollDirection": "",
-              "scrollSnapX": "",
-              "scrollSnapY": "",
-              "checkedStateType": "literal",
-              "disabledStateType": "literal",
-              "states": "",
-              "localStyles": {
-                "objID": "ec5b29d4-a52c-4a7a-aeea-45c1470e7780",
-                "definition": {
-                  "MAIN": {
-                    "DEFAULT": {
-                      "align": "CENTER",
-                      "img_recolor": "NiceWhite",
-                      "img_recolor_opa": 100
-                    }
-                  }
-                }
-              },
-              "group": "",
-              "groupIndex": 0,
-              "imageReleased": "list"
+              "imageReleased": "menu-dots",
+              "identifier": "profileLayoutMenuButton"
             },
             {
               "objID": "d3f80e14-3ab0-4bab-af4e-02acf5416898",
@@ -14095,7 +16125,7 @@
               "heightUnit": "px",
               "children": [],
               "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SNAPPABLE",
-              "hiddenFlagType": "literal",
+              "hiddenFlagType": "expression",
               "clickableFlag": true,
               "clickableFlagType": "literal",
               "flagScrollbarMode": "",
@@ -14119,7 +16149,74 @@
               },
               "group": "",
               "groupIndex": 0,
-              "imageReleased": "check-40x40"
+              "imageReleased": "check-40x40",
+              "hiddenFlag": "ui_flags.profile_grid"
+            },
+            {
+              "objID": "77dcd393-6437-40e1-9d80-b52530e5e842",
+              "type": "LVGLImageWidget",
+              "left": 0,
+              "top": 210,
+              "width": 40,
+              "height": 40,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "351d85a5-27ce-49ce-af39-d328b2d58253",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "hiddenInEditor": false,
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "6c8dd7bc-cb38-4dde-a77d-3fdd70da2a86",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "onProfileSelectorClose",
+                  "userData": 0
+                }
+              ],
+              "leftUnit": "px",
+              "topUnit": "px",
+              "widthUnit": "px",
+              "heightUnit": "px",
+              "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+              "hiddenFlagType": "expression",
+              "clickableFlagType": "literal",
+              "flagScrollbarMode": "",
+              "flagScrollDirection": "",
+              "scrollSnapX": "",
+              "scrollSnapY": "",
+              "checkedStateType": "literal",
+              "disabledStateType": "literal",
+              "states": "",
+              "localStyles": {
+                "objID": "f17b9b8e-53f5-4405-89c3-934f386f9825",
+                "definition": {
+                  "MAIN": {
+                    "DEFAULT": {
+                      "align": "CENTER",
+                      "img_recolor": "NiceWhite",
+                      "img_recolor_opa": 255
+                    }
+                  }
+                }
+              },
+              "group": "",
+              "groupIndex": 0,
+              "identifier": "closeProfileSelector",
+              "hiddenFlag": "!ui_flags.profile_grid",
+              "clickableFlag": true,
+              "image": "angle-up-40x40",
+              "setPivot": false,
+              "pivotX": 0,
+              "pivotY": 0,
+              "zoom": 256,
+              "angle": 0,
+              "innerAlign": "CENTER",
+              "sizeMode": "VIRTUAL"
             },
             {
               "objID": "4f8fde59-69b8-472e-9889-9ccfb14ab4fa",
@@ -14244,6 +16341,485 @@
               "group": "",
               "groupIndex": 0,
               "imageReleased": "angle-right-40x40"
+            },
+            {
+              "objID": "b0081837-05cc-47ff-9c18-45392321a3ab",
+              "type": "LVGLContainerWidget",
+              "left": 0,
+              "top": 0,
+              "width": 480,
+              "height": 480,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "objID": "f9a53853-2c71-42a3-9a2e-67a631d6b779",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "hiddenInEditor": false,
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "dc00f752-99ea-42b7-a113-57c77cd00e70",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "onProfileLayoutMenuClose",
+                  "userData": 0
+                }
+              ],
+              "leftUnit": "px",
+              "topUnit": "px",
+              "widthUnit": "px",
+              "heightUnit": "px",
+              "widgetFlags": "CLICK_FOCUSABLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+              "hiddenFlagType": "expression",
+              "clickableFlagType": "literal",
+              "flagScrollbarMode": "",
+              "flagScrollDirection": "",
+              "scrollSnapX": "",
+              "scrollSnapY": "",
+              "checkedStateType": "literal",
+              "disabledStateType": "literal",
+              "states": "",
+              "localStyles": {
+                "objID": "49ed5c6f-3bcc-447e-a203-48a441140169",
+                "definition": {
+                  "MAIN": {
+                    "DEFAULT": {
+                      "radius": 0,
+                      "bg_color": "#000000",
+                      "bg_opa": 150,
+                      "border_width": 0
+                    }
+                  }
+                }
+              },
+              "group": "",
+              "groupIndex": 0,
+              "identifier": "profileLayoutMenu",
+              "children": [
+                {
+                  "objID": "78141a27-d7f6-46e2-a534-9edba6af45fb",
+                  "type": "LVGLContainerWidget",
+                  "left": 0,
+                  "top": -128,
+                  "width": 200,
+                  "height": 112,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "objID": "aed988f5-d9ad-43ad-843e-fdf83d77f160",
+                    "useStyle": "default",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "hiddenInEditor": false,
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "leftUnit": "px",
+                  "topUnit": "px",
+                  "widthUnit": "px",
+                  "heightUnit": "px",
+                  "widgetFlags": "CLICK_FOCUSABLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                  "hiddenFlagType": "literal",
+                  "clickableFlagType": "literal",
+                  "flagScrollbarMode": "",
+                  "flagScrollDirection": "",
+                  "scrollSnapX": "",
+                  "scrollSnapY": "",
+                  "checkedStateType": "literal",
+                  "disabledStateType": "literal",
+                  "states": "",
+                  "localStyles": {
+                    "objID": "1fb10158-b823-4a32-a5ff-40a63a1dad9a",
+                    "definition": {
+                      "MAIN": {
+                        "DEFAULT": {
+                          "align": "CENTER",
+                          "radius": 18,
+                          "bg_color": "CardShade",
+                          "bg_opa": 255,
+                          "border_color": "BorderShade",
+                          "border_width": 1,
+                          "pad_top": 0,
+                          "pad_bottom": 0,
+                          "pad_left": 0,
+                          "pad_right": 0
+                        }
+                      }
+                    }
+                  },
+                  "group": "",
+                  "groupIndex": 0,
+                  "identifier": "profileLayoutMenuCard",
+                  "children": [
+                    {
+                      "objID": "12ce0b8a-e94a-4212-9157-6992e8f9de4e",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": -26,
+                      "width": 188,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "63b19a70-69b4-4c49-ad32-8597fadfcf05",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "3f8ff5b1-4d16-4840-9a97-8107963d45e4",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileLayoutSingle",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "7fdd4fc4-62a4-4b8f-84fd-4071c7a5651d",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "align": "CENTER",
+                              "radius": 12,
+                              "bg_opa": 0,
+                              "border_width": 0
+                            },
+                            "CHECKED": {
+                              "bg_color": "Pressure",
+                              "bg_opa": 40
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileLayoutMenuSingle",
+                      "checkedState": "ui_flags.profile_single",
+                      "children": [
+                        {
+                          "objID": "36c8eb8d-b2f1-40c0-8e97-3e43d6a2a364",
+                          "type": "LVGLImageWidget",
+                          "left": 14,
+                          "top": 0,
+                          "width": 32,
+                          "height": 32,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "b75de750-c006-4a0a-b095-996be5be9253",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "literal",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "expression",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "2a61e3d4-7c62-4b89-80a0-09507095c3fd",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "LEFT_MID",
+                                  "img_recolor": "NiceWhite",
+                                  "img_recolor_opa": 255
+                                },
+                                "CHECKED": {
+                                  "img_recolor": "Pressure"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "image": "single",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL",
+                          "checkedState": "ui_flags.profile_single"
+                        },
+                        {
+                          "objID": "a2108c37-9c6b-4c68-a0ee-4e334a2bf7a3",
+                          "type": "LVGLLabelWidget",
+                          "left": 60,
+                          "top": 0,
+                          "width": 120,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "9d96ecb3-1973-4a4c-82c4-b08c577452c3",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "literal",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "expression",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "f34d799e-118b-4d5f-83b8-1e2ef5e4fe7b",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "LEFT_MID",
+                                  "text_color": "NiceWhite",
+                                  "text_font": "montserrat-24-accented"
+                                },
+                                "CHECKED": {
+                                  "text_color": "Pressure"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "text": "Single",
+                          "textType": "literal",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "useStaticText": true,
+                          "checkedState": "ui_flags.profile_single"
+                        }
+                      ],
+                      "clickableFlag": true
+                    },
+                    {
+                      "objID": "8ac587d3-aa3f-4809-a14d-eca8833a1e05",
+                      "type": "LVGLContainerWidget",
+                      "left": 0,
+                      "top": 26,
+                      "width": 188,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "objID": "04c21ac2-ce37-4d2f-9717-26f64ddc8ad3",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "hiddenInEditor": false,
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "f0ee3c09-67be-4dc2-958c-87102a5f93c2",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "onProfileLayoutGrid",
+                          "userData": 0
+                        }
+                      ],
+                      "leftUnit": "px",
+                      "topUnit": "px",
+                      "widthUnit": "px",
+                      "heightUnit": "px",
+                      "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                      "hiddenFlagType": "literal",
+                      "clickableFlagType": "literal",
+                      "flagScrollbarMode": "",
+                      "flagScrollDirection": "",
+                      "scrollSnapX": "",
+                      "scrollSnapY": "",
+                      "checkedStateType": "expression",
+                      "disabledStateType": "literal",
+                      "states": "",
+                      "localStyles": {
+                        "objID": "fe02f9a9-9244-47e3-b77c-66f21056d2c3",
+                        "definition": {
+                          "MAIN": {
+                            "DEFAULT": {
+                              "align": "CENTER",
+                              "radius": 12,
+                              "bg_opa": 0,
+                              "border_width": 0
+                            },
+                            "CHECKED": {
+                              "bg_color": "Pressure",
+                              "bg_opa": 40
+                            }
+                          }
+                        }
+                      },
+                      "group": "",
+                      "groupIndex": 0,
+                      "identifier": "profileLayoutMenuGrid",
+                      "checkedState": "ui_flags.profile_grid",
+                      "children": [
+                        {
+                          "objID": "0309c321-e3c7-42a0-beb6-e47afb149239",
+                          "type": "LVGLImageWidget",
+                          "left": 14,
+                          "top": 0,
+                          "width": 32,
+                          "height": 32,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "fdef80a6-3458-4198-87d6-ce1528d32d00",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "ADV_HITTEST|CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "literal",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "expression",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "347bd329-9555-4cda-a4ac-82417bb64cce",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "LEFT_MID",
+                                  "img_recolor": "NiceWhite",
+                                  "img_recolor_opa": 255
+                                },
+                                "CHECKED": {
+                                  "img_recolor": "Pressure"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "image": "grid",
+                          "setPivot": false,
+                          "pivotX": 0,
+                          "pivotY": 0,
+                          "zoom": 256,
+                          "angle": 0,
+                          "innerAlign": "CENTER",
+                          "sizeMode": "VIRTUAL",
+                          "checkedState": "ui_flags.profile_grid"
+                        },
+                        {
+                          "objID": "6722b57c-26be-42bb-982e-bda94497aec7",
+                          "type": "LVGLLabelWidget",
+                          "left": 60,
+                          "top": 0,
+                          "width": 120,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "objID": "caca7915-49a4-475c-9da4-acc7d93b8e1e",
+                            "useStyle": "default",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "leftUnit": "px",
+                          "topUnit": "px",
+                          "widthUnit": "px",
+                          "heightUnit": "px",
+                          "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
+                          "hiddenFlagType": "literal",
+                          "clickableFlagType": "literal",
+                          "flagScrollbarMode": "",
+                          "flagScrollDirection": "",
+                          "scrollSnapX": "",
+                          "scrollSnapY": "",
+                          "checkedStateType": "expression",
+                          "disabledStateType": "literal",
+                          "states": "",
+                          "localStyles": {
+                            "objID": "8aff46f3-5526-4eb6-a1be-16088531c250",
+                            "definition": {
+                              "MAIN": {
+                                "DEFAULT": {
+                                  "align": "LEFT_MID",
+                                  "text_color": "NiceWhite",
+                                  "text_font": "montserrat-24-accented"
+                                },
+                                "CHECKED": {
+                                  "text_color": "Pressure"
+                                }
+                              }
+                            }
+                          },
+                          "group": "",
+                          "groupIndex": 0,
+                          "text": "Grid",
+                          "textType": "literal",
+                          "longMode": "DOT",
+                          "recolor": false,
+                          "useStaticText": true,
+                          "checkedState": "ui_flags.profile_grid"
+                        }
+                      ],
+                      "clickableFlag": true
+                    }
+                  ],
+                  "clickableFlag": true
+                }
+              ],
+              "clickableFlag": true,
+              "hiddenFlag": "!ui_flags.profile_layout_menu"
             }
           ],
           "widgetFlags": "CLICKABLE|PRESS_LOCK|CLICK_FOCUSABLE|GESTURE_BUBBLE|SNAPPABLE|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER",
@@ -16627,18 +19203,27 @@
       "lvglDither": false
     },
     {
-      "objID": "0dbcfaa5-0768-43ea-a2bd-584e436052ef",
-      "name": "gallery",
-      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAADsAAAA7AF5KHG9AAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAATZJREFUWIXtlzFOw0AQRZ9dkAJKdzhHoICKO5BzhCIoZyHHAFKiUEJH0iQUXACFE9hGltxAYS8sk7UpMmuiyF8ayTv7Nf97tavZhR/0gDEwBzLgUzmyqvYVcIDAMfDiQbQuVpXm95+3KW5iaVZi/A/iJkYAC5G8t5dHETEwE1rPAKlIxh7EDfpCKwmqDxuBRwNIvdCz2J/oDHQGOgM7YaAQuUOPekdiXITAWiSHHg1civFbAEwoO6KNOZvGtkUfOBe5ayibj2xIbUSC1XUHQN6ieA5cyCU6A55aEH8ETo2oq/XGwAmbO3ZbpMAr8K5cdw8QAVN+vwUy4K6a886fUr9hbh0F1flNr6DUUVCV77qUSsiTosrfiW740TCfOXKq/BB4aCDMHDl1fkS5G+2GlAI31B8rNf4XdXk+AMrvk8QAAAAASUVORK5CYII=",
+      "objID": "5a30cf0c-2ffa-489f-8e19-478263df0e37",
+      "name": "grid",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAjUlEQVR42u1W2wnAIAx0BEd2g4zmCI7QEdqUWgihSTE/KfQODoToccTXlXKhMhtzMHeDY86pxUZI5xx0Z4FmN0yEddrCopvtwUBYR7ZrY9IsSNKsyTZqhHWkI3L2l9RcjbDOW2utFnsGlnRg4FMGUg5h+jVMf4jSn+L0zwgAkIiQiJCIYACJCIno34noABiJCi/XchuGAAAAAElFTkSuQmCC",
       "bpp": 4,
       "alwaysBuild": false,
       "lvglBinaryOutputFormat": 3,
       "lvglDither": false
     },
     {
-      "objID": "896e8994-78bb-4061-e9b2-003338d0d324",
-      "name": "list",
-      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAADsAAAA7AF5KHG9AAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAAAWFJREFUWIXt1j1LXEEYBeDnrnaSjZWNWEgKEbGxVRsFEays7FLENNY2dv6BgClEEATBxk6srFLERZTFWsHGFKKtEUwRI6zFnWU/2KsLe+8K4R4YZt6ZF86Z70OOHDG+4AIP+IHxbhFHWMZOU/9DEHET4nksoS9F7jt8g0tUWpT1kPgJ/xJyOi1nBQwmKBwK9Qh6O55va4wVcJ4wWA71CX5lJGAvEu91Cf11AyXM4jnEHzEp/TNwGoVgEF/Fy17Gbh35/42euvYYJvCIP90UUcSR2tX4i9VukUfYwkpTfwUz+BnizA5htdHqkfgeEou4TsjptGwWXlFYCfUUhjubbCI+F3CQQH4Y2leyu5IXET5gHwuh8wlr2KhLzPQzqmIUcxhIkSRH23g3R0TsiJrv5281P5A53nJEEbbFf0Saj9AtFomXvVVC1SdOp0zcIKIdR5Q5xnGvUdmxmg/MdAtyR5TjBdAdx7FSRQUFAAAAAElFTkSuQmCC",
+      "objID": "3b70dd52-c4a4-4be4-ab34-2bd7a74bb60b",
+      "name": "single",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAeklEQVR42mNgGAXYQQEQnwfi/1TC56FmEgQCVLYYm0ME8DmAlpYjOwJnsKMrXg/EDRTi9VjMLSDG9wZUTFMGxIQCus+pDdBDAq8DGmjggIZRB4w6YNQBow4YdcCoA0YdMKQcMCANkgFvkg14o3TAm+WDomMy4F2zkQcAp1898BG0FD4AAAAASUVORK5CYII=",
+      "bpp": 4,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    },
+    {
+      "objID": "1ff26606-3054-47ee-ad1c-cedf258bdc25",
+      "name": "menu-dots",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAcUlEQVR42mNgGAWjYBSMglEwClCBARA3QGlCQACIE6BYgFKzQQbsB+L/SHg/HoNBlr5HUvseKka22Q1oCmC4AYeB77GofY/DwUSZfR+Hovs4fP8fB8YWCkSZPeAOGPAoGPBEOODZcBSMglEwCkbByAUAUbdtHUZJhqgAAAAASUVORK5CYII=",
       "bpp": 4,
       "alwaysBuild": false,
       "lvglBinaryOutputFormat": 3,

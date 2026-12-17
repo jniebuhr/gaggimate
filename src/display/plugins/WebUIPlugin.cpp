@@ -992,12 +992,26 @@ void WebUIPlugin::updateOTAProgress(uint8_t phase, int progress) {
     wsHandler.broadcastJson(doc);
 }
 
-static String profileImageTempPath(const String &id) { return String(profile_image::DIR) + "/" + id + ".tmp"; }
+static bool isThumbnailRequest(AsyncWebServerRequest *request) { return request->arg("size") == "thumb"; }
+
+static const char *profileImageSizeError(bool thumbnail) {
+    return thumbnail ? "Thumbnail must be 150x150" : "Image must be 300x300";
+}
+
+static String profileImageTargetPath(const String &id, bool thumbnail) {
+    return thumbnail ? profile_image::thumbPath(id) : profile_image::path(id);
+}
+
+static String profileImageTempPath(const String &id, bool thumbnail) {
+    return String(profile_image::DIR) + "/" + id + (thumbnail ? ".ttmp" : ".tmp");
+}
 
 void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
     if (request->method() != HTTP_POST)
         return;
     const String id = request->arg("id");
+    const bool thumbnail = isThumbnailRequest(request);
+    const uint32_t size = thumbnail ? profile_image::THUMB_SIZE : profile_image::SIZE;
     if (index == 0) {
         if (imageUploadFile)
             imageUploadFile.close();
@@ -1009,17 +1023,17 @@ void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t
             imageUploadError = "Update in progress";
         else if (!profile_image::isValidId(id) || !profileManager->profileExists(id))
             imageUploadError = "Unknown profile";
-        else if (total != profile_image::FILE_BYTES || len < profile_image::HEADER_BYTES)
-            imageUploadError = "Image must be 300x300";
+        else if (total != profile_image::fileBytes(size) || len < profile_image::HEADER_BYTES)
+            imageUploadError = profileImageSizeError(thumbnail);
         else {
             uint32_t header = 0;
             memcpy(&header, data, sizeof(header));
-            if (header != profile_image::HEADER)
+            if (header != profile_image::header(size))
                 imageUploadError = "Invalid image header";
         }
         if (imageUploadError.isEmpty()) {
             SD_MMC.mkdir(profile_image::DIR);
-            imageUploadFile = SD_MMC.open(profileImageTempPath(id), FILE_WRITE);
+            imageUploadFile = SD_MMC.open(profileImageTempPath(id, thumbnail), FILE_WRITE);
             if (!imageUploadFile)
                 imageUploadError = "Could not write to SD card";
         }
@@ -1029,13 +1043,18 @@ void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t
     if (imageUploadFile.write(data, len) != len) {
         imageUploadError = "Could not write to SD card";
         imageUploadFile.close();
-        SD_MMC.remove(profileImageTempPath(id));
+        SD_MMC.remove(profileImageTempPath(id, thumbnail));
         return;
     }
     if (index + len == total) {
         imageUploadFile.close();
-        SD_MMC.remove(profile_image::path(id));
-        if (!SD_MMC.rename(profileImageTempPath(id).c_str(), profile_image::path(id).c_str()))
+        // A new full image makes the old thumbnail stale; the web UI uploads the new one right after.
+        if (!thumbnail)
+            profileManager->deleteProfileThumbnail(id);
+        const String target = profileImageTargetPath(id, thumbnail);
+        if (SD_MMC.exists(target))
+            SD_MMC.remove(target);
+        if (!SD_MMC.rename(profileImageTempPath(id, thumbnail).c_str(), target.c_str()))
             imageUploadError = "Could not write to SD card";
     }
 }
@@ -1062,13 +1081,13 @@ void WebUIPlugin::handleProfileImage(AsyncWebServerRequest *request) {
             request->send(404, "text/plain", "No image");
         return;
     case HTTP_DELETE:
-        SD_MMC.remove(profile_image::path(id));
+        profileManager->deleteProfileImage(id);
         pluginManager->trigger("profiles:image:change", "id", id);
         request->send(200, "application/json", "{}");
         return;
     case HTTP_POST: {
         if (request != imageUploadRequest) {
-            request->send(400, "text/plain", "Image must be 300x300");
+            request->send(400, "text/plain", profileImageSizeError(isThumbnailRequest(request)));
             return;
         }
         imageUploadRequest = nullptr;
