@@ -397,7 +397,7 @@ export const updateSettingsCache = data => {
   settingsCache = Promise.resolve(data);
 };
 
-// Autotune stores its gains on the module directly; a settings page opened later must not show the old ones.
+// Autotune stores its gains on the display directly; a settings page opened later must not show the old ones.
 const cacheAutotunePid = pid => {
   if (settingsData && pid) updateSettingsCache({ ...settingsData, pid });
 };

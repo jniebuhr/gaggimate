@@ -30,13 +30,13 @@ export function splitPidString(pidString) {
 }
 
 // Marks the PID gains as set by the user (typed, taken from a machine profile or imported) when the change includes
-// them, even if they equal the ones shown: the form may hold gains that are older than the module's.
+// them, even if they equal the ones shown: the form may hold gains that are older than the display's.
 export function withEdit(formData, fields) {
   const gains = 'pid' in fields || 'kf' in fields;
   return { ...formData, ...fields, ...(gains ? { pidEdited: true } : {}) };
 }
 
-// Autotune stores its gains on the module directly, so a save sends the gains only when the user set them. Otherwise a
+// Autotune stores its gains on the display directly, so a save sends the gains only when the user set them. Otherwise a
 // form loaded before an autotune would write the old gains back.
 export function withoutUneditedPid(formData) {
   const { pidEdited, ...fields } = formData;

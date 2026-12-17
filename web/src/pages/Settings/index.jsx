@@ -73,7 +73,8 @@ import {
   withoutUneditedPid,
 } from './settingsForm.js';
 
-// Device facts GET /api/settings reports for display only; never saved, exported or imported.
+// Never saved, exported or imported: device facts GET /api/settings reports for display only, and the form's own
+// pidEdited mark (see withoutUneditedPid()).
 const READ_ONLY_KEYS = [
   'deviceIp',
   'setupDone',
@@ -87,7 +88,6 @@ const READ_ONLY_KEYS = [
   'machineProfileCapabilities',
   'machineHardwareConfiguration',
   'machineProfileSupportedFields',
-  // Not a device fact but the form's own mark, see withoutUneditedPid().
   'pidEdited',
 ];
 
