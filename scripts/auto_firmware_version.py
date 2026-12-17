@@ -1,5 +1,4 @@
 import subprocess
-import datetime
 import os
 import tempfile
 
@@ -13,25 +12,11 @@ def get_firmware_specifier_build_flag():
     print ("Build version: " + build_version)
     return build_flag
 
-def get_time_specifier_build_flag():
-    # SOURCE_DATE_EPOCH pins the build time (https://reproducible-builds.org/specs/source-date-epoch/), so that
-    # version.h stays the same from one build to the next and the files that include it are not recompiled.
-    source_date_epoch = os.environ.get("SOURCE_DATE_EPOCH")
-    if source_date_epoch:
-        built = datetime.datetime.fromtimestamp(int(source_date_epoch), datetime.timezone.utc)
-    else:
-        built = datetime.datetime.now(datetime.timezone.utc)
-    build_timestamp = built.strftime("%Y-%m-%dT%H:%M:%SZ")
-    build_flag = "#define BUILD_TIMESTAMP \"" + build_timestamp + "\""
-    print ("Build date: " + build_timestamp)
-    return build_flag
-
 content = (
     '#pragma once\n' +
     '#ifndef GIT_VERSION_H\n' +
     '#define GIT_VERSION_H\n' +
-    get_firmware_specifier_build_flag() + '\n' +
-    get_time_specifier_build_flag() + '\n'
+    get_firmware_specifier_build_flag() + '\n'
     '#endif\n'
 )
 
