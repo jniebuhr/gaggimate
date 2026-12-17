@@ -1,7 +1,7 @@
 // The build strips a message's English text and looks it up in its locale's catalog by ID, so a `t` or `<Trans>`
 // string that was never extracted shows in the UI as that ID (e.g. "ezWXUC"). This collects the messages from the
-// sources as `npm run i18n:extract` would, writing nothing, and checks that every catalog holds them. Whether they are
-// translated is not checked: an empty translation shows the English text.
+// sources as `npm run i18n:extract` would and checks that every catalog holds them. Whether they are translated is not
+// checked: an empty translation shows the English text.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
