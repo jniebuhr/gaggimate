@@ -206,6 +206,13 @@ class Controller {
     // the legacy INFO characteristic contents (hardware/version/capabilities).
     void onIncompatibleController(const String &infoJson);
     void setupWifi();
+    // Connect to the strongest AP first, then let the driver choose (issue #1009).
+    bool connectStation();
+    bool waitForStation(unsigned long timeoutMs, bool stopOnFailure);
+    // In AP fallback, look for the home network and restart when it is back.
+    void loopApRetry(unsigned long now);
+    bool canRestartForWifi();
+    unsigned long apRetryInterval() const;
 
     // Functional methods
     void updateControl();
@@ -311,6 +318,14 @@ class Controller {
     bool updating = false;
     bool autotuning = false;
     bool isApConnection = false;
+    // AP-fallback retry state. The level survives our own restart in RTC memory.
+    bool apRetryScanning = false;
+    unsigned long apRetryScanStarted = 0;
+    unsigned long lastApRetry = 0;
+    uint8_t apRetryLevel = 0;
+    uint8_t apRetryFailures = 0;
+    bool apRetryStopLogged = false;
+    bool wifiRetryBoot = false; // this boot came from an AP-fallback retry restart
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and
     // acted on in loop(): doing server/socket/mDNS start-stop in that small-stack
     // callback corrupted the heap under load. See setupWifi() + loop().

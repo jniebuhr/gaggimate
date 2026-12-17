@@ -1,6 +1,7 @@
 #include "WifiStaWatchdogPlugin.h"
 #include "../core/Controller.h"
 #include "../core/Settings.h"
+#include "../core/WifiApSelect.h"
 #include <WiFi.h>
 #include <esp_log.h>
 #include <esp_wifi.h>
@@ -33,6 +34,29 @@ void WifiStaWatchdogPlugin::loop() {
         return;
 
     const unsigned long now = millis();
+
+    // A non-blocking scan for the strongest AP is running (see forceReassoc).
+    if (pinScanRunning) {
+        if (wifi_select::scanFinished()) {
+            pinScanRunning = false;
+            const wifi_select::ApChoice best = wifi_select::takeStrongest(ssid);
+            if (best.found) {
+                ESP_LOGW(LOG_TAG, "  reconnecting via strongest AP %s ch=%d rssi=%d",
+                         wifi_select::formatBssid(best.bssid).c_str(), best.channel, best.rssi);
+                WiFi.begin(ssid.c_str(), pass.c_str(), best.channel, best.bssid);
+            } else {
+                WiFi.begin(ssid.c_str(), pass.c_str());
+            }
+        } else if (now - pinScanStartedMs > PIN_SCAN_TIMEOUT_MS) {
+            ESP_LOGW(LOG_TAG, "  scan timed out, plain reconnect");
+            pinScanRunning = false;
+            esp_wifi_scan_stop();
+            WiFi.scanDelete();
+            WiFi.begin(ssid.c_str(), pass.c_str());
+        }
+        return;
+    }
+
     if (WiFi.status() == WL_CONNECTED) {
         lastConnectedMs = now;
         return;
@@ -62,5 +86,15 @@ void WifiStaWatchdogPlugin::forceReassoc() {
 
     WiFi.disconnect(false); // reset state machine, keep stored wifi_config_t
     delay(50);
+
+    // Issue #1009: every second attempt, scan (non-blocking) and connect to
+    // the strongest AP directly; loop() finishes it. The other attempts use a plain begin,
+    // so a bad AP choice cannot lock us out. No scan while a process runs.
+    pinNextAttempt = !pinNextAttempt;
+    if (pinNextAttempt && !controller->isActive() && wifi_select::startScan(ssid)) {
+        pinScanRunning = true;
+        pinScanStartedMs = millis();
+        return;
+    }
     WiFi.begin(ssid.c_str(), pass.c_str());
 }
