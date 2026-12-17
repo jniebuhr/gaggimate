@@ -473,7 +473,7 @@ void DefaultUI::loopProfiles() {
     loadRequestedGridImage();
 }
 
-static_assert(profile_image::SIZE / 2 == profile_grid::TILE_SIZE, "grid tiles hold half-size profile images");
+static_assert(profile_image::THUMB_SIZE == profile_grid::TILE_SIZE, "grid tiles show the uploaded thumbnails");
 
 // Loads at most one tile per pass so the single-view image and the other tiles are never starved.
 void DefaultUI::loadRequestedGridImage() {
@@ -491,15 +491,7 @@ void DefaultUI::loadRequestedGridImage() {
         slot.loadedId = wanted;
         slot.loadedRequest = request;
         slot.loadedGeneration = generation;
-        uint8_t *full = profileManager->loadProfileImage(wanted);
-        uint8_t *thumb = nullptr;
-        if (full != nullptr) {
-            thumb = static_cast<uint8_t *>(ps_malloc(profile_grid::TILE_PIXEL_BYTES));
-            if (thumb != nullptr)
-                profile_grid::downscaleHalf(reinterpret_cast<const uint16_t *>(full), profile_image::SIZE,
-                                            reinterpret_cast<uint16_t *>(thumb));
-            free(full);
-        }
+        uint8_t *thumb = profileManager->loadProfileThumbnail(wanted);
         {
             std::lock_guard<std::mutex> guard(imageMutex);
             if (thumb != nullptr) {

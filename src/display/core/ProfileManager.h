@@ -30,6 +30,8 @@ class ProfileManager {
     std::vector<String> listProfileImages();
     // Reads and validates a profile image; returns its RGB565 pixels in PSRAM (caller frees) or nullptr.
     uint8_t *loadProfileImage(const String &uuid);
+    // Same for the 150x150 thumbnail the profile grid shows.
+    uint8_t *loadProfileThumbnail(const String &uuid);
     bool selectProfile(const String &uuid);
     Profile &getSelectedProfile();
     bool loadSelectedProfile(Profile &outProfile);

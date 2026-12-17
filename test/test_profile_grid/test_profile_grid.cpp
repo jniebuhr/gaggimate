@@ -1,5 +1,4 @@
 #include <unity.h>
-#include <array>
 #include <display/core/ProfileGrid.h>
 #include <string>
 
@@ -53,23 +52,6 @@ void test_clamp_page_after_the_list_shrinks() {
     TEST_ASSERT_EQUAL_INT(2, clampPage(2, 9));
 }
 
-static uint16_t rgb(uint16_t r, uint16_t g, uint16_t b) { return static_cast<uint16_t>((r << 11) | (g << 5) | b); }
-
-void test_downscale_averages_each_channel_of_a_2x2_block() {
-    const std::array<uint16_t, 16> src = {
-        rgb(31, 0, 0), rgb(1, 63, 0),  rgb(4, 4, 4), rgb(4, 4, 4),
-        rgb(0, 0, 31), rgb(0, 1, 1),   rgb(4, 4, 4), rgb(4, 4, 4),
-        rgb(0, 0, 0),  rgb(0, 0, 0),   rgb(31, 63, 31), rgb(31, 63, 31),
-        rgb(0, 0, 0),  rgb(0, 0, 0),   rgb(31, 63, 31), rgb(31, 63, 31),
-    };
-    std::array<uint16_t, 4> dst = {};
-    downscaleHalf(src.data(), 4, dst.data());
-    TEST_ASSERT_EQUAL_HEX16(rgb(8, 16, 8), dst[0]);
-    TEST_ASSERT_EQUAL_HEX16(rgb(4, 4, 4), dst[1]);
-    TEST_ASSERT_EQUAL_HEX16(rgb(0, 0, 0), dst[2]);
-    TEST_ASSERT_EQUAL_HEX16(rgb(31, 63, 31), dst[3]);
-}
-
 void test_grid_order_puts_a_non_favorite_current_profile_first() {
     const std::vector<int> order = gridOrder<std::string>({"current", "a", "b"}, {"a", "b"});
     TEST_ASSERT_EQUAL_INT(3, order.size());
@@ -101,7 +83,6 @@ int main() {
     RUN_TEST(test_paging_stops_at_both_ends);
     RUN_TEST(test_page_of_a_position);
     RUN_TEST(test_clamp_page_after_the_list_shrinks);
-    RUN_TEST(test_downscale_averages_each_channel_of_a_2x2_block);
     RUN_TEST(test_grid_order_puts_a_non_favorite_current_profile_first);
     RUN_TEST(test_grid_order_keeps_a_favorite_current_profile_in_its_saved_place);
     RUN_TEST(test_grid_order_skips_favorites_that_did_not_load);
