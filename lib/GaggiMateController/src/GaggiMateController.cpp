@@ -433,8 +433,9 @@ void GaggiMateController::loop() {
         hardwareScale->setBrewingActive(scaleActivity);
     }
 
-    // The unsigned difference stays right across the millis() wrap. Take the last ping before the clock: a ping the
-    // comms task records in between would be newer than the clock's reading, and the age would wrap to a huge value.
+    // Unsigned difference, so it holds across the millis() wrap. lastPingTime is
+    // read first: a ping recorded after the clock was read would make the age
+    // wrap to a huge value.
     const unsigned long lastPing = lastPingTime;
     if ((millis() - lastPing) / 1000 > PING_TIMEOUT_SECONDS) {
         handlePingTimeout();
@@ -535,7 +536,8 @@ void GaggiMateController::detectAddon() {
 }
 
 void GaggiMateController::handlePing() {
-    // One compare-and-set, so that a thermal runaway latched on another task at the same moment is not cleared.
+    // One compare-and-set, so that a thermal runaway latched on another task
+    // at the same moment is not cleared.
     size_t timeout = ERROR_CODE_TIMEOUT;
     errorState.compare_exchange_strong(timeout, ERROR_CODE_NONE);
     lastPingTime = millis();
@@ -563,8 +565,8 @@ void GaggiMateController::stopOutputs() {
 void GaggiMateController::handlePingTimeout() {
     // Turn off the heater and pump as a safety measure
     stopOutputs();
-    // A communication timeout must not turn a latched thermal fault into a recoverable error, including one latched on
-    // another task while this runs, hence a single compare-and-set.
+    // A communication timeout must not turn a latched thermal fault into a
+    // recoverable error, including one latched on another task while this runs.
     size_t none = ERROR_CODE_NONE;
     if (!errorState.compare_exchange_strong(none, ERROR_CODE_TIMEOUT))
         return;
