@@ -30,13 +30,7 @@ class Heater {
 
     void setSetpoint(float setpoint);
     float getSetpoint() { return setpoint; };
-    float getDutyCycle() const {
-        // Same off condition as loop(): stop(), a zero setpoint and a sensor error switch the pin off but leave the
-        // last PID output in place. Autotune drives the pin with no setpoint.
-        if (sensor->isErrorState() || (!autotuning && setpoint <= 0.0f))
-            return 0.0f;
-        return output / TUNER_OUTPUT_SPAN * 100.0f;
-    }
+    float getDutyCycle() const;
     void setTunings(float Kp, float Ki, float Kd);
     void autotune(int testTimeSec, int windowSize, int heaterWattage);
     bool isAutotuning() const { return autotuning; }
