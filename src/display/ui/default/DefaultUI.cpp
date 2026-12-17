@@ -1418,6 +1418,7 @@ void DefaultUI::updateProfilePreview() {
         updateProfileGridPreview();
         return;
     }
+    releaseGridImages();
     if (objects.profile_preview == nullptr)
         return;
     String id;
@@ -1485,9 +1486,36 @@ void DefaultUI::updateProfilePreview() {
         renderProfileChart(profile);
 }
 
+std::array<lv_obj_t *, profile_grid::TILES> DefaultUI::gridTileImages() const {
+    return {objects.profile_tile_image0, objects.profile_tile_image1, objects.profile_tile_image2, objects.profile_tile_image3};
+}
+
+// The single view keeps no tile thumbnails in PSRAM; the grid loads them again when it is shown.
+void DefaultUI::releaseGridImages() {
+    const auto images = gridTileImages();
+    for (int slot = 0; slot < profile_grid::TILES; slot++) {
+        GridImageSlot &image = gridImages[slot];
+        uint8_t *pending;
+        {
+            std::lock_guard<std::mutex> guard(imageMutex);
+            image.wantedId = "";
+            pending = image.pending;
+            image.pending = nullptr;
+        }
+        free(pending);
+        if (image.shown == nullptr)
+            continue;
+        if (images[slot] != nullptr)
+            lv_img_set_src(images[slot], nullptr);
+        free(image.shown);
+        image.shown = nullptr;
+        image.shownId = "";
+        profileTiles[slot].image_loaded(false);
+    }
+}
+
 void DefaultUI::updateProfileGridPreview() {
-    lv_obj_t *images[profile_grid::TILES] = {objects.profile_tile_image0, objects.profile_tile_image1,
-                                             objects.profile_tile_image2, objects.profile_tile_image3};
+    const auto images = gridTileImages();
     String ids[profile_grid::TILES];
     bool hasImage[profile_grid::TILES] = {};
     {

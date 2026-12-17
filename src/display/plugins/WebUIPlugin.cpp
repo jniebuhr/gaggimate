@@ -994,6 +994,10 @@ void WebUIPlugin::updateOTAProgress(uint8_t phase, int progress) {
 
 static bool isThumbnailRequest(AsyncWebServerRequest *request) { return request->arg("size") == "thumb"; }
 
+static const char *profileImageSizeError(bool thumbnail) {
+    return thumbnail ? "Thumbnail must be 150x150" : "Image must be 300x300";
+}
+
 static String profileImageTargetPath(const String &id, bool thumbnail) {
     return thumbnail ? profile_image::thumbPath(id) : profile_image::path(id);
 }
@@ -1020,7 +1024,7 @@ void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t
         else if (!profile_image::isValidId(id) || !profileManager->profileExists(id))
             imageUploadError = "Unknown profile";
         else if (total != profile_image::fileBytes(size) || len < profile_image::HEADER_BYTES)
-            imageUploadError = thumbnail ? "Thumbnail must be 150x150" : "Image must be 300x300";
+            imageUploadError = profileImageSizeError(thumbnail);
         else {
             uint32_t header = 0;
             memcpy(&header, data, sizeof(header));
@@ -1045,8 +1049,8 @@ void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t
     if (index + len == total) {
         imageUploadFile.close();
         // A new full image makes the old thumbnail stale; the web UI uploads the new one right after.
-        if (!thumbnail && SD_MMC.exists(profile_image::thumbPath(id)))
-            SD_MMC.remove(profile_image::thumbPath(id));
+        if (!thumbnail)
+            profileManager->deleteProfileThumbnail(id);
         const String target = profileImageTargetPath(id, thumbnail);
         if (SD_MMC.exists(target))
             SD_MMC.remove(target);
@@ -1077,15 +1081,13 @@ void WebUIPlugin::handleProfileImage(AsyncWebServerRequest *request) {
             request->send(404, "text/plain", "No image");
         return;
     case HTTP_DELETE:
-        SD_MMC.remove(profile_image::path(id));
-        if (SD_MMC.exists(profile_image::thumbPath(id)))
-            SD_MMC.remove(profile_image::thumbPath(id));
+        profileManager->deleteProfileImage(id);
         pluginManager->trigger("profiles:image:change", "id", id);
         request->send(200, "application/json", "{}");
         return;
     case HTTP_POST: {
         if (request != imageUploadRequest) {
-            request->send(400, "text/plain", "Image must be 300x300");
+            request->send(400, "text/plain", profileImageSizeError(isThumbnailRequest(request)));
             return;
         }
         imageUploadRequest = nullptr;

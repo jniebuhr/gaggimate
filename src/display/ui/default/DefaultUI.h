@@ -206,6 +206,8 @@ class DefaultUI {
     int gridShownGeneration = -1;
     void loadRequestedGridImage();
     void updateProfileGridPreview();
+    void releaseGridImages();
+    std::array<lv_obj_t *, profile_grid::TILES> gridTileImages() const;
     bool isProfileGrid() const;
     int gridProfileIndex(int slot) const;
     int selectedProfilePage() const;

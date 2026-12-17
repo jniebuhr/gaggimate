@@ -1,3 +1,6 @@
+// Unit tests: paging and tile order of the 2x2 profile selector grid.
+// Host-side, no ESP32/Arduino runtime — pio test -e native -f test_profile_grid.
+
 #include <unity.h>
 #include <display/core/ProfileGrid.h>
 #include <string>

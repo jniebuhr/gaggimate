@@ -253,12 +253,7 @@ bool ProfileManager::deleteProfile(const String &uuid) {
     if (_settings.getStartupProfile() == uuid) {
         _settings.setStartupProfile("");
     }
-    if (hasProfileImage(uuid)) {
-        _fs->remove(profile_image::path(uuid));
-    }
-    if (profile_image::isValidId(uuid) && _fs->exists(profile_image::thumbPath(uuid))) {
-        _fs->remove(profile_image::thumbPath(uuid));
-    }
+    deleteProfileImage(uuid);
     return _fs->remove(profilePath(uuid));
 }
 
@@ -266,6 +261,17 @@ bool ProfileManager::profileExists(const String &uuid) { return _fs->exists(prof
 
 bool ProfileManager::hasProfileImage(const String &uuid) {
     return profile_image::isValidId(uuid) && _fs->exists(profile_image::path(uuid));
+}
+
+void ProfileManager::deleteProfileImage(const String &uuid) {
+    if (hasProfileImage(uuid))
+        _fs->remove(profile_image::path(uuid));
+    deleteProfileThumbnail(uuid);
+}
+
+void ProfileManager::deleteProfileThumbnail(const String &uuid) {
+    if (profile_image::isValidId(uuid) && _fs->exists(profile_image::thumbPath(uuid)))
+        _fs->remove(profile_image::thumbPath(uuid));
 }
 
 std::vector<String> ProfileManager::listProfileImages() {

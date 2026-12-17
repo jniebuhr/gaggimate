@@ -26,6 +26,9 @@ class ProfileManager {
     bool deleteProfile(const String &uuid);
     bool profileExists(const String &uuid);
     bool hasProfileImage(const String &uuid);
+    // Removes the profile image and its thumbnail.
+    void deleteProfileImage(const String &uuid);
+    void deleteProfileThumbnail(const String &uuid);
     // Ids of all profiles with an image, from one directory scan instead of a probe per profile.
     std::vector<String> listProfileImages();
     // Reads and validates a profile image; returns its RGB565 pixels in PSRAM (caller frees) or nullptr.
