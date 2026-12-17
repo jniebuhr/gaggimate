@@ -4,11 +4,12 @@ import { faFileExport } from '@fortawesome/free-solid-svg-icons/faFileExport';
 import { faFileImport } from '@fortawesome/free-solid-svg-icons/faFileImport';
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons/faEllipsisVertical';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { useLocation, useRoute } from 'preact-iso';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
 import {
+  ApiServiceContext,
   machine,
   prefetchSettings,
   updateSettingsCache,
@@ -67,6 +68,9 @@ import {
   parseAutoWakeupSchedules,
   serializeAutoWakeupSchedules,
   splitPidString,
+  withAutotunePid,
+  withEdit,
+  withoutUneditedPid,
 } from './settingsForm.js';
 
 // Device facts GET /api/settings reports for display only; never saved, exported or imported.
@@ -83,6 +87,8 @@ const READ_ONLY_KEYS = [
   'machineProfileCapabilities',
   'machineHardwareConfiguration',
   'machineProfileSupportedFields',
+  // Not a device fact but the form's own mark, see withoutUneditedPid().
+  'pidEdited',
 ];
 
 // Form-only fields that never come back from GET /api/settings.
@@ -300,6 +306,16 @@ export function Settings() {
     }
   }, [fetchedSettings]);
 
+  // Listened to here rather than on the Calibration tab, so that the form also takes a result that arrives after a
+  // switch to another tab.
+  const apiService = useContext(ApiServiceContext);
+  useEffect(() => {
+    const listener = apiService.on('evt:autotune-result', msg => {
+      setFormData(prev => withAutotunePid(prev, msg.pid));
+    });
+    return () => apiService.off('evt:autotune-result', listener);
+  }, [apiService]);
+
   useEffect(() => {
     setCurrentTheme(getStoredTheme());
   }, []);
@@ -328,15 +344,12 @@ export function Settings() {
       if (key === 'dashboardLayout') {
         setDashboardLayout(value);
       }
-      setFormData({
-        ...formData,
-        [key]: value,
-      });
+      setFormData(withEdit(formData, { [key]: value }));
     };
   };
 
   const setField = useCallback((key, value) => {
-    setFormData(prev => ({ ...prev, [key]: value }));
+    setFormData(prev => withEdit(prev, { [key]: value }));
   }, []);
 
   const onSmartDoseSaved = useCallback((key, value, settings) => {
@@ -392,15 +405,16 @@ export function Settings() {
       }
       if (smartDoseSaving || submitting) return;
       setSubmitting(true);
+      const submitted = withoutUneditedPid(formData);
       const formDataToSubmit = buildSubmitFormData(
-        formData,
+        submitted,
         autowakeupSchedules,
         restart,
         importedKeys,
       );
 
       try {
-        if (!(await confirmProfileApply(formData))) return;
+        if (!(await confirmProfileApply(submitted))) return;
         let data = await requestSettings({
           method: 'POST',
           body: formDataToSubmit,
@@ -465,7 +479,7 @@ export function Settings() {
       );
       if (!count) throw new Error(t`The file contains no known settings.`);
 
-      setFormData(prev => ({ ...prev, ...fields }));
+      setFormData(prev => withEdit(prev, fields));
       setImportedKeys(prev => new Set([...prev, ...Object.keys(fields)]));
       if (schedules) setAutoWakeupSchedules(schedules);
       if (fields.clock24hFormat !== undefined) setClock24h(fields.clock24hFormat);

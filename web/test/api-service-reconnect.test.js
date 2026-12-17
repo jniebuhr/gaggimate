@@ -41,7 +41,13 @@ class FakeWebSocket {
 globalThis.WebSocket = FakeWebSocket;
 globalThis.window = { location: { protocol: 'http:', host: 'localhost' } };
 
-const { default: ApiService, createMachineState } = await import('../src/services/ApiService.js');
+const {
+  default: ApiService,
+  createMachineState,
+  getCachedSettings,
+  invalidateSettingsCache,
+  updateSettingsCache,
+} = await import('../src/services/ApiService.js');
 
 let api;
 beforeEach(() => {
@@ -117,4 +123,34 @@ test('close() marks the machine disconnected and schedules nothing', () => {
   assert.equal(connected(), false);
   mock.timers.tick(60_000);
   assert.equal(sockets().length, 1);
+});
+
+// The settings cache lives in the same module, so its tests share the stubs above.
+const autotuneResult = {
+  data: JSON.stringify({ tp: 'evt:autotune-result', pid: '30.056,0.334,138.830,0.735' }),
+};
+const oldSettings = { pid: '58.397,1.027,249.055,0', targetSteamTemp: 150 };
+
+test('an autotune result reaches the cached settings of the shown machine', () => {
+  updateSettingsCache(oldSettings);
+  new ApiService()._onMessage(autotuneResult);
+
+  assert.deepEqual(getCachedSettings(), {
+    pid: '30.056,0.334,138.830,0.735',
+    targetSteamTemp: 150,
+  });
+});
+
+test("another machine's autotune result leaves the cached settings alone", () => {
+  updateSettingsCache(oldSettings);
+  api._onMessage(autotuneResult);
+
+  assert.equal(getCachedSettings(), oldSettings);
+});
+
+test('an autotune result does not make up a settings cache', () => {
+  invalidateSettingsCache();
+  new ApiService()._onMessage(autotuneResult);
+
+  assert.equal(getCachedSettings(), null);
 });
