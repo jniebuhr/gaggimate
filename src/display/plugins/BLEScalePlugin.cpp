@@ -368,7 +368,11 @@ void BLEScalePlugin::tare() {
         if (deferred.stopTimer.exchange(false)) {
             performStopTimer();
         }
+        const uint32_t pendingSeq = deferred.tareSeq.load();
         performTare();
+        if (pendingSeq > deferred.tareDone.load()) {
+            deferred.tareDone.store(pendingSeq);
+        }
         return;
     }
     // Defer BLE GATT write off caller's task (e.g. async_tcp) so AsyncTCP task notifications
