@@ -261,6 +261,7 @@ function Phase({ phase, index, onChange, onRemove, pressureAvailable }) {
                 aria-label={t`Target weight in grams`}
                 min='0'
                 step='0.1'
+                allowEmpty
               />
               <span aria-label={t`grams`}>g</span>
             </label>
