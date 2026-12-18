@@ -12,8 +12,19 @@ export function formatDecimalValue(value) {
   if (typeof value !== 'number') return String(value);
   const str = String(value);
   if (!str.includes('e') && !str.includes('E')) return str;
-  const fixed = value.toFixed(10).replace(/\.?0+$/, '');
-  return fixed === '-0' ? '0' : fixed;
+  const match = /^(-?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/.exec(str);
+  if (!match) return str;
+  const [, sign, intPart, fracPart = '', expStr] = match;
+  const exp = Number(expStr);
+  const digits = intPart + fracPart;
+  const pointPos = intPart.length + exp;
+  if (pointPos <= 0) {
+    return `${sign}0.${'0'.repeat(-pointPos)}${digits}`.replace(/\.?0+$/, '') || '0';
+  }
+  if (pointPos >= digits.length) {
+    return `${sign}${digits}${'0'.repeat(pointPos - digits.length)}`;
+  }
+  return `${sign}${digits.slice(0, pointPos)}.${digits.slice(pointPos)}`.replace(/\.?0+$/, '');
 }
 
 function stepDecimals(step) {
@@ -66,6 +77,7 @@ export function DecimalInput({
   const { t } = useLingui();
   const inputRef = useRef(null);
   const [focused, setFocused] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [draft, setDraft] = useState(() => formatDecimalValue(value));
 
   const getValidityMessage = raw => {
@@ -87,7 +99,7 @@ export function DecimalInput({
     return '';
   };
 
-  const displayed = focused ? draft : formatDecimalValue(value);
+  const displayed = focused && edited ? draft : formatDecimalValue(value);
 
   useEffect(() => {
     if (inputRef.current) {
@@ -99,14 +111,15 @@ export function DecimalInput({
     const raw = e.target.value;
     const parsed = parseDecimalDraft(raw, min);
     if (!parsed.valid) {
-      const caret = Math.max(0, (e.target.selectionStart ?? draft.length) - 1);
-      e.target.value = draft;
+      const caret = Math.max(0, (e.target.selectionStart ?? displayed.length) - 1);
+      e.target.value = displayed;
       if (typeof e.target.setSelectionRange === 'function') {
         e.target.setSelectionRange(caret, caret);
       }
       return;
     }
     setDraft(raw);
+    setEdited(true);
     e.target.setCustomValidity(getValidityMessage(raw));
     if (parsed.value !== null) {
       onChange(parsed.value);
@@ -117,6 +130,10 @@ export function DecimalInput({
 
   const handleBlur = e => {
     setFocused(false);
+    if (!edited) {
+      return;
+    }
+    setEdited(false);
     const parsed = parseDecimalDraft(draft, min);
     if (parsed.valid && parsed.value !== null) {
       const clamped = clampDecimal(parsed.value, min, max);
@@ -141,13 +158,14 @@ export function DecimalInput({
     const stepNum = toNumericBound(step);
     if (stepNum === undefined || stepNum <= 0) return;
     e.preventDefault();
-    const base = resolveStepBase(draft, value, min);
+    const base = resolveStepBase(displayed, value, min);
     const delta = e.key === 'ArrowUp' ? stepNum : -stepNum;
     const decimals = stepDecimals(step);
     const next = clampDecimal(Number((base + delta).toFixed(decimals)), min, max);
     onChange(next);
     const nextText = formatDecimalValue(next);
     setDraft(nextText);
+    setEdited(true);
     e.target.setCustomValidity(getValidityMessage(nextText));
   };
 
@@ -160,6 +178,7 @@ export function DecimalInput({
       value={displayed}
       onFocus={() => {
         setFocused(true);
+        setEdited(false);
         setDraft(formatDecimalValue(value));
       }}
       onInput={handleInput}
