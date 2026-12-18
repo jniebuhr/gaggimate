@@ -98,7 +98,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
         if (xTaskGetCurrentTaskHandle() == loopTaskHandle.load()) {
             performStopTimer();
         } else {
-            stopTimerRequested = true;
+            deferred.stopTimer = true;
         }
     });
     manager->on("controller:grind:start", [this](Event const &) { tare(); });
@@ -117,17 +117,17 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
 
 void BLEScalePlugin::loop() {
     loopTaskHandle.store(xTaskGetCurrentTaskHandle());
-    if (forgetRequested.exchange(false) && controller != nullptr) {
+    if (deferred.forget.exchange(false) && controller != nullptr) {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
         controller->getSettings().setSavedScale("");
         controller->getSettings().setSavedScaleName("");
-        doConnect = false;
+        connectReq.pending = false;
         disconnect();
         if (active) {
             scan();
         }
     }
-    if (doConnect && scale == nullptr) {
+    if (connectReq.pending && scale == nullptr) {
         establishConnection();
     }
     if (!active) {
@@ -144,29 +144,8 @@ void BLEScalePlugin::loop() {
             scanner->stopAsyncScan();
         }
     }
-    // Drain stopTimer before tare so an ending brew's stopTimer never cancels a newly starting brew's timer.
-    if (stopTimerRequested.exchange(false)) {
-        performStopTimer();
-    }
-    const uint32_t reqSeq = tareRequestSeq.load();
-    if (reqSeq != tareDoneSeq.load()) {
-        if (millis() - tareRequestedAt.load() <= TARE_REQUEST_MAX_AGE_MS) {
-            performTare();
-        } else {
-            ESP_LOGW("BLEScalePlugin", "Dropping stale deferred tare request");
-        }
-        tareDoneSeq.store(reqSeq);
-    }
+    processDeferredCommands();
     const unsigned long now = millis();
-    if (scanRequested.exchange(false)) {
-        if ((scale == nullptr || !scale->isConnected()) && scanner != nullptr && active) {
-            scanner->initializeAsyncScan();
-        }
-        // No running scan (scale connected, scanner missing) closes the window right away.
-        const bool scanning = scanner != nullptr && scanner->isScanRunning();
-        scanWindowOpen = true;
-        scanDeadline = now + (scanning ? SCAN_WINDOW_MS : 0);
-    }
     if (scanWindowOpen && static_cast<long>(now - scanDeadline) >= 0) {
         emitScanComplete();
     }
@@ -174,7 +153,31 @@ void BLEScalePlugin::loop() {
         lastUpdate = now;
         update();
     }
-    scaleConnected.store(scale != nullptr && scale->isConnected());
+}
+
+void BLEScalePlugin::processDeferredCommands() {
+    // Drain stopTimer before tare so an ending brew's stopTimer never cancels a newly starting brew's timer.
+    if (deferred.stopTimer.exchange(false)) {
+        performStopTimer();
+    }
+    const uint32_t reqSeq = deferred.tareSeq.load();
+    if (reqSeq != deferred.tareDone.load()) {
+        if (millis() - deferred.tareAt.load() <= TARE_REQUEST_MAX_AGE_MS) {
+            performTare();
+        } else {
+            ESP_LOGW("BLEScalePlugin", "Dropping stale deferred tare request");
+        }
+        deferred.tareDone.store(reqSeq);
+    }
+    if (deferred.scan.exchange(false)) {
+        if ((scale == nullptr || !scale->isConnected()) && scanner != nullptr && active) {
+            scanner->initializeAsyncScan();
+        }
+        // No running scan (scale connected, scanner missing) closes the window right away.
+        const bool scanning = scanner != nullptr && scanner->isScanRunning();
+        scanWindowOpen = true;
+        scanDeadline = millis() + (scanning ? SCAN_WINDOW_MS : 0);
+    }
 }
 
 void BLEScalePlugin::update() {
@@ -216,7 +219,7 @@ void BLEScalePlugin::update() {
         // Poll slow-changing metadata (battery, unit). Flow rate is
         // emitted inline with each weight measurement, not polled here.
         pollScaleMetadata();
-    } else if (!doConnect && scanner != nullptr) {
+    } else if (!connectReq.pending && scanner != nullptr) {
         if (controller->getSettings().getSavedScale() != "") {
             auto discoveredScales = scanner->getDiscoveredScales();
             for (const auto &d : discoveredScales) {
@@ -264,19 +267,19 @@ void BLEScalePlugin::connect(const std::string &uuid) {
     }
 
     {
-        std::lock_guard<std::mutex> lock(connectMutex);
-        this->uuid = uuid;
+        std::lock_guard<std::mutex> lock(connectReq.mutex);
+        connectReq.uuid = uuid;
     }
-    doConnect = true;
+    connectReq.pending = true;
     if (controller->getSettings().getSavedScale() != uuid.c_str()) {
         controller->getSettings().setSavedScaleName("");
     }
     controller->getSettings().setSavedScale(uuid.data());
 }
 
-void BLEScalePlugin::scan() { scanRequested = true; }
+void BLEScalePlugin::scan() { deferred.scan = true; }
 
-void BLEScalePlugin::forget() { forgetRequested = true; }
+void BLEScalePlugin::forget() { deferred.forget = true; }
 
 void BLEScalePlugin::emitScanComplete() {
     scanWindowOpen = false;
@@ -309,12 +312,11 @@ void BLEScalePlugin::disconnect() {
         }
 
         scale = nullptr;
-        scaleConnected.store(false);
         {
-            std::lock_guard<std::mutex> lock(connectMutex);
-            uuid = "";
+            std::lock_guard<std::mutex> lock(connectReq.mutex);
+            connectReq.uuid = "";
         }
-        doConnect = false;
+        connectReq.pending = false;
         // Reset metadata caches so we re-emit change events when a new scale
         // connects (possibly a different model with different capabilities).
         lastBatteryLevel = REMOTE_SCALES_BATTERY_UNKNOWN;
@@ -360,28 +362,28 @@ void BLEScalePlugin::pollScaleMetadata() {
 
 void BLEScalePlugin::tare() {
     if (xTaskGetCurrentTaskHandle() == loopTaskHandle.load()) {
+        if (deferred.stopTimer.exchange(false)) {
+            performStopTimer();
+        }
         performTare();
-        return;
-    }
-    if (!scaleConnected.load()) {
         return;
     }
     // Defer BLE GATT write off caller's task (e.g. async_tcp) so AsyncTCP task notifications
     // cannot wake NimBLE's ulTaskNotifyTake() early and free ble_task_data_t on the stack (#1112).
-    tareRequestedAt.store(millis());
-    const uint32_t targetSeq = tareRequestSeq.fetch_add(1) + 1;
+    deferred.tareAt.store(millis());
+    const uint32_t targetSeq = deferred.tareSeq.fetch_add(1) + 1;
     const unsigned long waitStart = millis();
-    while (tareDoneSeq.load() < targetSeq && (millis() - waitStart) < TARE_WAIT_TIMEOUT_MS) {
+    while (deferred.tareDone.load() < targetSeq && (millis() - waitStart) < TARE_WAIT_TIMEOUT_MS) {
         delay(10);
     }
 }
 
 void BLEScalePlugin::establishConnection() {
-    doConnect = false;
+    connectReq.pending = false;
     std::string targetUuid;
     {
-        std::lock_guard<std::mutex> lock(connectMutex);
-        targetUuid = uuid;
+        std::lock_guard<std::mutex> lock(connectReq.mutex);
+        targetUuid = connectReq.uuid;
     }
     if (targetUuid.empty()) {
         ESP_LOGE("BLEScalePlugin", "Cannot establish connection with empty UUID");

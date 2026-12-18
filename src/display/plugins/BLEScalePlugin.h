@@ -73,6 +73,7 @@ class BLEScalePlugin : public Plugin {
 
   private:
     void update();
+    void processDeferredCommands();
     void performTare() const;
     void performStopTimer() const;
     void pollScaleMetadata();
@@ -82,20 +83,26 @@ class BLEScalePlugin : public Plugin {
     void emitScanComplete();
     void emitConnectError(const std::string &address, const char *reason);
 
+    struct ConnectRequest {
+        std::atomic<bool> pending{false};
+        std::mutex mutex;
+        std::string uuid;
+    };
+
+    struct DeferredRequests {
+        std::atomic<bool> scan{false};      // set by scan() from any task, consumed in loop()
+        std::atomic<bool> forget{false};    // set by forget() from any task, consumed in loop()
+        std::atomic<uint32_t> tareSeq{0};   // incremented by off-loop tare(), consumed in loop()
+        std::atomic<uint32_t> tareDone{0};  // updated by loop() after handling or expiring a tare request
+        std::atomic<unsigned long> tareAt{0};
+        std::atomic<bool> stopTimer{false}; // set from off-loop brew:end, consumed in loop()
+    };
+
     std::atomic<bool> active{false};
     std::atomic<bool> shutdownPending{false}; // set on entering standby, consumed by loop() before disconnecting
-    std::atomic<bool> doConnect{false};
-    std::mutex connectMutex;
-    std::string uuid;
-
     std::atomic<TaskHandle_t> loopTaskHandle{nullptr};
-    std::atomic<bool> scaleConnected{false};
-    std::atomic<bool> scanRequested{false};      // set by scan() from any task, consumed in loop()
-    std::atomic<bool> forgetRequested{false};    // set by forget() from any task, consumed in loop()
-    std::atomic<uint32_t> tareRequestSeq{0};     // incremented by off-loop tare(), consumed in loop()
-    std::atomic<uint32_t> tareDoneSeq{0};        // updated by loop() after handling or expiring a tare request
-    std::atomic<unsigned long> tareRequestedAt{0};
-    std::atomic<bool> stopTimerRequested{false}; // set from off-loop brew:end, consumed in loop()
+    ConnectRequest connectReq;
+    DeferredRequests deferred;
     bool scanWindowOpen = false;
     unsigned long scanDeadline = 0;
     unsigned long scanRunningSince = 0; // 0 = scanner not running
