@@ -59,6 +59,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     this->controller = controller;
     this->pluginManager = manager;
     this->pluginRegistry = RemoteScalesPluginRegistry::getInstance();
+    loopTaskHandle.store(xTaskGetCurrentTaskHandle());
 
     // Apply scale plugins with error checking
     AcaiaScalesPlugin::apply();
@@ -92,13 +93,15 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
         ESP_LOGW("BLEScalePlugin", "Controller disconnected, stopping BLE scan");
         active = false;
     });
-    manager->on("controller:brew:prestart", [this](Event const &) { onProcessStart(); });
+    manager->on("controller:brew:prestart", [this](Event const &) { tare(); });
     manager->on("controller:brew:end", [this](Event const &) {
-        if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
-            scale->stopTimer();
+        if (xTaskGetCurrentTaskHandle() == loopTaskHandle.load()) {
+            performStopTimer();
+        } else {
+            stopTimerRequested = true;
         }
     });
-    manager->on("controller:grind:start", [this](Event const &) { onProcessStart(); });
+    manager->on("controller:grind:start", [this](Event const &) { tare(); });
     manager->on("controller:mode:change", [this](Event const &event) {
         if (event.getInt("value") != MODE_STANDBY) {
             ESP_LOGI("BLEScalePlugin", "Resuming scanning");
@@ -113,6 +116,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
 }
 
 void BLEScalePlugin::loop() {
+    loopTaskHandle.store(xTaskGetCurrentTaskHandle());
     if (forgetRequested.exchange(false) && controller != nullptr) {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
         controller->getSettings().setSavedScale("");
@@ -140,8 +144,24 @@ void BLEScalePlugin::loop() {
             scanner->stopAsyncScan();
         }
     }
+    // Drain stopTimer before tare so an ending brew's stopTimer never cancels a newly starting brew's timer.
+    if (stopTimerRequested.exchange(false)) {
+        performStopTimer();
+    }
+    const uint32_t reqSeq = tareRequestSeq.load();
+    if (reqSeq != tareDoneSeq.load()) {
+        if (millis() - tareRequestedAt.load() <= TARE_REQUEST_MAX_AGE_MS) {
+            performTare();
+        } else {
+            ESP_LOGW("BLEScalePlugin", "Dropping stale deferred tare request");
+        }
+        tareDoneSeq.store(reqSeq);
+    }
     const unsigned long now = millis();
     if (scanRequested.exchange(false)) {
+        if ((scale == nullptr || !scale->isConnected()) && scanner != nullptr && active) {
+            scanner->initializeAsyncScan();
+        }
         // No running scan (scale connected, scanner missing) closes the window right away.
         const bool scanning = scanner != nullptr && scanner->isScanRunning();
         scanWindowOpen = true;
@@ -154,6 +174,7 @@ void BLEScalePlugin::loop() {
         lastUpdate = now;
         update();
     }
+    scaleConnected.store(scale != nullptr && scale->isConnected());
 }
 
 void BLEScalePlugin::update() {
@@ -242,25 +263,18 @@ void BLEScalePlugin::connect(const std::string &uuid) {
         return;
     }
 
+    {
+        std::lock_guard<std::mutex> lock(connectMutex);
+        this->uuid = uuid;
+    }
     doConnect = true;
-    this->uuid = uuid;
     if (controller->getSettings().getSavedScale() != uuid.c_str()) {
         controller->getSettings().setSavedScaleName("");
     }
     controller->getSettings().setSavedScale(uuid.data());
 }
 
-void BLEScalePlugin::scan() {
-    scanRequested = true;
-    if (scale != nullptr && scale->isConnected()) {
-        return;
-    }
-    if (scanner == nullptr) {
-        ESP_LOGE("BLEScalePlugin", "Scanner not initialized, cannot start scan");
-        return;
-    }
-    scanner->initializeAsyncScan();
-}
+void BLEScalePlugin::scan() { scanRequested = true; }
 
 void BLEScalePlugin::forget() { forgetRequested = true; }
 
@@ -295,7 +309,11 @@ void BLEScalePlugin::disconnect() {
         }
 
         scale = nullptr;
-        uuid = "";
+        scaleConnected.store(false);
+        {
+            std::lock_guard<std::mutex> lock(connectMutex);
+            uuid = "";
+        }
         doConnect = false;
         // Reset metadata caches so we re-emit change events when a new scale
         // connects (possibly a different model with different capabilities).
@@ -304,7 +322,7 @@ void BLEScalePlugin::disconnect() {
     }
 }
 
-void BLEScalePlugin::onProcessStart() const {
+void BLEScalePlugin::performTare() const {
     if (scale != nullptr && scale->isConnected()) {
         // Double tare with validation
         scale->tare();
@@ -314,6 +332,12 @@ void BLEScalePlugin::onProcessStart() const {
         if (scale != nullptr && scale->isConnected()) {
             scale->tare();
         }
+    }
+}
+
+void BLEScalePlugin::performStopTimer() const {
+    if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
+        scale->stopTimer();
     }
 }
 
@@ -334,16 +358,37 @@ void BLEScalePlugin::pollScaleMetadata() {
     }
 }
 
-void BLEScalePlugin::tare() const { onProcessStart(); }
+void BLEScalePlugin::tare() {
+    if (xTaskGetCurrentTaskHandle() == loopTaskHandle.load()) {
+        performTare();
+        return;
+    }
+    if (!scaleConnected.load()) {
+        return;
+    }
+    // Defer BLE GATT write off caller's task (e.g. async_tcp) so AsyncTCP task notifications
+    // cannot wake NimBLE's ulTaskNotifyTake() early and free ble_task_data_t on the stack (#1112).
+    tareRequestedAt.store(millis());
+    const uint32_t targetSeq = tareRequestSeq.fetch_add(1) + 1;
+    const unsigned long waitStart = millis();
+    while (tareDoneSeq.load() < targetSeq && (millis() - waitStart) < TARE_WAIT_TIMEOUT_MS) {
+        delay(10);
+    }
+}
 
 void BLEScalePlugin::establishConnection() {
     doConnect = false;
-    if (uuid.empty()) {
+    std::string targetUuid;
+    {
+        std::lock_guard<std::mutex> lock(connectMutex);
+        targetUuid = uuid;
+    }
+    if (targetUuid.empty()) {
         ESP_LOGE("BLEScalePlugin", "Cannot establish connection with empty UUID");
         return;
     }
 
-    ESP_LOGI("BLEScalePlugin", "Connecting to %s", uuid.c_str());
+    ESP_LOGI("BLEScalePlugin", "Connecting to %s", targetUuid.c_str());
     if (scanner == nullptr) {
         ESP_LOGE("BLEScalePlugin", "Scanner not initialized, cannot establish connection");
         return;
@@ -359,20 +404,20 @@ void BLEScalePlugin::establishConnection() {
     bool deviceFound = false;
 
     for (const auto &d : discoveredScales) {
-        if (d.getAddress().toString() == uuid) {
+        if (d.getAddress().toString() == targetUuid) {
             deviceFound = true;
 
             auto factory = RemoteScalesFactory::getInstance();
             if (factory == nullptr) {
                 ESP_LOGE("BLEScalePlugin", "RemoteScalesFactory instance is null");
-                emitConnectError(uuid, "unsupported");
+                emitConnectError(targetUuid, "unsupported");
                 return;
             }
 
             scale = factory->create(d);
             if (!scale) {
                 ESP_LOGE("BLEScalePlugin", "Connection to device %s failed", d.getName().c_str());
-                emitConnectError(uuid, "unsupported");
+                emitConnectError(targetUuid, "unsupported");
                 return;
             }
 
@@ -397,7 +442,7 @@ void BLEScalePlugin::establishConnection() {
             bool connectResult = scale->connect();
             if (!connectResult) {
                 ESP_LOGW("BLEScalePlugin", "Failed to connect to scale, retrying scan");
-                emitConnectError(uuid, "connect_failed");
+                emitConnectError(targetUuid, "connect_failed");
                 disconnect();
                 if (scanner != nullptr) {
                     scanner->initializeAsyncScan();
@@ -410,7 +455,7 @@ void BLEScalePlugin::establishConnection() {
                 if (pluginManager != nullptr) {
                     Event event;
                     event.id = "scale:connect:success";
-                    event.setString("address", String(uuid.c_str()));
+                    event.setString("address", String(targetUuid.c_str()));
                     event.setString("name", name);
                     pluginManager->trigger(event);
                 }
@@ -420,8 +465,8 @@ void BLEScalePlugin::establishConnection() {
     }
 
     if (!deviceFound) {
-        ESP_LOGW("BLEScalePlugin", "Device %s not found in discovered scales", uuid.c_str());
-        emitConnectError(uuid, "not_found");
+        ESP_LOGW("BLEScalePlugin", "Device %s not found in discovered scales", targetUuid.c_str());
+        emitConnectError(targetUuid, "not_found");
         if (scanner != nullptr) {
             scanner->initializeAsyncScan();
         }

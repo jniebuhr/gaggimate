@@ -4,7 +4,10 @@
 #include "remote_scales.h"
 #include "remote_scales_plugin_registry.h"
 #include <atomic>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <memory>
+#include <mutex>
 
 void on_ble_measurement(float value);
 
@@ -13,6 +16,9 @@ constexpr unsigned long UPDATE_INTERVAL_MS = 1000;
 constexpr unsigned long SCAN_WINDOW_MS = 5000;
 // Restart period of the continuous scale scan; NimBLE keeps advertisers whose scan response never arrived until the scan ends.
 constexpr unsigned long SCAN_REFRESH_MS = 60000;
+// Drop deferred tare requests older than this so a stalled loop never tares mid-shot.
+constexpr unsigned long TARE_REQUEST_MAX_AGE_MS = 500;
+constexpr unsigned long TARE_WAIT_TIMEOUT_MS = 500;
 
 class BLEScalePlugin : public Plugin {
   public:
@@ -48,7 +54,7 @@ class BLEScalePlugin : public Plugin {
     };
 
     std::vector<DiscoveredDevice> getDiscoveredScales() const;
-    void tare() const;
+    void tare();
 
     // Accessors for the native scale fields that drivers optionally expose
     // (see RemoteScales). Each returns a sentinel value if not supported.
@@ -67,7 +73,8 @@ class BLEScalePlugin : public Plugin {
 
   private:
     void update();
-    void onProcessStart() const;
+    void performTare() const;
+    void performStopTimer() const;
     void pollScaleMetadata();
 
     void maintainScan(unsigned long now);
@@ -75,13 +82,20 @@ class BLEScalePlugin : public Plugin {
     void emitScanComplete();
     void emitConnectError(const std::string &address, const char *reason);
 
-    bool active = false;
-    bool shutdownPending = false; // set on entering standby, consumed by loop() before disconnecting
-    bool doConnect = false;
+    std::atomic<bool> active{false};
+    std::atomic<bool> shutdownPending{false}; // set on entering standby, consumed by loop() before disconnecting
+    std::atomic<bool> doConnect{false};
+    std::mutex connectMutex;
     std::string uuid;
 
-    std::atomic<bool> scanRequested{false};   // set by scan() from any task, consumed in loop()
-    std::atomic<bool> forgetRequested{false}; // set by forget() from any task, consumed in loop()
+    std::atomic<TaskHandle_t> loopTaskHandle{nullptr};
+    std::atomic<bool> scaleConnected{false};
+    std::atomic<bool> scanRequested{false};      // set by scan() from any task, consumed in loop()
+    std::atomic<bool> forgetRequested{false};    // set by forget() from any task, consumed in loop()
+    std::atomic<uint32_t> tareRequestSeq{0};     // incremented by off-loop tare(), consumed in loop()
+    std::atomic<uint32_t> tareDoneSeq{0};        // updated by loop() after handling or expiring a tare request
+    std::atomic<unsigned long> tareRequestedAt{0};
+    std::atomic<bool> stopTimerRequested{false}; // set from off-loop brew:end, consumed in loop()
     bool scanWindowOpen = false;
     unsigned long scanDeadline = 0;
     unsigned long scanRunningSince = 0; // 0 = scanner not running
