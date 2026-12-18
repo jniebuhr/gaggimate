@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
 import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { Tooltip } from '../../components/Tooltip.jsx';
+import { DecimalInput } from '../../components/DecimalInput.jsx';
 import { ProfileMainInformation } from './ProfileMainInformation.jsx';
 import { getProfilePhases, removePhaseAt, updatePhaseAt } from './profilePhases.js';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -251,12 +252,11 @@ function Phase({ phase, index, onChange, onRemove, pressureAvailable }) {
           </label>
           <div className='input-group'>
             <label htmlFor={`phase-${index}-target`} className='input w-full'>
-              <input
+              <DecimalInput
                 id={`phase-${index}-target`}
                 className='grow'
-                type='number'
                 value={targetWeight}
-                onChange={e => onVolumetricTargetChange(parseFloat(e.target.value))}
+                onChange={val => onVolumetricTargetChange(val)}
                 aria-label={t`Target weight in grams`}
                 min='0'
                 step='0.1'
@@ -391,15 +391,12 @@ function Phase({ phase, index, onChange, onRemove, pressureAvailable }) {
             </label>
             <div className='input-group'>
               <label htmlFor={`phase-${index}-pressure`} className='input w-full'>
-                <input
+                <DecimalInput
                   id={`phase-${index}-pressure`}
                   className='grow'
-                  type='number'
                   step='0.01'
                   value={pressure}
-                  onChange={e =>
-                    onFieldChange('pump', { ...phase.pump, pressure: parseFloat(e.target.value) })
-                  }
+                  onChange={val => onFieldChange('pump', { ...phase.pump, pressure: val })}
                   aria-label={t`Pressure in bar`}
                   min='0'
                 />
@@ -413,15 +410,12 @@ function Phase({ phase, index, onChange, onRemove, pressureAvailable }) {
             </label>
             <div className='input-group'>
               <label htmlFor={`phase-${index}-flow`} className='input w-full'>
-                <input
+                <DecimalInput
                   id={`phase-${index}-flow`}
                   className='grow'
-                  type='number'
                   step='0.01'
                   value={flow}
-                  onChange={e =>
-                    onFieldChange('pump', { ...phase.pump, flow: parseFloat(e.target.value) })
-                  }
+                  onChange={val => onFieldChange('pump', { ...phase.pump, flow: val })}
                   aria-label={t`Flow rate in grams per second`}
                   min='0'
                 />
