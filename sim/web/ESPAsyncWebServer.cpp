@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <cctype>
 #include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -300,6 +301,9 @@ AsyncStaticWebHandler &AsyncWebServer::serveStatic(const char *uri, FS &fs, cons
 void AsyncWebServer::begin() {
     if (_listenFd >= 0)
         return;
+    // A client that closes its connection while a reply or a WebSocket frame is still being written to it would raise
+    // SIGPIPE and end the simulator; ignored, the write fails with EPIPE and only that connection is dropped.
+    signal(SIGPIPE, SIG_IGN);
     uint16_t port = _port < 1024 ? 8080 : _port; // avoid needing root for :80
     _listenFd = socket(AF_INET, SOCK_STREAM, 0);
     int yes = 1;
