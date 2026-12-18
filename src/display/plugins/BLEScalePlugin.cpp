@@ -121,7 +121,10 @@ void BLEScalePlugin::loop() {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
         controller->getSettings().setSavedScale("");
         controller->getSettings().setSavedScaleName("");
-        connectReq.pending = false;
+        {
+            std::lock_guard<std::mutex> lock(connectReq.mutex);
+            connectReq.pending = false;
+        }
         disconnect();
         if (active) {
             scan();
@@ -269,8 +272,8 @@ void BLEScalePlugin::connect(const std::string &uuid) {
     {
         std::lock_guard<std::mutex> lock(connectReq.mutex);
         connectReq.uuid = uuid;
+        connectReq.pending = true;
     }
-    connectReq.pending = true;
     if (controller->getSettings().getSavedScale() != uuid.c_str()) {
         controller->getSettings().setSavedScaleName("");
     }
@@ -315,8 +318,8 @@ void BLEScalePlugin::disconnect() {
         {
             std::lock_guard<std::mutex> lock(connectReq.mutex);
             connectReq.uuid = "";
+            connectReq.pending = false;
         }
-        connectReq.pending = false;
         // Reset metadata caches so we re-emit change events when a new scale
         // connects (possibly a different model with different capabilities).
         lastBatteryLevel = REMOTE_SCALES_BATTERY_UNKNOWN;
@@ -379,10 +382,10 @@ void BLEScalePlugin::tare() {
 }
 
 void BLEScalePlugin::establishConnection() {
-    connectReq.pending = false;
     std::string targetUuid;
     {
         std::lock_guard<std::mutex> lock(connectReq.mutex);
+        connectReq.pending = false;
         targetUuid = connectReq.uuid;
     }
     if (targetUuid.empty()) {
