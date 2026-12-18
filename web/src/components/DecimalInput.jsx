@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLingui } from '@lingui/react/macro';
 
 function toNumericBound(bound) {
   if (bound === undefined || bound === null || bound === '') return undefined;
@@ -6,9 +7,13 @@ function toNumericBound(bound) {
   return Number.isFinite(num) ? num : undefined;
 }
 
-function formatValue(value) {
+export function formatDecimalValue(value) {
   if (value === undefined || value === null || Number.isNaN(value)) return '';
-  return String(value);
+  if (typeof value !== 'number') return String(value);
+  const str = String(value);
+  if (!str.includes('e') && !str.includes('E')) return str;
+  const fixed = value.toFixed(10).replace(/\.?0+$/, '');
+  return fixed === '-0' ? '0' : fixed;
 }
 
 function stepDecimals(step) {
@@ -22,7 +27,7 @@ export function parseDecimalDraft(raw, min) {
   const trimmed = raw.trim().replace(',', '.');
   const minBound = toNumericBound(min);
   const allowNegative = minBound === undefined || minBound < 0;
-  const pattern = allowNegative ? /^-?\d*\.?\d*$/ : /^\d*\.?\d*$/;
+  const pattern = allowNegative ? /^-?\d*(?:\.\d*)?$/ : /^\d*(?:\.\d*)?$/;
   if (!pattern.test(trimmed)) return { valid: false, value: null };
   if (trimmed === '' || trimmed === '.' || trimmed === '-' || trimmed === '-.') {
     return { valid: true, value: null };
@@ -38,25 +43,6 @@ export function clampDecimal(num, min, max) {
   if (minBound !== undefined && out < minBound) out = minBound;
   if (maxBound !== undefined && out > maxBound) out = maxBound;
   return out;
-}
-
-export function getDecimalValidityMessage(raw, min, max, allowEmpty = false) {
-  if (allowEmpty && typeof raw === 'string' && raw.trim() === '') {
-    return '';
-  }
-  const parsed = parseDecimalDraft(raw, min);
-  if (!parsed.valid || parsed.value === null) {
-    return 'Please enter a valid number.';
-  }
-  const minBound = toNumericBound(min);
-  const maxBound = toNumericBound(max);
-  if (minBound !== undefined && parsed.value < minBound) {
-    return `Value must be greater than or equal to ${minBound}.`;
-  }
-  if (maxBound !== undefined && parsed.value > maxBound) {
-    return `Value must be less than or equal to ${maxBound}.`;
-  }
-  return '';
 }
 
 function resolveStepBase(draft, value, min) {
@@ -77,19 +63,37 @@ export function DecimalInput({
   allowEmpty = false,
   ...rest
 }) {
+  const { t } = useLingui();
   const inputRef = useRef(null);
   const [focused, setFocused] = useState(false);
-  const [draft, setDraft] = useState(() => formatValue(value));
+  const [draft, setDraft] = useState(() => formatDecimalValue(value));
 
-  const displayed = focused ? draft : formatValue(value);
+  const getValidityMessage = raw => {
+    if (allowEmpty && typeof raw === 'string' && raw.trim() === '') {
+      return '';
+    }
+    const parsed = parseDecimalDraft(raw, min);
+    if (!parsed.valid || parsed.value === null) {
+      return t`Please enter a valid number.`;
+    }
+    const minBound = toNumericBound(min);
+    const maxBound = toNumericBound(max);
+    if (minBound !== undefined && parsed.value < minBound) {
+      return t`Value must be greater than or equal to ${minBound}.`;
+    }
+    if (maxBound !== undefined && parsed.value > maxBound) {
+      return t`Value must be less than or equal to ${maxBound}.`;
+    }
+    return '';
+  };
+
+  const displayed = focused ? draft : formatDecimalValue(value);
 
   useEffect(() => {
     if (inputRef.current) {
-      inputRef.current.setCustomValidity(
-        getDecimalValidityMessage(displayed, min, max, allowEmpty),
-      );
+      inputRef.current.setCustomValidity(getValidityMessage(displayed));
     }
-  }, [displayed, min, max, allowEmpty]);
+  });
 
   const handleInput = e => {
     const raw = e.target.value;
@@ -103,7 +107,7 @@ export function DecimalInput({
       return;
     }
     setDraft(raw);
-    e.target.setCustomValidity(getDecimalValidityMessage(raw, min, max, allowEmpty));
+    e.target.setCustomValidity(getValidityMessage(raw));
     if (parsed.value !== null) {
       onChange(parsed.value);
     } else if (allowEmpty && raw.trim() === '') {
@@ -119,16 +123,16 @@ export function DecimalInput({
       if (clamped !== value) {
         onChange(clamped);
       }
-      const nextText = formatValue(clamped);
+      const nextText = formatDecimalValue(clamped);
       setDraft(nextText);
-      e.target.setCustomValidity(getDecimalValidityMessage(nextText, min, max, allowEmpty));
+      e.target.setCustomValidity(getValidityMessage(nextText));
     } else if (allowEmpty && draft.trim() === '') {
       setDraft('');
       e.target.setCustomValidity('');
     } else {
-      const restored = formatValue(value);
+      const restored = formatDecimalValue(value);
       setDraft(restored);
-      e.target.setCustomValidity(getDecimalValidityMessage(restored, min, max, allowEmpty));
+      e.target.setCustomValidity(getValidityMessage(restored));
     }
   };
 
@@ -142,9 +146,9 @@ export function DecimalInput({
     const decimals = stepDecimals(step);
     const next = clampDecimal(Number((base + delta).toFixed(decimals)), min, max);
     onChange(next);
-    const nextText = formatValue(next);
+    const nextText = formatDecimalValue(next);
     setDraft(nextText);
-    e.target.setCustomValidity(getDecimalValidityMessage(nextText, min, max, allowEmpty));
+    e.target.setCustomValidity(getValidityMessage(nextText));
   };
 
   return (
@@ -156,7 +160,7 @@ export function DecimalInput({
       value={displayed}
       onFocus={() => {
         setFocused(true);
-        setDraft(formatValue(value));
+        setDraft(formatDecimalValue(value));
       }}
       onInput={handleInput}
       onBlur={handleBlur}
