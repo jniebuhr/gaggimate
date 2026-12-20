@@ -138,8 +138,8 @@ components:
       properties:
         k:
           type: string
-          enum: [water, flush, switch, scaleConnected, scaleBattery, temperature, backflush, descaling]
-          description: Warning key
+          enum: [water, flush, switch, scaleConnected, scaleBattery, temperature, backflush, descaling, refill]
+          description: Warning key (refill indicates failed automatic boiler filling; fixed severity 1)
         l:
           type: integer
           enum: [0, 1, 2]

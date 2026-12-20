@@ -861,7 +861,7 @@ void DefaultUI::updateSystemStatus() {
 
 void DefaultUI::updateWarnings() {
     const WarningManager &wm = controller->getWarnings();
-    warnings.waterWarn(wm.isWarn(WARNING_WATER));
+    warnings.waterWarn(wm.isWarn(WARNING_WATER) || wm.isWarn(WARNING_REFILL));
     warnings.waterError(wm.isError(WARNING_WATER));
     warnings.flushWarn(wm.isWarn(WARNING_FLUSH));
     warnings.flushError(wm.isError(WARNING_FLUSH));

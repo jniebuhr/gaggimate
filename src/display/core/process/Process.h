@@ -16,6 +16,7 @@ class Process {
     virtual float getPumpValue() = 0;
 
     virtual void progress() = 0;
+    virtual void onStop() {}
 
     virtual bool isActive() = 0;
 

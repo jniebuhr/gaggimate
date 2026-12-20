@@ -262,6 +262,10 @@ msgstr "高级"
 msgid "Advanced hardware settings"
 msgstr "高级硬件设置"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "After steam"
+msgstr "蒸汽结束后"
+
 #: src/pages/SetupWizard/index.jsx
 msgid "After the restart, reconnect to your Wi-Fi network and open Settings → Machine to configure your machine before use."
 msgstr "重启后，请重新连接到你的 Wi-Fi 网络，并在使用前打开“设置 → 咖啡机”配置你的咖啡机。"
@@ -3178,6 +3182,10 @@ msgstr "旧版固件"
 #: src/pages/ShotHistory/index.jsx
 msgid "Oldest First"
 msgstr "最早优先"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "On startup"
+msgstr "开机时"
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "On startup (s)"
@@ -6212,6 +6220,10 @@ msgstr "水箱"
 #: src/utils/metricDefinitions.js
 msgid "Water Tank Level"
 msgstr "水箱水位"
+
+#: src/utils/warnings.js
+msgid "Boiler refill failed"
+msgstr "锅炉补水失败"
 
 #: src/utils/warnings.js
 msgid "Water tank low"

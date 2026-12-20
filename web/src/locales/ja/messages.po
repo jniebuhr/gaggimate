@@ -262,6 +262,10 @@ msgstr "詳細"
 msgid "Advanced hardware settings"
 msgstr "ハードウェアの詳細設定"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "After steam"
+msgstr "スチーム後"
+
 #: src/pages/SetupWizard/index.jsx
 msgid "After the restart, reconnect to your Wi-Fi network and open Settings → Machine to configure your machine before use."
 msgstr "再起動後、Wi-Fi ネットワークに再接続し、使用前に 設定 → マシン でマシンを設定してください。"
@@ -3178,6 +3182,10 @@ msgstr "古いファームウェア"
 #: src/pages/ShotHistory/index.jsx
 msgid "Oldest First"
 msgstr "古い順"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "On startup"
+msgstr "起動時"
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "On startup (s)"
@@ -6212,6 +6220,10 @@ msgstr "水タンク"
 #: src/utils/metricDefinitions.js
 msgid "Water Tank Level"
 msgstr "水タンクの水位"
+
+#: src/utils/warnings.js
+msgid "Boiler refill failed"
+msgstr "ボイラーへの給水に失敗しました"
 
 #: src/utils/warnings.js
 msgid "Water tank low"

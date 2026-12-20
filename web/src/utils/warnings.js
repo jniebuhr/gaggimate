@@ -33,6 +33,7 @@ export const WARNING_LEVELS = translated([
 
 // Keys match WarningManager on the firmware; icons are the same SVGs the display uses.
 export const WARNINGS = translated([
+  { key: 'refill', labelMsg: msg`Boiler refill failed`, icon: tintSlash },
   { key: 'water', labelMsg: msg`Water tank low`, settingKey: 'warnWaterLevel', icon: tintSlash },
   {
     key: 'temperature',

@@ -1,19 +1,24 @@
 #ifndef BOILERFILLPLUGIN_H
 #define BOILERFILLPLUGIN_H
 
+#include <atomic>
+#include <cstdint>
 #include <display/core/Plugin.h>
-
-struct Event;
 
 class BoilerFillPlugin : public Plugin {
   public:
     void setup(Controller *controller, PluginManager *pluginManager) override;
-    void loop() override {
-        // event-driven, nothing to poll
-    }
+    void loop() override;
 
   private:
+    enum class Request { None, Startup, AfterSteam };
+    bool pressureFill() const;
+    bool allowed() const;
+    void fail(const char *reason);
     Controller *controller = nullptr;
+    std::atomic<Request> pending{Request::None};
+    Request waiting = Request::None;
+    uint32_t waitingSince = 0;
 };
 
-#endif // BOILERFILLPLUGIN_H
+#endif

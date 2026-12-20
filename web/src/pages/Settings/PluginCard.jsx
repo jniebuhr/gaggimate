@@ -3,10 +3,13 @@ import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import homekitImage from '../../assets/homekit.png';
 import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
-import { ApiServiceContext } from '../../services/ApiService.js';
-import { useContext, useEffect, useState } from 'preact/hooks';
+import { computed } from '@preact/signals';
+import { machine, ApiServiceContext } from '../../services/ApiService.js';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useProfileList } from '../../services/hooks.js';
+
+const pressureAvailable = computed(() => machine.value.capabilities.pressure);
 
 const MAHLKONIG_MIN_RECIPES = 4;
 
@@ -91,6 +94,18 @@ export function PluginCard({
   updateAutoWakeupDay,
 }) {
   const { t } = useLingui();
+  const previousFillTimes = useRef({});
+  const pressureRefill = pressureAvailable.value && !machine.value.capabilities.dualBoiler;
+  const toggleFill = key => e => {
+    const seconds = Number(formData[key]);
+    if (Number.isFinite(seconds) && seconds > 0) previousFillTimes.current[key] = seconds;
+    const value = e.currentTarget.checked ? (previousFillTimes.current[key] ?? 5) : 0;
+    onChange(key)({ currentTarget: { value } });
+  };
+  const changeFillTime = key => e => {
+    if (e.currentTarget.valueAsNumber < 0) e.currentTarget.value = '0';
+    onChange(key)(e);
+  };
   const dayNames = [
     t`Monday`,
     t`Tuesday`,
@@ -264,34 +279,37 @@ export function PluginCard({
         </div>
         {formData.boilerFillActive && (
           <div className='border-base-300 mt-4 grid grid-cols-2 gap-4 border-t pt-4'>
-            <div className='form-control'>
-              <label htmlFor='startupFillTime' className='mb-2 block text-sm font-medium'>
-                <Trans>On startup (s)</Trans>
-              </label>
-              <input
-                id='startupFillTime'
-                name='startupFillTime'
-                type='number'
-                className='input input-bordered w-full'
-                placeholder='0'
-                value={formData.startupFillTime}
-                onChange={onChange('startupFillTime')}
-              />
-            </div>
-            <div className='form-control'>
-              <label htmlFor='steamFillTime' className='mb-2 block text-sm font-medium'>
-                <Trans>On steam deactivate (s)</Trans>
-              </label>
-              <input
-                id='steamFillTime'
-                name='steamFillTime'
-                type='number'
-                className='input input-bordered w-full'
-                placeholder='0'
-                value={formData.steamFillTime}
-                onChange={onChange('steamFillTime')}
-              />
-            </div>
+            {[
+              ['startupFillTime', pressureRefill ? t`On startup` : t`On startup (s)`],
+              ['steamFillTime', pressureRefill ? t`After steam` : t`On steam deactivate (s)`],
+            ].map(([key, label]) => (
+              <div key={key} className='form-control'>
+                <label htmlFor={key} className='mb-2 block text-sm font-medium'>
+                  {label}
+                </label>
+                {pressureRefill ? (
+                  <input
+                    id={key}
+                    name={key}
+                    type='checkbox'
+                    className='toggle toggle-primary'
+                    checked={formData[key] > 0}
+                    onChange={toggleFill(key)}
+                  />
+                ) : (
+                  <input
+                    id={key}
+                    name={key}
+                    type='number'
+                    min='0'
+                    className='input input-bordered w-full'
+                    placeholder='0'
+                    value={formData[key]}
+                    onChange={changeFillTime(key)}
+                  />
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>
