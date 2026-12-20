@@ -1,62 +1,107 @@
 #include "Settings.h"
+#include "MachineProfiles.h"
 
 #include <algorithm>
 #include <cmath>
 #include <display/util/ColorConversion.h>
+#include <memory>
+#include <nvs.h>
 #include <utility>
+
+std::vector<AutoWakeupSchedule> parseAutoWakeupSchedules(const String &serialized) {
+    std::vector<AutoWakeupSchedule> schedules;
+    int start = 0;
+    while (start < serialized.length()) {
+        int end = serialized.indexOf(';', start);
+        if (end == -1)
+            end = serialized.length();
+        const String entry = serialized.substring(start, end);
+        start = end + 1;
+        const int daysPos = entry.indexOf('|');
+        if (daysPos == -1)
+            continue;
+        const int offPos = entry.indexOf('|', daysPos + 1);
+        const String daysStr = offPos == -1 ? entry.substring(daysPos + 1) : entry.substring(daysPos + 1, offPos);
+        AutoWakeupSchedule schedule;
+        schedule.time = entry.substring(0, daysPos);
+        if (offPos != -1)
+            schedule.offTime = entry.substring(offPos + 1);
+        if (daysStr.length() == 7) {
+            for (int i = 0; i < 7; i++) {
+                schedule.days[i] = (daysStr.charAt(i) == '1');
+            }
+        }
+        schedules.push_back(schedule);
+    }
+    return schedules;
+}
+
+String serializeAutoWakeupSchedules(const std::vector<AutoWakeupSchedule> &schedules) {
+    String serialized = "";
+    for (size_t i = 0; i < schedules.size(); i++) {
+        if (i > 0)
+            serialized += ";";
+        serialized += schedules[i].time + "|";
+        for (int j = 0; j < 7; j++) {
+            serialized += schedules[i].days[j] ? "1" : "0";
+        }
+        if (!schedules[i].offTime.isEmpty())
+            serialized += "|" + schedules[i].offTime;
+    }
+    return serialized;
+}
 
 std::vector<AutoWakeupSchedule>
 PreferencesCodec<std::vector<AutoWakeupSchedule>>::read(Preferences &prefs, const char *key,
                                                         const std::vector<AutoWakeupSchedule> &def) {
-    String schedulesStr = prefs.getString(key, "");
-    std::vector<AutoWakeupSchedule> schedules;
-
-    if (schedulesStr.length() > 0) {
-        int start = 0;
-        int end = schedulesStr.indexOf(';');
-
-        while (end != -1 || start < schedulesStr.length()) {
-            String scheduleStr = (end != -1) ? schedulesStr.substring(start, end) : schedulesStr.substring(start);
-
-            int pipePos = scheduleStr.indexOf('|');
-            if (pipePos != -1) {
-                String timeStr = scheduleStr.substring(0, pipePos);
-                String daysStr = scheduleStr.substring(pipePos + 1);
-
-                AutoWakeupSchedule schedule;
-                schedule.time = timeStr;
-
-                if (daysStr.length() == 7) {
-                    for (int i = 0; i < 7; i++) {
-                        schedule.days[i] = (daysStr.charAt(i) == '1');
-                    }
-                }
-
-                schedules.push_back(schedule);
-            }
-
-            if (end == -1)
-                break;
-            start = end + 1;
-            end = schedulesStr.indexOf(';', start);
-        }
-    }
-
+    std::vector<AutoWakeupSchedule> schedules = parseAutoWakeupSchedules(prefs.getString(key, ""));
     return schedules.empty() ? def : schedules;
 }
 
 void PreferencesCodec<std::vector<AutoWakeupSchedule>>::write(Preferences &prefs, const char *key,
                                                               const std::vector<AutoWakeupSchedule> &value) {
-    String serialized = "";
-    for (size_t i = 0; i < value.size(); i++) {
-        if (i > 0)
-            serialized += ";";
-        serialized += value[i].time + "|";
-        for (int j = 0; j < 7; j++) {
-            serialized += value[i].days[j] ? "1" : "0";
-        }
+    prefs.putString(key, serializeAutoWakeupSchedules(value));
+}
+
+std::atomic<esp_err_t> MachineProfileSelectionCodec::lastError{ESP_OK};
+
+String MachineProfileSelectionCodec::read(Preferences &prefs, const char *key, const String &def) {
+    if (prefs.getType(key) != PT_BLOB)
+        return prefs.getString(key, def); // Existing firmware stored a string.
+    const size_t size = prefs.getBytesLength(key);
+    if (size == 0 || size > 3501)
+        return def;
+    std::unique_ptr<char[]> bytes(new (std::nothrow) char[size]);
+    if (!bytes || prefs.getBytes(key, bytes.get(), size) != size || bytes[size - 1] != '\0')
+        return def;
+    return String(bytes.get());
+}
+
+void MachineProfileSelectionCodec::write(Preferences &, const char *key, const String &value) {
+    // Use the NVS API here to retain the precise error; Preferences only returns a byte count.
+    nvs_handle_t handle;
+    esp_err_t error = nvs_open(PREFERENCES_KEY, NVS_READWRITE, &handle);
+    if (error == ESP_OK) {
+        error = nvs_set_blob(handle, key, value.c_str(), value.length() + 1);
+        if (error == ESP_OK)
+            error = nvs_commit(handle);
+        nvs_close(handle);
     }
-    prefs.putString(key, serialized);
+    lastError = error;
+}
+
+String Settings::getSaveError() const {
+    const esp_err_t error = MachineProfileSelectionCodec::lastError.load();
+    return error == ESP_OK ? String("Settings storage readback failed")
+                           : String("Machine profile storage: ") + esp_err_to_name(error);
+}
+
+bool Settings::setMachineProfileSelection(const String &value) {
+    String reference;
+    if (!machineProfileReference(value, reference))
+        return false;
+    machineProfileSelection.set(reference);
+    return true;
 }
 
 Settings::Settings() {
@@ -64,7 +109,36 @@ Settings::Settings() {
     for (auto *property : registry) {
         property->load(preferences);
     }
+    // Copy the saved brew gains once when upgrading to separate steam tuning.
+    if (steamPid.get().isEmpty()) {
+        const String brewPid = pid.get();
+        const int firstSeparator = brewPid.indexOf(',');
+        const int secondSeparator = brewPid.indexOf(',', firstSeparator + 1);
+        const int feedforwardSeparator = brewPid.indexOf(',', secondSeparator + 1);
+        steamPid.set(feedforwardSeparator >= 0 ? brewPid.substring(0, feedforwardSeparator) : brewPid);
+    }
+    // Migrate an older full snapshot without reapplying any machine values.
+    if (!setMachineProfileSelection(machineProfileSelection.get()))
+        ESP_LOGW("MachineProfile", "Could not convert saved profile reference; keeping the existing selection");
 
+    // Persist the initial copy, so later Cup scale edits remain independent.
+    if (!preferences.isKey("sd_pf_scale")) {
+        portafilterScale.initDefault("");
+        portafilterScale.set(smartDoseScale.get());
+    }
+
+    if (preferences.isKey("pss") && preferences.getType("pss") == PT_U8) {
+        preferredScaleSource.initDefault("");
+        preferredScaleSource.set("auto");
+        if (!preferences.isKey("sst"))
+            persistentSteamState.set(preferences.getBool("pss", false));
+    }
+    if (!preferences.isKey("steam_mode")) {
+        const bool independent = preferences.getBool("steam_ind", false);
+        const bool remember = preferences.getBool("rss", false);
+        defaultSteamMode.set(independent ? (remember ? 2 : 0) : 1);
+        defaultSteamMode.persist();
+    }
     // Legacy migrations: derive defaults for keys that were never persisted
     if (!preferences.isKey("sg_m")) {
         smartGrindMode.initDefault(smartGrindToggle.get() ? 1 : 0);
@@ -76,7 +150,16 @@ Settings::Settings() {
     if (!preferences.isKey("sr_i")) {
         sunriseIdle.initDefault(ColorConversion::toHex(sunriseR, sunriseG, sunriseB, sunriseW));
     }
+    // Installs from before the setup wizard already generated an AP password; don't send them through it
+    const bool setupKnown = preferences.isKey("setup_ok");
+    const bool legacyInstall = !setupKnown && preferences.isKey("wap");
     preferences.end();
+    logMachineProfile("Loaded", machineProfileSelection.get());
+    if (legacyInstall) {
+        setupDone.set(true);
+    } else if (!setupKnown) {
+        setupDone.persist(); // record "not done" now, or the AP password saved this boot reads as a legacy install next boot
+    }
 
     xTaskCreate(loopTask, "Settings::loop", configMINIMAL_STACK_SIZE * 6, this, 1, &taskHandle);
 }
@@ -86,11 +169,7 @@ void Settings::batchUpdate(const SettingsCallback &callback) {
     callback(this);
 }
 
-void Settings::save(bool noDelay) {
-    if (noDelay) {
-        doSave();
-    }
-}
+bool Settings::save(bool noDelay) { return !noDelay || doSave(); }
 
 void Settings::setTargetSteamTemp(const int target_steam_temp) { targetSteamTemp.set(target_steam_temp); }
 
@@ -139,6 +218,14 @@ void Settings::setStandbyTimeout(int standby_timeout) { standbyTimeout.set(stand
 
 void Settings::setPid(const String &pid) { this->pid.set(pid); }
 
+void Settings::setSteamPid(const String &pid) { steamPid.set(pid); }
+
+void Settings::setHeaterCoordinationEnabled(bool enabled) { heaterCoordinationEnabled.set(enabled); }
+
+void Settings::setHeaterHandoverMs(int handoverMs) {
+    heaterHandoverMs.set(std::clamp(handoverMs, MIN_HEATER_HANDOVER_MS, MAX_HEATER_HANDOVER_MS));
+}
+
 void Settings::setPumpModelCoeffs(const String &pumpModelCoeffs) { this->pumpModelCoeffs.set(pumpModelCoeffs); }
 
 void Settings::setPumpSlipCoeffs(const String &pumpSlipCoeffs) { this->pumpSlipCoeffs.set(pumpSlipCoeffs); }
@@ -159,6 +246,8 @@ void Settings::setOTAChannel(const String &otaChannel) { this->otaChannel.set(ot
 
 void Settings::setSavedScale(const String &savedScale) { this->savedScale.set(savedScale); }
 
+void Settings::setSavedScaleName(const String &savedScaleName) { this->savedScaleName.set(savedScaleName); }
+
 void Settings::setBoilerFillActive(bool boiler_fill_active) { boilerFillActive.set(boiler_fill_active); }
 
 void Settings::setStartupFillTime(int startup_fill_time) { startupFillTime.set(startup_fill_time); }
@@ -166,6 +255,8 @@ void Settings::setStartupFillTime(int startup_fill_time) { startupFillTime.set(s
 void Settings::setSteamFillTime(int steam_fill_time) { steamFillTime.set(steam_fill_time); }
 
 void Settings::setSmartGrindActive(bool smart_grind_active) { smartGrindActive.set(smart_grind_active); }
+
+void Settings::setSetupDone(bool setup_done) { setupDone.set(setup_done); }
 
 void Settings::setMahlkonigActive(bool mahlkonig_active) { mahlkonigActive.set(mahlkonig_active); }
 
@@ -336,16 +427,36 @@ void Settings::setIntegralGain(float integral_gain) { integralGain.set(integral_
 
 void Settings::setMaxPumpPower(float max_pump_power) { maxPumpPower.set(max_pump_power); }
 
-void Settings::doSave() {
+void Settings::setMinPumpPower(float min_pump_power) { minPumpPower.set(std::clamp(min_pump_power, 0.0f, 1.0f)); }
+
+bool Settings::doSave() {
+    // The periodic task and immediate WebUI saves share one Preferences handle.
+    std::lock_guard<std::mutex> lock(saveMutex);
     if (std::none_of(registry.begin(), registry.end(), [](const PropertyBase *property) { return property->isDirty(); })) {
-        return;
+        return true;
     }
     ESP_LOGI("Settings", "Saving changed settings");
-    preferences.begin(PREFERENCES_KEY, false);
+    if (!preferences.begin(PREFERENCES_KEY, false)) {
+        ESP_LOGE("Settings", "Could not open settings storage");
+        return false;
+    }
+    const bool profileChanged = machineProfileSelection.isDirty();
     for (auto *property : registry) {
         property->store(preferences);
     }
+    const bool profileSaved =
+        !profileChanged || (preferences.isKey("mc_profile") &&
+                            MachineProfileSelectionCodec::read(preferences, "mc_profile", "") == machineProfileSelection.get());
+    if (!profileSaved) {
+        // Property::store clears dirty before writing; keep a failed snapshot pending.
+        machineProfileSelection.persist();
+        ESP_LOGE("Settings", "Could not persist machine profile selection (free NVS entries: %u)",
+                 static_cast<unsigned>(preferences.freeEntries()));
+    }
     preferences.end();
+    if (profileChanged && profileSaved)
+        logMachineProfile("Selected", machineProfileSelection.get());
+    return profileSaved;
 }
 
 [[noreturn]] void Settings::loopTask(void *arg) {
@@ -354,4 +465,33 @@ void Settings::doSave() {
         settings->doSave();
         vTaskDelay(5000 / portTICK_PERIOD_MS);
     }
+}
+
+void Settings::setPersistentSteamState(bool enabled) {
+    persistentSteamState.set(enabled);
+    save(true);
+}
+
+gm::MachineHardwareSettings Settings::getMachineHardware() const {
+    auto value = defaultMachineHardware();
+    if (ntcBrewNominalResistance.get() > 0)
+        value.ntc_brew_nominal_resistance = ntcBrewNominalResistance.get();
+    if (ntcBrewSeriesResistance.get() > 0)
+        value.ntc_brew_series_resistance = ntcBrewSeriesResistance.get();
+    if (ntcBrewSupplyVoltage.get() > 0)
+        value.ntc_brew_supply_voltage = ntcBrewSupplyVoltage.get();
+    if (ntcBrewBeta.get() > 0)
+        value.ntc_brew_beta = ntcBrewBeta.get();
+    if (ntcSteamNominalResistance.get() > 0)
+        value.ntc_steam_nominal_resistance = ntcSteamNominalResistance.get();
+    if (ntcSteamSeriesResistance.get() > 0)
+        value.ntc_steam_series_resistance = ntcSteamSeriesResistance.get();
+    if (ntcSteamSupplyVoltage.get() > 0)
+        value.ntc_steam_supply_voltage = ntcSteamSupplyVoltage.get();
+    if (ntcSteamBeta.get() > 0)
+        value.ntc_steam_beta = ntcSteamBeta.get();
+    value.tank_level_enabled = tankLevelEnabled.get();
+    value.steam_level_enabled = steamLevelEnabled.get();
+    value.steam_level_debounce_checks = steamLevelDebounceChecks.get();
+    return value;
 }

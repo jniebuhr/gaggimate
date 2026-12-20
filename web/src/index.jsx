@@ -1,5 +1,13 @@
 import './style.css';
 import { initializeTheme } from './utils/themeManager.js';
+import { I18nProvider } from '@lingui/react';
+import { activateLocale, i18n } from './i18n.js';
+import { isApp } from './app/platform.js';
+import { hasConnected, initApp, onAppRendered } from './app/index.js';
+import { ConnectionGate } from './app/ConnectionGate.jsx';
+import { activeMachine, showMachineSetup } from './app/machines.js';
+import { MachineSetup } from './app/MachineSetup.jsx';
+import { checkSetup, setupNeeded } from './pages/SetupWizard/setupState.js';
 
 if (import.meta.env.DEV) {
   // Dev-only Preact warnings; stripped from production builds.
@@ -13,7 +21,6 @@ import lazy from 'preact-iso/lazy';
 
 import ApiService, { ApiServiceContext } from './services/ApiService.js';
 import { Navigation } from './components/Navigation.jsx';
-import { Spinner } from './components/Spinner.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
 
@@ -30,19 +37,27 @@ const ShotAnalyzer = lazy(() => import('./pages/ShotAnalyzer/index.jsx').then(m 
 const StatisticsPage = lazy(() =>
   import('./pages/Statistics/index.jsx').then(m => m.StatisticsPage),
 );
+// PURE lets the firmware build drop this app-only page entirely.
+const AppSettings = /* @__PURE__ */ lazy(() =>
+  import('./app/AppSettings.jsx').then(m => m.AppSettings),
+);
+const SetupWizard = lazy(() => import('./pages/SetupWizard/index.jsx').then(m => m.SetupWizard));
 const DashboardSettings = lazy(() =>
   import('./pages/DashboardSettings/index.jsx').then(m => m.DashboardSettings),
 );
 
-const apiService = new ApiService();
+// Created in boot() so the app knows which machine to connect to first.
+let apiService;
 const DESKTOP_NAV_COLLAPSED_STORAGE_KEY = 'gaggimate.desktopNavCollapsed';
 
 function readInitialDesktopNavCollapsed() {
+  // The drawer is an overlay below md, so it always starts closed there; the stored state is desktop-only.
+  if (globalThis.window?.innerWidth < 768) return true;
   const storage = globalThis.window?.localStorage;
   if (!storage) return true;
 
   try {
-    return storage.getItem(DESKTOP_NAV_COLLAPSED_STORAGE_KEY) === 'true';
+    return storage.getItem(DESKTOP_NAV_COLLAPSED_STORAGE_KEY) !== 'false';
   } catch {
     return true;
   }
@@ -57,20 +72,12 @@ const RedirectTo = to =>
     return null;
   };
 
-function RouteFallback() {
-  return (
-    <div className='flex w-full flex-row items-center justify-center py-16'>
-      <Spinner size={8} />
-    </div>
-  );
-}
-
 export function App() {
   const [navCollapsed, setNavCollapsed] = useState(readInitialDesktopNavCollapsed);
 
   useEffect(() => {
     const storage = globalThis.window?.localStorage;
-    if (!storage) return;
+    if (!storage || globalThis.window.innerWidth < 768) return;
 
     try {
       storage.setItem(DESKTOP_NAV_COLLAPSED_STORAGE_KEY, String(navCollapsed));
@@ -85,10 +92,21 @@ export function App() {
     return () => window.removeEventListener('open-mobile-nav', handleOpenNav);
   }, []);
 
+  const machineKey = activeMachine.value?.id;
+  useEffect(() => {
+    checkSetup({ fresh: isApp });
+  }, [machineKey]);
+
+  if (isApp && !activeMachine.value) return <MachineSetup mandatory />;
+  if (isApp && !hasConnected.value) {
+    return showMachineSetup.value ? <MachineSetup /> : <ConnectionGate />;
+  }
+
   return (
     <LocationProvider>
       <ApiServiceContext.Provider value={apiService}>
-        <div className='bg-base-300 flex h-screen overflow-hidden'>
+        {isApp && showMachineSetup.value && <MachineSetup />}
+        <div className='bg-base-300 flex h-screen overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]'>
           <Navigation
             collapsed={navCollapsed}
             onToggleCollapsed={() => setNavCollapsed(collapsed => !collapsed)}
@@ -98,34 +116,40 @@ export function App() {
               <div className='grid min-h-0 flex-1 grid-cols-1'>
                 <div className='min-h-0'>
                   <ErrorBoundary>
-                    <Router>
-                      <Route path='/' component={Home} />
-                      <Route path='/dashboard-settings' component={DashboardSettings} />
-                      <Route path='/profiles' component={ProfileList} />
-                      <Route path='/profiles/:id' component={ProfileEdit} />
-                      <Route path='/settings/:tab?' component={Settings} />
-                      {/* Legacy routes now live in settings tabs */}
-                      <Route path='/ota' component={RedirectTo('/settings/system')} />
-                      <Route path='/scales' component={RedirectTo('/settings/bluetooth')} />
-                      <Route path='/pidtune' component={RedirectTo('/settings/calibration')} />
-                      <Route path='/history' component={ShotHistory} />
-                      <Route path='/analyzer' component={ShotAnalyzer} />
-                      <Route path='/statistics' component={StatisticsPage} />
-                      <Route
-                        path='/statistics/:sourceAlias/:profileName'
-                        component={StatisticsPage}
-                      />
-                      <Route path='/analyzer/:source/:id' component={ShotAnalyzer} />{' '}
-                      {/*deep-link route (sorce & ID)*/}
-                      <Route default component={NotFound} />
-                    </Router>
+                    {setupNeeded.value ? (
+                      <SetupWizard />
+                    ) : (
+                      <Router>
+                        <Route path='/' component={Home} />
+                        <Route path='/setup' component={SetupWizard} />
+                        <Route path='/dashboard-settings' component={DashboardSettings} />
+                        <Route path='/profiles' component={ProfileList} />
+                        <Route path='/profiles/:id' component={ProfileEdit} />
+                        <Route path='/settings/:tab?' component={Settings} />
+                        {isApp && <Route path='/app-settings' component={AppSettings} />}
+                        {/* Legacy routes now live in settings tabs */}
+                        <Route path='/ota' component={RedirectTo('/settings/system')} />
+                        <Route path='/scales' component={RedirectTo('/settings/bluetooth')} />
+                        <Route path='/pidtune' component={RedirectTo('/settings/calibration')} />
+                        <Route path='/history' component={ShotHistory} />
+                        <Route path='/analyzer' component={ShotAnalyzer} />
+                        <Route path='/statistics' component={StatisticsPage} />
+                        <Route
+                          path='/statistics/:sourceAlias/:profileName'
+                          component={StatisticsPage}
+                        />
+                        {/* deep-link route (source and id) */}
+                        <Route path='/analyzer/:source/:id' component={ShotAnalyzer} />
+                        <Route default component={NotFound} />
+                      </Router>
+                    )}
                   </ErrorBoundary>
                 </div>
               </div>
             </div>
           </div>
           {navCollapsed && (
-            <div className='fab end-auto left-4 md:hidden landscape:hidden'>
+            <div className='fab end-auto bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] md:hidden landscape:hidden'>
               <button
                 className='btn btn-lg btn-circle btn-primary'
                 onClick={() => setNavCollapsed(false)}
@@ -140,7 +164,20 @@ export function App() {
   );
 }
 
-// Must be called before render
-initializeTheme();
+async function boot() {
+  if (isApp) await initApp();
+  apiService = new ApiService();
+  apiService.connect();
+  // Must be called before render
+  initializeTheme();
+  await activateLocale();
+  render(
+    <I18nProvider i18n={i18n}>
+      <App />
+    </I18nProvider>,
+    document.getElementById('app'),
+  );
+  if (isApp) onAppRendered(apiService);
+}
 
-render(<App />, document.getElementById('app'));
+boot();

@@ -8,7 +8,9 @@ static constexpr const char *NVS_PEER_KEY = "peer";
 void BleClientTransport::init(const String &deviceName) {
     NimBLEDevice::init(deviceName.c_str());
     NimBLEDevice::setPower(ESP_PWR_LVL_P9);
-    NimBLEDevice::setMTU(256);
+    NimBLEDevice::setMTU(BLE_MTU);
+    if (int rc = ble_gap_write_sugg_def_data_len(BLE_DLE_OCTETS, BLE_DLE_TIME_US); rc != 0)
+        ESP_LOGW(LOG_TAG, "Setting suggested data length failed: %d", rc);
     // Just Works bonding with LE Secure Connections, mirroring the controller.
     NimBLEDevice::setSecurityAuth(true, false, true);
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
@@ -23,7 +25,27 @@ void BleClientTransport::init(const String &deviceName) {
     scan();
 }
 
+void BleClientTransport::setSearchEnabled(bool enabled) {
+    if (_searchEnabled == enabled)
+        return;
+    _searchEnabled = enabled;
+    ESP_LOGI(LOG_TAG, "Controller search %s", enabled ? "resumed" : "paused");
+    if (_client == nullptr || _scanner == nullptr)
+        return;
+    if (enabled) {
+        if (!_client->isConnected())
+            scan();
+        return;
+    }
+    _readyForConnection = false;
+    _haveServerAddress = false;
+    if (_scanner->isScanning())
+        _scanner->stop();
+}
+
 void BleClientTransport::scan() {
+    if (!_searchEnabled)
+        return;
     _readyForConnection = false;
     _scanner->clearDuplicateCache();
     _scanner->setAdvertisedDeviceCallbacks(this, true);
@@ -38,14 +60,18 @@ void BleClientTransport::scan() {
 void BleClientTransport::maintain() {
     if (_client == nullptr || _scanner == nullptr)
         return; // init() failed to create the client/scanner
-    if (!_readyForConnection && !_client->isConnected() && !_scanner->isScanning()) {
+    if (!_searchEnabled || _readyForConnection || _client->isConnected())
+        return;
+    // The scan object is shared with the scale scanner, which would otherwise keep the controller's adverts to itself.
+    _scanner->setAdvertisedDeviceCallbacks(this, true);
+    if (!_scanner->isScanning()) {
         ESP_LOGI(LOG_TAG, "Scan stalled, restarting");
         scan();
     }
 }
 
 bool BleClientTransport::connectToServer() {
-    if (!_haveServerAddress)
+    if (!_haveServerAddress || !_searchEnabled)
         return false;
 
     ESP_LOGI(LOG_TAG, "Connecting to advertised device");
@@ -82,6 +108,10 @@ bool BleClientTransport::connectToServer() {
         }
     }
 
+    // ATT MTU does not enlarge link-layer packets. Request DLE on the machine
+    // link so telemetry needs fewer radio fragments when a BLE scale is also connected.
+    _client->setDataLen(BLE_DLE_OCTETS);
+
     NimBLERemoteService *service = _client->getService(NimBLEUUID(gm_proto::SERVICE_UUID));
     if (service == nullptr) {
         ESP_LOGE(LOG_TAG, "Service not found");
@@ -90,8 +120,30 @@ bool BleClientTransport::connectToServer() {
         return false;
     }
 
-    _writeChar = service->getCharacteristic(NimBLEUUID(gm_proto::RX_CHAR_UUID));
-    _notifyChar = service->getCharacteristic(NimBLEUUID(gm_proto::TX_CHAR_UUID));
+    _writeChar = nullptr;
+    _notifyChar = nullptr;
+    const std::vector<NimBLERemoteCharacteristic *> *characteristics = service->getCharacteristics(true);
+    for (NimBLERemoteCharacteristic *characteristic : *characteristics) {
+        if (characteristic->getUUID() == NimBLEUUID(gm_proto::RX_CHAR_UUID))
+            _writeChar = characteristic;
+        else if (characteristic->getUUID() == NimBLEUUID(gm_proto::TX_CHAR_UUID))
+            _notifyChar = characteristic;
+    }
+    // A link that dropped mid-discovery also yields no characteristics; that is not an old controller.
+    if (!_client->isConnected()) {
+        ESP_LOGW(LOG_TAG, "Link dropped during discovery, waiting for rescan");
+        _writeChar = nullptr;
+        _notifyChar = nullptr;
+        return false;
+    }
+    // RX is the first characteristic of current firmware, so an empty list or RX without TX means discovery failed.
+    if (characteristics->empty() || (_writeChar != nullptr && _notifyChar == nullptr)) {
+        ESP_LOGW(LOG_TAG, "Characteristic discovery failed, rescanning");
+        _writeChar = nullptr;
+        _client->disconnect();
+        scan();
+        return false;
+    }
     if (_writeChar == nullptr || _notifyChar == nullptr) {
         // Missing comms chars -> old/incompatible firmware; keep the link up so the separate OTA service stays reachable.
         ESP_LOGW(LOG_TAG, "Comms characteristics missing -- incompatible controller firmware (OTA only)");
@@ -125,6 +177,13 @@ bool BleClientTransport::connectToServer() {
         ESP_LOGW(LOG_TAG, "Link dropped during setup, waiting for rescan");
         _writeChar = nullptr;
         _notifyChar = nullptr;
+        return false;
+    }
+
+    // Another link won the race while we were connecting; hand the radio back.
+    if (!_searchEnabled) {
+        ESP_LOGI(LOG_TAG, "Search paused during setup, dropping the BLE link");
+        _client->disconnect();
         return false;
     }
 
@@ -263,6 +322,8 @@ bool BleClientTransport::isEncrypted() const {
 }
 
 void BleClientTransport::onResult(NimBLEAdvertisedDevice *advertisedDevice) {
+    if (!_searchEnabled)
+        return;
     if (_havePairedPeer) {
         // Our controller advertises directed PDUs, which carry no payload -- match on address alone.
         if (advertisedDevice->getAddress() != _pairedPeer)
@@ -282,9 +343,9 @@ void BleClientTransport::onResult(NimBLEAdvertisedDevice *advertisedDevice) {
         }
     }
     ESP_LOGI(LOG_TAG, "Found controller, ready to connect");
-    _scanner->stop();
     // Value-copy the address now -- the device object is freed when this callback returns (see header note).
     _serverAddress = advertisedDevice->getAddress();
+    _scanner->stop();
     _haveServerAddress = true;
     _readyForConnection = true;
 }

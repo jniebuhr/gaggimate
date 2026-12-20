@@ -42,8 +42,7 @@ BLEScalePlugin::~BLEScalePlugin() noexcept {
             scanner->stopAsyncScan();
             // Give it time to actually stop
             delay(50);
-            delete scanner;
-            scanner = nullptr;
+            scanner.reset();
         }
     } catch (...) {
         // Swallow: destructors must not propagate exceptions.
@@ -76,7 +75,7 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     TimemoreDotScalesPlugin::apply();
 
     // Initialize scanner with error handling
-    this->scanner = new (std::nothrow) RemoteScalesScanner();
+    this->scanner.reset(new (std::nothrow) RemoteScalesScanner());
     if (this->scanner == nullptr) {
         ESP_LOGE("BLEScalePlugin", "Failed to create RemoteScalesScanner - out of memory");
         return;
@@ -114,6 +113,16 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
 }
 
 void BLEScalePlugin::loop() {
+    if (forgetRequested.exchange(false) && controller != nullptr) {
+        ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
+        controller->getSettings().setSavedScale("");
+        controller->getSettings().setSavedScaleName("");
+        doConnect = false;
+        disconnect();
+        if (active) {
+            scan();
+        }
+    }
     if (doConnect && scale == nullptr) {
         establishConnection();
     }
@@ -132,6 +141,15 @@ void BLEScalePlugin::loop() {
         }
     }
     const unsigned long now = millis();
+    if (scanRequested.exchange(false)) {
+        // No running scan (scale connected, scanner missing) closes the window right away.
+        const bool scanning = scanner != nullptr && scanner->isScanRunning();
+        scanWindowOpen = true;
+        scanDeadline = now + (scanning ? SCAN_WINDOW_MS : 0);
+    }
+    if (scanWindowOpen && static_cast<long>(now - scanDeadline) >= 0) {
+        emitScanComplete();
+    }
     if (now - lastUpdate > UPDATE_INTERVAL_MS) {
         lastUpdate = now;
         update();
@@ -160,6 +178,13 @@ void BLEScalePlugin::update() {
             // Drivers reconnect inside update() with a blocking connect(); drop the scale and let the scan find it again
             // (GM-215).
             ESP_LOGW("BLEScalePlugin", "Scale connection lost, resuming scan");
+            if (pluginManager != nullptr) {
+                Event event;
+                event.id = "scale:disconnect";
+                event.setString("address", String(scale->getDeviceAddress().c_str()));
+                event.setString("name", String(scale->getDeviceName().c_str()));
+                pluginManager->trigger(event);
+            }
             disconnect();
             if (scanner != nullptr) {
                 scanner->initializeAsyncScan();
@@ -170,17 +195,41 @@ void BLEScalePlugin::update() {
         // Poll slow-changing metadata (battery, unit). Flow rate is
         // emitted inline with each weight measurement, not polled here.
         pollScaleMetadata();
-    } else if (controller->getSettings().getSavedScale() != "" && scanner != nullptr) {
-        // Protected scanner access with null checks
-        auto discoveredScales = scanner->getDiscoveredScales();
-        for (const auto &d : discoveredScales) {
-            if (d.getAddress().toString() == controller->getSettings().getSavedScale().c_str()) {
-                ESP_LOGI("BLEScalePlugin", "Connecting to last known scale");
-                connect(d.getAddress().toString());
-                break;
+    } else if (!doConnect && scanner != nullptr) {
+        if (controller->getSettings().getSavedScale() != "") {
+            auto discoveredScales = scanner->getDiscoveredScales();
+            for (const auto &d : discoveredScales) {
+                if (d.getAddress().toString() == controller->getSettings().getSavedScale().c_str()) {
+                    ESP_LOGI("BLEScalePlugin", "Connecting to last known scale");
+                    connect(d.getAddress().toString());
+                    return;
+                }
             }
         }
+        maintainScan(millis());
     }
+}
+
+// Keeps the scale scan alive and bounded while no scale is connected.
+void BLEScalePlugin::maintainScan(unsigned long now) {
+    if (!scanner->isScanRunning()) {
+        scanRunningSince = 0;
+        scanner->initializeAsyncScan();
+        return;
+    }
+    if (scanRunningSince == 0) {
+        scanRunningSince = now;
+        return;
+    }
+    // The NimBLE scan is shared: a client connect (EBUSY) or a host reset stops it behind the scanner's back.
+    if (!NimBLEDevice::getScan()->isScanning()) {
+        ESP_LOGW("BLEScalePlugin", "Scale scan stopped externally, restarting");
+    } else if (scanWindowOpen || now - scanRunningSince < SCAN_REFRESH_MS) {
+        return;
+    }
+    // stop() + clearResults() frees NimBLE's pending results, which otherwise grow for the whole session.
+    scanner->restartAsyncScan();
+    scanRunningSince = now;
 }
 
 void BLEScalePlugin::connect(const std::string &uuid) {
@@ -195,10 +244,14 @@ void BLEScalePlugin::connect(const std::string &uuid) {
 
     doConnect = true;
     this->uuid = uuid;
+    if (controller->getSettings().getSavedScale() != uuid.c_str()) {
+        controller->getSettings().setSavedScaleName("");
+    }
     controller->getSettings().setSavedScale(uuid.data());
 }
 
-void BLEScalePlugin::scan() const {
+void BLEScalePlugin::scan() {
+    scanRequested = true;
     if (scale != nullptr && scale->isConnected()) {
         return;
     }
@@ -207,6 +260,28 @@ void BLEScalePlugin::scan() const {
         return;
     }
     scanner->initializeAsyncScan();
+}
+
+void BLEScalePlugin::forget() { forgetRequested = true; }
+
+void BLEScalePlugin::emitScanComplete() {
+    scanWindowOpen = false;
+    if (pluginManager == nullptr) {
+        return;
+    }
+    const int count = scanner != nullptr ? static_cast<int>(scanner->getDiscoveredScales().size()) : 0;
+    pluginManager->trigger("scale:scan:complete", "count", count);
+}
+
+void BLEScalePlugin::emitConnectError(const std::string &address, const char *reason) {
+    if (pluginManager == nullptr) {
+        return;
+    }
+    Event event;
+    event.id = "scale:connect:error";
+    event.setString("address", String(address.c_str()));
+    event.setString("reason", String(reason));
+    pluginManager->trigger(event);
 }
 
 void BLEScalePlugin::disconnect() {
@@ -262,6 +337,7 @@ void BLEScalePlugin::pollScaleMetadata() {
 void BLEScalePlugin::tare() const { onProcessStart(); }
 
 void BLEScalePlugin::establishConnection() {
+    doConnect = false;
     if (uuid.empty()) {
         ESP_LOGE("BLEScalePlugin", "Cannot establish connection with empty UUID");
         return;
@@ -273,6 +349,10 @@ void BLEScalePlugin::establishConnection() {
         return;
     }
 
+    // Connecting aborts the scan, so end the UI's scan window now instead of at its deadline.
+    if (scanWindowOpen) {
+        emitScanComplete();
+    }
     scanner->stopAsyncScan();
 
     auto discoveredScales = scanner->getDiscoveredScales();
@@ -285,12 +365,14 @@ void BLEScalePlugin::establishConnection() {
             auto factory = RemoteScalesFactory::getInstance();
             if (factory == nullptr) {
                 ESP_LOGE("BLEScalePlugin", "RemoteScalesFactory instance is null");
+                emitConnectError(uuid, "unsupported");
                 return;
             }
 
             scale = factory->create(d);
             if (!scale) {
                 ESP_LOGE("BLEScalePlugin", "Connection to device %s failed", d.getName().c_str());
+                emitConnectError(uuid, "unsupported");
                 return;
             }
 
@@ -315,9 +397,22 @@ void BLEScalePlugin::establishConnection() {
             bool connectResult = scale->connect();
             if (!connectResult) {
                 ESP_LOGW("BLEScalePlugin", "Failed to connect to scale, retrying scan");
+                emitConnectError(uuid, "connect_failed");
                 disconnect();
                 if (scanner != nullptr) {
                     scanner->initializeAsyncScan();
+                }
+            } else {
+                const String name = scale->getDeviceName().c_str();
+                if (controller->getSettings().getSavedScaleName() != name) {
+                    controller->getSettings().setSavedScaleName(name);
+                }
+                if (pluginManager != nullptr) {
+                    Event event;
+                    event.id = "scale:connect:success";
+                    event.setString("address", String(uuid.c_str()));
+                    event.setString("name", name);
+                    pluginManager->trigger(event);
                 }
             }
             break;
@@ -326,6 +421,7 @@ void BLEScalePlugin::establishConnection() {
 
     if (!deviceFound) {
         ESP_LOGW("BLEScalePlugin", "Device %s not found in discovered scales", uuid.c_str());
+        emitConnectError(uuid, "not_found");
         if (scanner != nullptr) {
             scanner->initializeAsyncScan();
         }

@@ -19,10 +19,13 @@
 #include <display/plugins/BoilerFillPlugin.h>
 #include <display/plugins/CleaningSchedulePlugin.h>
 #include <display/plugins/LedControlPlugin.h>
+#include <display/plugins/SetupWizardPlugin.h>
 #include <display/plugins/ShotHistoryPlugin.h>
+#include <display/plugins/SmartDosePlugin.h>
 #include <display/plugins/SmartGrindPlugin.h>
 #include <display/plugins/WebUIPlugin.h>
 #include <display/plugins/mahlkonig/MahlkonigPlugin.h>
+#include <display/util/FsUtil.h>
 #ifndef GAGGIMATE_SIM // network/BLE plugins are device-only
 #include <display/plugins/BLEScalePlugin.h>
 #include <display/plugins/HomekitPlugin.h>
@@ -33,15 +36,15 @@
 #include <display/plugins/mDNSPlugin.h>
 #endif
 #include <display/util/PsramAllocator.h>
-#ifndef GAGGIMATE_HEADLESS
-#ifdef GAGGIMATE_SIM
+#if defined(GAGGIMATE_HEADLESS)
+#include <display/drivers/HeadlessDriver.h>
+#elif defined(GAGGIMATE_SIM)
 #include <SdlDriver.h> // desktop SDL panel stands in for the hardware drivers
 #else
 #include <Preferences.h>
 #include <display/drivers/AmoledDisplayDriver.h>
 #include <display/drivers/LilyGoDriver.h>
 #include <display/drivers/WaveshareDriver.h>
-#endif
 #endif
 
 const String LOG_TAG = F("Controller");
@@ -65,20 +68,19 @@ void Controller::setup() {
         Serial.println(F("An Error has occurred while mounting LittleFS"));
     }
 
-#ifndef GAGGIMATE_HEADLESS
     setupPanel();
-#endif
 
     pluginManager = new PluginManager();
     warnings.setup(this);
 #ifndef GAGGIMATE_HEADLESS
     ui = new DefaultUI(this, driver, pluginManager);
+#endif
     if (driver->supportsSDCard() && driver->installSDCard()) {
         sdcard = true;
         ESP_LOGI(LOG_TAG, "SD Card detected and mounted");
         ESP_LOGI(LOG_TAG, "Used: %lluMB, Capacity: %lluMB", SD_MMC.usedBytes() / 1024 / 1024, SD_MMC.cardSize() / 1024 / 1024);
+        seedSDCard();
     }
-#endif
     FS *fs = &LittleFS;
     if (sdcard) {
         fs = &SD_MMC;
@@ -115,9 +117,13 @@ void Controller::setup() {
 #ifndef GAGGIMATE_SIM
     pluginManager->registerPlugin(&BLEScales);
 #endif
+    if (settings.isSmartDoseActive()) {
+        pluginManager->registerPlugin(&SmartDose);
+    }
     pluginManager->registerPlugin(new LedControlPlugin());
     pluginManager->registerPlugin(new AutoWakeupPlugin());
     pluginManager->registerPlugin(new CleaningSchedulePlugin());
+    pluginManager->registerPlugin(new SetupWizardPlugin());
     pluginManager->setup(this);
 
     pluginManager->on("profiles:profile:save", [this](Event const &event) {
@@ -160,12 +166,39 @@ void Controller::connect() {
     initialized = true;
 }
 
-#ifndef GAGGIMATE_HEADLESS
+#if !defined(GAGGIMATE_HEADLESS) && !defined(GAGGIMATE_SIM)
 // NVS values for the cached panel detection result (GM-140) — only append, never renumber
 enum PanelModel : uint8_t { PANEL_UNKNOWN = 0, PANEL_LILYGO = 1, PANEL_AMOLED = 2, PANEL_WAVESHARE = 3 };
+#endif
+
+// Hidden, so an interrupted copy still counts as an empty card and is retried on next boot.
+static constexpr const char *SD_SEED_MARKER = "/.gm-seeding";
+
+void Controller::seedSDCard() {
+    if (!fs_util::isEmptyVolume(SD_MMC) && !SD_MMC.exists(SD_SEED_MARKER))
+        return;
+    ESP_LOGI(LOG_TAG, "Empty SD card, copying data from internal flash");
+    File marker = SD_MMC.open(SD_SEED_MARKER, "w");
+    if (marker)
+        marker.close();
+    bool ok = true;
+    for (const char *dir : {"/p", "/h", "/m"}) {
+        if (LittleFS.exists(dir))
+            ok = fs_util::copyTree(LittleFS, SD_MMC, dir) && ok;
+    }
+    if (ok) {
+        SD_MMC.remove(SD_SEED_MARKER);
+        ESP_LOGI(LOG_TAG, "SD card seeded from internal flash");
+    } else {
+        ESP_LOGE(LOG_TAG, "Failed to seed SD card from internal flash, retrying next boot");
+    }
+}
 
 void Controller::setupPanel() {
-#ifdef GAGGIMATE_SIM
+#if defined(GAGGIMATE_HEADLESS)
+    driver = HeadlessDriver::getInstance(); // no panel, only the board's SD slot and controller UART
+    driver->init();
+#elif defined(GAGGIMATE_SIM)
     driver = SdlDriver::getInstance(); // desktop SDL panel
     driver->init();
 #else
@@ -207,12 +240,18 @@ void Controller::setupPanel() {
             ESP.restart();
         }
     }
+    if (driver != nullptr && model == PANEL_AMOLED) {
+        ESP_LOGI(LOG_TAG, "AMOLED/OLED driver loaded, setting indicators visibility to inside position");
+        gaugeSetpointsInside = true;
+    } else {
+        ESP_LOGI(LOG_TAG, "Default LCD / LillyGo driver loaded, setting indicators visibility to outside position");
+        gaugeSetpointsInside = false;
+    }
     driver->init();
     panelPrefs.putUChar("driver", model);
     panelPrefs.end();
 #endif
 }
-#endif
 
 // Parse a comma-separated float string ("a,b,c,d") into `out`. Missing fields
 // are left at `def` -- used so pump-model coeffs can carry NaN to signal
@@ -236,18 +275,30 @@ static void parseFloatCsv(const String &csv, float *out, size_t count, float def
 }
 
 void Controller::setupBluetooth() {
+    // Boards plugged onto the controller PCB also offer a wired link; whichever link connects first is used.
+    if (driver->supportsUART()) {
+        const UartConf uart = driver->getUARTConf();
+        comms.enableUart(uart.rxPin, uart.txPin);
+    }
     comms.init("GPBLC");
     comms.onSendFailed([this]() { requestStateResend(); });
     comms.onConnectionChanged([this](bool connected) {
+        if (!connected)
+            hardwareSessionReady = false;
+        tankLevelKnown = false;
+        tofLevelKnown = false;
+        steamLevelKnown = false;
         controlStateSent = false;
         settleResendAt = 0;
         if (connected) {
+            waitingForController = false;
             applyConnectionPriority(true);
             requestStateResend();
         } else if (initialized) {
             pluginManager->trigger("controller:bluetooth:disconnect");
             waitingForController = true;
             setMode(MODE_STANDBY);
+            applyConnectionPriority(true);
         }
     });
     comms.onSystemInfo([this](const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
@@ -256,13 +307,17 @@ void Controller::setupBluetooth() {
     });
     comms.onIncompatibleController([this](const String &info) { onIncompatibleController(info); });
     pluginManager->on("ota:update:start", [this](Event const &event) {
-        if (event.getString("component") != "display") {
+        // A wired controller link needs no radio time, so the download keeps its Wi-Fi share.
+        if (event.getString("component") != "display" && comms.getLinkType() != LinkType::Uart) {
             connLowLatency = true;
             comms.setLowLatency(true);
             esp_coex_preference_set(ESP_COEX_PREFER_BT);
         }
     });
     pluginManager->on("ota:update:end", [this](Event const &) { applyConnectionPriority(true); });
+    pluginManager->on("history:shot:recorded", [this](Event const &) { comms.tare(); });
+    pluginManager->on("controller:brew:prestart", [this](Event const &) { comms.tareHardwareScale(); });
+    pluginManager->on("controller:grind:start", [this](Event const &) { comms.tareHardwareScale(); });
     comms.onSensorData([this](float temp, float temp2, float pressure, float puckFlow, float pumpFlow, float puckResistance,
                               float pumpPower, float heaterPower, float waterPumped) {
         onTempRead(temp);
@@ -279,10 +334,23 @@ void Controller::setupBluetooth() {
         pluginManager->trigger("pump:puck-resistance:change", "value", puckResistance);
         pluginManager->trigger("pump:volume:change", "value", waterPumped);
     });
+    comms.onMachineHardware([this](uint32_t hash, bool ready, bool error) {
+        const bool wasReady = isMachineHardwareReady();
+        appliedHardwareHash = hash;
+        hardwareSessionReady = ready;
+        hardwareConfigurationError = error;
+        if (!wasReady && isMachineHardwareReady() && !error)
+            requestStateResend();
+    });
+    comms.onTankLevel([this](bool present, bool full) {
+        tankLevelPresent = present;
+        tankLevelOK = full;
+        tankLevelKnown = present;
+    });
+    comms.onSteamLevel([this](bool low) { onSteamLevelRead(low); });
     comms.onButtonState([this](uint8_t index, bool pressed) {
         if (index == 3) {
-            ESP_LOGI("Controller", "Boiler water level changed: %d", pressed);
-            steamBoilerLow = pressed;
+            onSteamLevelRead(pressed);
             return;
         }
         ESP_LOGV(LOG_TAG, "Button %d changed to %d", index, pressed);
@@ -343,7 +411,13 @@ void Controller::setupBluetooth() {
         }
     });
     comms.onTofMeasurement([this](uint32_t value) {
+        if (value >= 0xFFFF) {
+            tofLevelKnown = false;
+            return;
+        }
         tofDistance = static_cast<int>(value);
+        lastTofReading = millis();
+        tofLevelKnown = true;
         ESP_LOGV(LOG_TAG, "Received new TOF distance: %d", tofDistance);
         pluginManager->trigger("controller:tof:change", "value", tofDistance);
     });
@@ -375,8 +449,9 @@ void Controller::onSystemInfo(const char *hardware, const char *version, uint32_
         pluginManager->trigger("controller:protocol:mismatch", "value", static_cast<int>(protocolVersion));
     } else {
         setPressureScale();
+        setMachineHardware();
         setScaleFactors();
-        setPidSettings();
+        setHeaterSettings();
         setPumpModelCoeffs();
         configResendUntil = millis() + CONFIG_RESEND_WINDOW_MS;
         lastConfigResend = millis();
@@ -463,7 +538,8 @@ void Controller::setupWifi() {
                          info.wifi_sta_authmode_change.new_mode);
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE);
-
+        WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+        WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
         WiFi.begin(settings.getWifiSsid(), settings.getWifiPassword());
         WiFi.setTxPower(WIFI_POWER_19_5dBm);
         for (int attempts = 0; attempts < WIFI_CONNECT_ATTEMPTS; attempts++) {
@@ -494,7 +570,9 @@ void Controller::setupWifi() {
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
         const bool secured = apPassword.length() >= WIFI_AP_PASSWORD_MIN_LENGTH;
-        WiFi.mode(WIFI_AP);
+        // APSTA keeps an idle station for setup-wizard network scans; it never connects until the next boot
+        WiFi.setAutoReconnect(false);
+        WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);
         WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
         WiFi.setTxPower(WIFI_POWER_19_5dBm);
@@ -558,7 +636,10 @@ void Controller::loop() {
     // and a spurious ACK then stops the reliable layer retrying. Re-send until it lands.
     if (comms.isConnected() && now < configResendUntil && (now - lastConfigResend) >= CONFIG_RESEND_INTERVAL_MS) {
         setPressureScale();
-        setPidSettings();
+        // Retry the hardware handshake too: until accepted, the controller
+        // deliberately ignores boiler commands. Matching ready settings are skipped.
+        setMachineHardware();
+        setHeaterSettings();
         setPumpModelCoeffs();
         lastConfigResend = now;
     }
@@ -611,7 +692,7 @@ void Controller::loopLogic() {
         if (currentProcess != nullptr) {
             updateLastAction();
             if (currentProcess->getType() == MODE_BREW) {
-                auto brewProcess = static_cast<BrewProcess *>(currentProcess);
+                auto brewProcess = static_cast<BrewProcess *>(currentProcess.get());
                 brewProcess->updatePressure(pressure);
                 brewProcess->updateFlow(currentPumpFlow);
                 brewProcess->updateWaterPumped(currentWaterPumped);
@@ -630,12 +711,12 @@ void Controller::loopLogic() {
         if (lastProcess != nullptr && lastProcess->isComplete() && !processCompleted && settings.isDelayAdjust()) {
             processCompleted = true;
             if (lastProcess->getType() == MODE_BREW) {
-                if (auto *brewProcess = static_cast<BrewProcess *>(lastProcess);
+                if (auto *brewProcess = static_cast<BrewProcess *>(lastProcess.get());
                     brewProcess->target == ProcessTarget::VOLUMETRIC) {
                     newBrewDelay = brewProcess->getNewDelayTime();
                 }
             } else if (lastProcess->getType() == MODE_GRIND) {
-                if (auto *grindProcess = static_cast<GrindProcess *>(lastProcess);
+                if (auto *grindProcess = static_cast<GrindProcess *>(lastProcess.get());
                     grindProcess->target == ProcessTarget::VOLUMETRIC) {
                     newGrindDelay = grindProcess->getNewDelayTime();
                 }
@@ -683,7 +764,7 @@ bool Controller::isUpdating() const { return updating; }
 
 bool Controller::isAutotuning() const { return autotuning; }
 
-bool Controller::isReady() const { return !isUpdating() && !isErrorState() && !isAutotuning(); }
+bool Controller::isReady() const { return !isUpdating() && !isErrorState() && !isAutotuning() && isMachineHardwareReady(); }
 
 const char *systemStateKey(SystemState state) {
     static const char *const KEYS[] = {"starting", "waiting", "ready", "updating", "autotuning", "mismatch", "error"};
@@ -745,22 +826,25 @@ void Controller::autotune(int testTime, int samples, int heaterWattage) {
 }
 
 void Controller::startProcess(Process *process) {
+    std::unique_ptr<Process> owned(process);
+    if (!isMachineHardwareReady()) {
+        return;
+    }
     std::vector<const char *> events;
     {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
-        startProcessLocked(process, events);
+        startProcessLocked(std::move(owned), events);
     }
     updateControl(); // queue the pump/valve command now instead of on the next logic cycle
     dispatchEvents(events);
 }
 
-void Controller::startProcessLocked(Process *process, std::vector<const char *> &events) {
+void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events) {
     if (isActiveLocked() || !isReady()) {
-        delete process;
         return;
     }
     processCompleted = false;
-    this->currentProcess = process;
+    this->currentProcess = std::move(process);
     applyConnectionPriority(); // shot started -> tight BLE interval
     events.push_back("controller:process:start");
     updateLastAction();
@@ -777,7 +861,11 @@ void Controller::applyConnectionPriority(bool force) {
     if (force || lowLatency != connLowLatency) {
         connLowLatency = lowLatency;
         comms.setLowLatency(lowLatency);
-        esp_coex_preference_set(lowLatency ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
+        const LinkType link = comms.getLinkType();
+        if (link == LinkType::None)
+            esp_coex_preference_set(ESP_COEX_PREFER_BALANCE); // searching must not lose every radio conflict to Wi-Fi
+        else
+            esp_coex_preference_set(lowLatency && link == LinkType::Ble ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
     }
 }
 
@@ -792,7 +880,7 @@ float Controller::getTargetTemp() const {
     case MODE_BREW:
     case MODE_GRIND: {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
-        Process *proc = currentProcess;
+        Process *proc = currentProcess.get();
         if (proc != nullptr && proc->isActive() && proc->getType() == MODE_BREW) {
             auto brewProcess = static_cast<BrewProcess *>(proc);
             return brewProcess->getTemperature();
@@ -807,7 +895,9 @@ float Controller::getTargetTemp() const {
 }
 
 float Controller::getTargetSteamTemp() const {
-    if (mode != MODE_STANDBY) {
+    if (brewHeaterTestActive)
+        return 0.0f;
+    if (mode != MODE_STANDBY && (!systemInfo.capabilities.dualBoiler || isSteamHeaterActive())) {
         return settings.getTargetSteamTemp();
     }
     return 0.0f;
@@ -835,6 +925,16 @@ void Controller::setPressureScale(void) {
     if (systemInfo.capabilities.pressure) {
         comms.sendPressureScale(settings.getPressureScaling());
     }
+}
+
+void Controller::setMachineHardware() {
+    if (!systemInfo.capabilities.dualBoiler || systemInfo.protocolMismatch)
+        return;
+    auto value = settings.getMachineHardware();
+    if (hardwareSessionReady && !hardwareConfigurationError && appliedHardwareHash == machineHardwareHash(value))
+        return;
+    value.restart_if_required = true;
+    comms.sendMachineHardware(value);
 }
 
 void Controller::setScaleFactors() {
@@ -871,14 +971,17 @@ void Controller::setPumpModelCoeffs(void) {
                                gearpumpEnabled ? settings.getCommutationGain() : DEFAULT_COMMUTATION_GAIN,
                                gearpumpEnabled ? settings.getConvergenceGain() : DEFAULT_CONVERGENCE_GAIN,
                                gearpumpEnabled ? settings.getIntegralGain() : DEFAULT_INTEGRAL_GAIN, settings.getMaxPumpPower(),
-                               slip[0], slip[1], slip[2], slip[3]);
+                               slip[0], slip[1], slip[2], slip[3], gearpumpEnabled ? settings.getMinPumpPower() : 0.0f);
     }
 }
 
-void Controller::setPidSettings() {
+void Controller::setHeaterSettings() {
     float pid[4];
     parseFloatCsv(settings.getPid(), pid, 4, 0.0f);
-    comms.sendPidSettings(pid[0], pid[1], pid[2], pid[3]);
+    float steamPid[3];
+    parseFloatCsv(settings.getSteamPid(), steamPid, 3, 0.0f);
+    comms.sendHeaterSettings(pid[0], pid[1], pid[2], pid[3], settings.isHeaterCoordinationEnabled(),
+                             static_cast<uint32_t>(settings.getHeaterHandoverMs()), steamPid[0], steamPid[1], steamPid[2]);
 }
 
 int Controller::getTargetGrindDuration() const { return settings.getTargetGrindDuration(); }
@@ -911,12 +1014,14 @@ void Controller::raiseSteamTemp() {
     float temp = getTargetSteamTemp();
     temp = constrain(temp + 1.0f, MIN_TEMP, MAX_TEMP);
     settings.setTargetSteamTemp(static_cast<int>(temp));
+    pluginManager->trigger("boiler:targetSteamTemperature:change", "value", temp);
 }
 
 void Controller::lowerSteamTemp() {
     float temp = getTargetSteamTemp();
     temp = constrain(temp - 1.0f, MIN_TEMP, MAX_TEMP);
     settings.setTargetSteamTemp(static_cast<int>(temp));
+    pluginManager->trigger("boiler:targetSteamTemperature:change", "value", temp);
 }
 
 void Controller::raiseBrewTarget() {
@@ -980,7 +1085,7 @@ void Controller::updateControl() {
     // can delete the process mid-computation (GM-147). comms sends are queued
     // (pumped from comms.loop()), so no cross-task blocking happens under the lock.
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    Process *proc = currentProcess;
+    Process *proc = currentProcess.get();
     bool active = isActiveLocked();
 
     float targetTemp = getTargetTemp();
@@ -1039,7 +1144,7 @@ void Controller::updateControl() {
     // stateful and every message is acknowledged, so re-sending unchanged values
     // each cycle is unnecessary; a periodic ping (see loop()) keeps the watchdog
     // fed when nothing changes. controlStateSent is cleared to force a full resend.
-    gm::Payload batch[8];
+    auto &batch = controlBatch;
     size_t count = 0;
     const bool full = !controlStateSent.exchange(true); // claim the flag first so a concurrent reset is never lost
     if (full || boiler != lastBoiler)
@@ -1059,7 +1164,16 @@ void Controller::updateControl() {
         // the dedicated valve must not start the brew pump or create a PumpProcess.
         water.open = waterValveActive;
 
-        if (!active && mode != MODE_STANDBY && steamBoilerLow) {
+        const int steamRefillMode = settings.getSteamRefillMode();
+        const bool steamLevelEnabled = settings.getSteamLevelEnabled();
+        const uint32_t steamRefillPostClearMs = settings.getSteamRefillPostClearSeconds() * 1000u;
+        if (steamRefillPostClear && millis() - steamRefillClearedAt >= steamRefillPostClearMs)
+            steamRefillPostClear = false;
+        if (steamRefillMode == 2) {
+            refill.open = mode != MODE_STANDBY && steamLevelEnabled && isSteamRefillTankLevelOK() &&
+                          (steamBoilerLow || steamRefillPostClear);
+        } else if (steamRefillMode == 1 && steamLevelEnabled && !active && mode != MODE_STANDBY &&
+                   (steamBoilerLow || steamRefillPostClear) && isSteamRefillTankLevelOK()) {
             targetPressure = 0.0f;
             targetFlow = 0.0f;
             relay.open = false;
@@ -1110,6 +1224,10 @@ void Controller::activate(bool ignoreWarnings) {
     // previously its Start action ran against a half-initialized BLE session.
     if (isActive() || !loaded || !comms.isConnected() || !isReady())
         return;
+    if (mode == MODE_BREW && profileManager->getSelectedProfile().phases.empty()) {
+        ESP_LOGW(LOG_TAG, "Brew requested but profile id %s has no phases", profileManager->getSelectedProfile().id.c_str());
+        return;
+    }
     // An error-level warning turns the start into a confirmation request; the UIs answer with activate(true).
     if (mode == MODE_BREW && !ignoreWarnings && warnings.hasError()) {
         pluginManager->trigger("controller:brew:confirm");
@@ -1172,7 +1290,14 @@ void Controller::deactivate() {
 // Runs for every ended process, stopped by hand or finished on its own: stop command, tare, then relax once they are ACKed.
 void Controller::afterDeactivate() {
     updateControl();
-    comms.tare();
+    bool shot;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        shot = lastProcess != nullptr && lastProcess->getType() == MODE_BREW &&
+               !static_cast<BrewProcess *>(lastProcess.get())->isUtility();
+    }
+    if (!shot)
+        comms.tare(); // shots tare on history:shot:recorded, once their final weight is written
     relaxPending = true;
     relaxRequestedAt = millis();
 }
@@ -1181,16 +1306,21 @@ void Controller::deactivateLocked(std::vector<const char *> &events) {
     if (currentProcess == nullptr) {
         return;
     }
-    delete lastProcess;
-    lastProcess = currentProcess;
-    currentProcess = nullptr;
+    lastProcess = std::move(currentProcess);
     bool utility = false;
+    // A process that was stopped by hand or ran out on time never stamped its own end; status reads elapsed time from it.
     if (lastProcess->getType() == MODE_BREW) {
-        utility = static_cast<BrewProcess *>(lastProcess)->isUtility();
+        auto *brew = static_cast<BrewProcess *>(lastProcess.get());
+        if (brew->finished == 0)
+            brew->finished = millis();
+        utility = brew->isUtility();
         if (!utility)
             flushPending = true; // a shot leaves grounds behind, a flush does not
         events.push_back("controller:brew:end");
     } else if (lastProcess->getType() == MODE_GRIND) {
+        auto *grind = static_cast<GrindProcess *>(lastProcess.get());
+        if (grind->finished == 0)
+            grind->finished = millis();
         events.push_back("controller:grind:end");
     }
     events.push_back("controller:process:end");
@@ -1213,8 +1343,7 @@ void Controller::clearLocked(std::vector<const char *> &events) {
     if (lastProcess != nullptr && lastProcess->getType() == MODE_BREW) {
         events.push_back("controller:brew:clear");
     }
-    delete lastProcess;
-    lastProcess = nullptr;
+    lastProcess.reset();
     currentVolumetricSource = VolumetricMeasurementSource::INACTIVE;
 #ifdef NIGHTLY_BUILD
     latestFlowEstimation = 0.0;
@@ -1278,6 +1407,8 @@ bool Controller::isBrewActive() const {
 int Controller::getMode() const { return mode; }
 
 void Controller::setMode(int newMode) {
+    if (systemInfo.capabilities.dualBoiler && (newMode == MODE_STEAM || newMode == MODE_WATER))
+        newMode = MODE_BREW;
     if (newMode == MODE_STANDBY) {
         waterValveActive = false;
         waterButtonPressed = false;
@@ -1285,13 +1416,23 @@ void Controller::setMode(int newMode) {
     Event modeEvent = pluginManager->trigger("controller:mode:change", "value", newMode);
     const int previousMode = mode;
     mode = modeEvent.getInt("value");
+    if (systemInfo.capabilities.dualBoiler) {
+        if (mode == MODE_STANDBY) {
+            if (previousMode != MODE_STANDBY && settings.getDefaultSteamMode() == 2)
+                settings.setPersistentSteamState(steamHeaterActive);
+            steamHeaterActive = false;
+        } else if (previousMode == MODE_STANDBY && mode == MODE_BREW) {
+            const int steamMode = settings.getDefaultSteamMode();
+            steamHeaterActive = steamMode == 1 || (steamMode == 2 && settings.getPersistentSteamState());
+        }
+    }
     if (mode == MODE_BREW && previousMode != MODE_BREW)
         flushPending = true; // entering brew mode, including wake-up from standby
     steamReady = false;
 
     updateLastAction();
     setTargetTemp(getTargetTemp());
-    setPidSettings();
+    setHeaterSettings();
 }
 
 void Controller::onTempRead(float temperature) {
@@ -1508,22 +1649,23 @@ bool Controller::isHardwareScaleHealthy() const {
 }
 
 void Controller::onFlush() {
+    if (!isMachineHardwareReady())
+        return;
     // Allocate outside the lock; reachable from the UI, AsyncTCP and BLE tasks (GM-147).
     const int duration = settings.getFlushDuration();
     Profile profile = FLUSH_PROFILE;
     profile.temperature = profileManager->getSelectedProfile().temperature;
     profile.phases[0].duration = duration > 0 ? duration : FLUSH_HOLD_MAX_DURATION_S; // 0 = hold, capped
-    auto *flush = new BrewProcess(profile, ProcessTarget::TIME, settings.getBrewDelay());
+    auto flush = std::make_unique<BrewProcess>(profile, ProcessTarget::TIME, settings.getBrewDelay());
     flush->holdPhase = duration == 0; // pump phase ends on onFlushRelease(), the drain phase still runs
     std::vector<const char *> events;
     {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
         if (isActiveLocked()) {
-            delete flush;
             return;
         }
         clearLocked(events);
-        startProcessLocked(flush, events);
+        startProcessLocked(std::move(flush), events);
         flushPending = false;
         events.push_back("controller:brew:start");
     }
@@ -1535,7 +1677,7 @@ void Controller::onFlush() {
 void Controller::onFlushRelease() {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
     if (currentProcess != nullptr && currentProcess->getType() == MODE_BREW) {
-        static_cast<BrewProcess *>(currentProcess)->release();
+        static_cast<BrewProcess *>(currentProcess.get())->release();
     }
 }
 
@@ -1583,9 +1725,11 @@ void Controller::onButtonEvent(uint8_t index, ButtonHandler::Event event) {
     case Event::LONG_PRESS_END:
         handleFlushButton(false);
         break;
-    case Event::CLICK_END: // momentary release only matters for a hold-to-flush
+    case Event::CLICK_END:
         if (behavior == "flush")
             onFlushRelease();
+        else if (behavior == "water" && systemInfo.capabilities.dualBoiler)
+            handleWaterButton(false);
         break;
     }
 }
@@ -1623,6 +1767,14 @@ void Controller::handleBrewButton(bool pressed) {
         break;
     case MODE_BREW:
         if (!isActive()) {
+#ifndef GAGGIMATE_HEADLESS
+            // Match the warning screen's Ignore action: a second momentary brew
+            // switch activation confirms the brew with activate(true).
+            if (settings.isMomentaryButtons() && ui != nullptr && ui->isBrewConfirmVisible()) {
+                activate(true);
+                break;
+            }
+#endif
             activate();
         } else if (settings.isMomentaryButtons()) { // second press stops the shot
             deactivate();
@@ -1642,6 +1794,11 @@ void Controller::handleBrewButton(bool pressed) {
 }
 
 void Controller::handleSteamButton(bool pressed) {
+    if (systemInfo.capabilities.dualBoiler) {
+        if (pressed)
+            toggleSteamHeater();
+        return;
+    }
     if (pressed) {
         if (getMode() != MODE_STEAM) {
             setMode(MODE_STEAM);
@@ -1729,8 +1886,7 @@ void Controller::handleProfileButton(bool pressed, const String &id) {
         return;
     }
     std::vector<String> profileIds = profileManager->listProfiles();
-    if (std::find(profileIds.begin(), profileIds.end(), id) != profileIds.end()) {
-        profileManager->selectProfile(id);
+    if (std::find(profileIds.begin(), profileIds.end(), id) != profileIds.end() && profileManager->selectProfile(id)) {
         activate();
     }
 }
@@ -1748,4 +1904,33 @@ void Controller::loopLogicTask(void *arg) {
         controller->loopLogic();
         xTaskDelayUntil(&lastWake, pdMS_TO_TICKS(controller->getMode() == MODE_STANDBY ? 1000 : PROGRESS_INTERVAL));
     }
+}
+
+void Controller::onSteamLevelRead(bool low) {
+    if (!steamLevelKnown.load() || steamBoilerLow != low)
+        ESP_LOGI("Controller", "Boiler water level: %s", low ? "low" : "OK");
+    if (steamBoilerLow && !low) {
+        steamRefillClearedAt = millis();
+        steamRefillPostClear = true;
+    }
+    if (low)
+        steamRefillPostClear = false;
+    steamBoilerLow = low;
+    steamLevelKnown = true;
+}
+
+void Controller::toggleSteamHeater() {
+    if (!isSteamControlsAvailable() || !systemInfo.capabilities.dualBoiler || mode == MODE_STANDBY)
+        return;
+    steamHeaterActive = !steamHeaterActive;
+    if (settings.getDefaultSteamMode() == 2)
+        settings.setPersistentSteamState(steamHeaterActive);
+    pluginManager->trigger(steamHeaterActive ? "boiler:steamHeater:activate" : "boiler:steamHeater:deactivate");
+}
+
+void Controller::toggleWaterValve() {
+    if (!systemInfo.capabilities.dualBoiler || mode == MODE_STANDBY)
+        return;
+    handleWaterButton(true);
+    handleWaterButton(false);
 }
