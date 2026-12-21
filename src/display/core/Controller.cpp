@@ -663,6 +663,11 @@ void Controller::loop() {
         pluginManager->trigger("controller:bluetooth:waiting");
     }
 
+    if (forgetControllerRequested.exchange(false)) {
+        ESP_LOGW(LOG_TAG, "Forgetting paired controller on user request");
+        comms.clearBonds();
+    }
+
     if (comms.isReadyForConnection() && comms.connectToServer()) {
         waitingForController = false;
     }
