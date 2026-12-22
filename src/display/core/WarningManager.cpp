@@ -14,6 +14,7 @@ const WarningInfo WARNING_INFO[WARNING_TYPE_COUNT] = {
     {"switch", "Steam switch is on"},      {"scaleConnected", "Scale not connected"},
     {"scaleBattery", "Scale battery low"}, {"temperature", "Temperature not stable"},
     {"backflush", "Backflush due"},        {"descaling", "Descaling due"},
+    {"refill", "Boiler refill failed"},
 };
 } // namespace
 
@@ -75,6 +76,8 @@ void WarningManager::evaluate() {
     active[WARNING_BACKFLUSH] = selectedProfile != BACKFLUSH_PROFILE_ID && CleaningSchedulePlugin::isBackflushDue(settings);
     active[WARNING_DESCALING] = selectedProfile != DESCALING_PROFILE_ID && CleaningSchedulePlugin::isDescalingDue(settings);
 
+    active[WARNING_REFILL] = refillFailed;
+    level[WARNING_REFILL] = WARNING_LEVEL_WARN;
     level[WARNING_WATER] = settings.getWarnWaterLevel();
     level[WARNING_FLUSH] = settings.getWarnFlush();
     level[WARNING_SWITCH] = settings.getWarnSteamSwitch();

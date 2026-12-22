@@ -10,6 +10,7 @@
 #include <display/core/ButtonHandler.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
+#include <display/core/process/PressureFillDetector.h>
 #include <display/core/process/Process.h>
 #include <display/drivers/Driver.h>
 #include <memory>
@@ -62,6 +63,17 @@ class Controller {
     void setTargetGrindVolume(double volume);
 
     int getMode() const;
+    FillSample getFillSample() const {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        return fillSample;
+    }
+    bool canSupplyFillWater() const {
+        if (tankLevelPresent)
+            return tankLevelKnown && tankLevelOK;
+        return !systemInfo.capabilities.tof ||
+               (tofLevelKnown && uint32_t(millis() - lastTofReading.load()) < ALBA_TANK_READING_TIMEOUT_MS &&
+                settings.getEmptyTankDistance() > settings.getFullTankDistance() && !isLowWaterLevel());
+    }
 
     float getTargetTemp() const;
     float getTargetSteamTemp() const;
@@ -78,7 +90,7 @@ class Controller {
     bool isSDCard() const { return sdcard; }
     virtual float getTargetPressure() const { return targetPressure; }
     virtual float getTargetFlow() const { return targetFlow; }
-    virtual float getCurrentPressure() const { return pressure; }
+    virtual float getCurrentPressure() const { return pressure.load(std::memory_order_relaxed); }
     virtual float getCurrentPuckFlow() const { return currentPuckFlow; }
     virtual float getCurrentPumpFlow() const { return currentPumpFlow; }
     virtual float getCurrentPumpPower() const { return currentPumpPower; }
@@ -90,7 +102,8 @@ class Controller {
     bool isTaskHealthy() const { return is_task_healthy(eTaskGetState(logicTaskHandle)); }
 
     void autotune(int testTime, int samples, int heaterWattage);
-    void startProcess(Process *process);
+    // Returns false (and deletes process) when the controller is busy or not ready.
+    bool startProcess(Process *process);
     // Dereferencing the returned pointers requires holding getProcessLock() — the
     // logic task and control entry points delete them at any time (GM-147).
     Process *getProcess() const { return currentProcess.get(); }
@@ -159,7 +172,7 @@ class Controller {
         if (tankLevelPresent)
             return tankLevelOK ? 100 : 0;
         float reversedLevel = static_cast<float>(settings.getEmptyTankDistance()) -
-                              static_cast<float>(std::min(settings.getEmptyTankDistance(), tofDistance));
+                              static_cast<float>(std::min(settings.getEmptyTankDistance(), tofDistance.load()));
         float range = static_cast<float>(settings.getEmptyTankDistance() - settings.getFullTankDistance());
         return static_cast<int>(std::min(reversedLevel / range * 100.0f, 100.0f));
     };
@@ -219,7 +232,7 @@ class Controller {
     // collect the event ids to fire; the public wrappers dispatch them after unlocking
     // so plugin handlers never run under the lock (avoids lock-order inversions).
     bool isActiveLocked() const { return currentProcess != nullptr && currentProcess->isActive(); }
-    void startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events);
+    bool startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events);
     void deactivateLocked(std::vector<const char *> &events);
     void afterDeactivate();
     // Relax the BLE interval only once the stop command has been acknowledged (see afterDeactivate()).
@@ -259,10 +272,11 @@ class Controller {
     ProfileManager *profileManager{};
     WarningManager warnings;
 
-    int mode = MODE_BREW;
+    std::atomic<int> mode{MODE_BREW};
+    FillSample fillSample;
     float currentTemp = 0.0f;
     float currentSteamTemp = 0.0f;
-    float pressure = 0.0f;
+    std::atomic<float> pressure{0.0f};
     float targetPressure = 0.0f;
     float currentPuckFlow = 0.0f;
     float currentPumpFlow = 0.0f;
@@ -272,7 +286,7 @@ class Controller {
     float currentCoffeeVolume = 0.0f;
     float currentWaterPumped = 0.0f;
     float targetFlow = 0.0f;
-    int tofDistance = 0;
+    std::atomic<int> tofDistance{0};
 
     SystemInfo systemInfo{};
 
@@ -352,8 +366,8 @@ class Controller {
     std::atomic<uint32_t> lastTofReading{0};
     std::atomic<bool> tankLevelKnown{false};
     std::atomic<bool> steamLevelKnown{false};
-    bool tankLevelPresent = false;
-    bool tankLevelOK = true;
+    std::atomic<bool> tankLevelPresent{false};
+    std::atomic<bool> tankLevelOK{true};
     unsigned long steamRefillClearedAt = 0;
     bool steamRefillPostClear = false;
     int error = 0;

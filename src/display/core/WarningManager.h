@@ -2,6 +2,7 @@
 #define WARNING_MANAGER_H
 
 #include <Arduino.h>
+#include <atomic>
 
 class Controller;
 
@@ -14,6 +15,7 @@ enum WarningType {
     WARNING_TEMPERATURE,
     WARNING_BACKFLUSH,
     WARNING_DESCALING,
+    WARNING_REFILL,
     WARNING_TYPE_COUNT
 };
 
@@ -25,6 +27,7 @@ class WarningManager {
   public:
     void setup(Controller *controller);
     void loop();
+    void setRefillFailed(bool failed) { refillFailed = failed; }
 
     bool isActive(WarningType type) const { return active[type]; }
     int getLevel(WarningType type) const { return level[type]; }
@@ -42,6 +45,7 @@ class WarningManager {
     void sampleTemperature();
     void evaluate();
 
+    std::atomic<bool> refillFailed{false};
     Controller *controller = nullptr;
     bool active[WARNING_TYPE_COUNT] = {false};
     int level[WARNING_TYPE_COUNT] = {0};

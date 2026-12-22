@@ -285,6 +285,10 @@ void Controller::setupBluetooth() {
     comms.onConnectionChanged([this](bool connected) {
         if (!connected)
             hardwareSessionReady = false;
+        {
+            std::lock_guard<std::recursive_mutex> guard(processMutex);
+            fillSample = {};
+        }
         tankLevelKnown = false;
         tofLevelKnown = false;
         steamLevelKnown = false;
@@ -322,6 +326,10 @@ void Controller::setupBluetooth() {
                               float pumpPower, float heaterPower, float waterPumped) {
         onTempRead(temp);
         onPressureRead(pressure);
+        {
+            std::lock_guard<std::recursive_mutex> guard(processMutex);
+            fillSample = {millis(), pressure, temp};
+        }
         this->currentSteamTemp = temp2;
         this->currentPuckFlow = puckFlow;
         this->currentPumpFlow = pumpFlow;
@@ -418,8 +426,8 @@ void Controller::setupBluetooth() {
         tofDistance = static_cast<int>(value);
         lastTofReading = millis();
         tofLevelKnown = true;
-        ESP_LOGV(LOG_TAG, "Received new TOF distance: %d", tofDistance);
-        pluginManager->trigger("controller:tof:change", "value", tofDistance);
+        ESP_LOGV(LOG_TAG, "Received new TOF distance: %d", tofDistance.load());
+        pluginManager->trigger("controller:tof:change", "value", tofDistance.load());
     });
     pluginManager->trigger("controller:bluetooth:init");
 }
@@ -830,29 +838,34 @@ void Controller::autotune(int testTime, int samples, int heaterWattage) {
     pluginManager->trigger("controller:autotune:start");
 }
 
-void Controller::startProcess(Process *process) {
+bool Controller::startProcess(Process *process) {
     std::unique_ptr<Process> owned(process);
     if (!isMachineHardwareReady()) {
-        return;
+        return false;
     }
     std::vector<const char *> events;
+    bool started = false;
     {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
-        startProcessLocked(std::move(owned), events);
+        started = startProcessLocked(std::move(owned), events);
     }
+    if (!started)
+        return false;
     updateControl(); // queue the pump/valve command now instead of on the next logic cycle
     dispatchEvents(events);
+    return true;
 }
 
-void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events) {
+bool Controller::startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events) {
     if (isActiveLocked() || !isReady()) {
-        return;
+        return false;
     }
     processCompleted = false;
     this->currentProcess = std::move(process);
     applyConnectionPriority(); // shot started -> tight BLE interval
     events.push_back("controller:process:start");
     updateLastAction();
+    return true;
 }
 
 void Controller::dispatchEvents(const std::vector<const char *> &events) {
@@ -1311,6 +1324,7 @@ void Controller::deactivateLocked(std::vector<const char *> &events) {
     if (currentProcess == nullptr) {
         return;
     }
+    currentProcess->onStop();
     lastProcess = std::move(currentProcess);
     bool utility = false;
     // A process that was stopped by hand or ran out on time never stamped its own end; status reads elapsed time from it.
@@ -1452,7 +1466,7 @@ void Controller::onPressureRead(float pressure) {
     if (isBrewActive())
         p = std::max(0.0f, p - settings.getPressureOffset());
     Event event = pluginManager->trigger("boiler:pressure:change", "value", p);
-    this->pressure = event.getFloat("value");
+    this->pressure.store(event.getFloat("value"), std::memory_order_relaxed);
 }
 
 void Controller::updateLastAction() { lastAction = millis(); }

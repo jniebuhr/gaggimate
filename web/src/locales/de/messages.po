@@ -279,6 +279,10 @@ msgstr "Erweitert"
 msgid "Advanced hardware settings"
 msgstr "Erweiterte Hardware-Einstellungen"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "After steam"
+msgstr "Nach dem Dampfen"
+
 #: src/pages/SetupWizard/index.jsx
 msgid "After the restart, reconnect to your Wi-Fi network and open Settings → Machine to configure your machine before use."
 msgstr "Verbinde dich nach dem Neustart wieder mit deinem Wi-Fi-Netzwerk und öffne Einstellungen → Maschine, um deine Maschine vor der Verwendung zu konfigurieren."
@@ -3349,6 +3353,10 @@ msgstr "Alte Firmware"
 #: src/pages/ShotHistory/index.jsx
 msgid "Oldest First"
 msgstr "Älteste zuerst"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "On startup"
+msgstr "Beim Start"
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "On startup (s)"
@@ -6465,6 +6473,10 @@ msgstr "Wassertank"
 #: src/utils/metricDefinitions.js
 msgid "Water Tank Level"
 msgstr "Füllstand Wassertank"
+
+#: src/utils/warnings.js
+msgid "Boiler refill failed"
+msgstr "Boiler konnte nicht nachgefüllt werden"
 
 #: src/utils/warnings.js
 msgid "Water tank low"

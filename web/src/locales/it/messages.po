@@ -283,6 +283,10 @@ msgstr "Avanzata"
 msgid "Advanced hardware settings"
 msgstr "Impostazioni hardware avanzate"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "After steam"
+msgstr "Dopo il vapore"
+
 #: src/pages/SetupWizard/index.jsx
 msgid "After the restart, reconnect to your Wi-Fi network and open Settings → Machine to configure your machine before use."
 msgstr "Dopo il riavvio, riconnettiti alla tua rete Wi-Fi e apri Impostazioni → Macchina per configurare la macchina prima dell'uso."
@@ -3353,6 +3357,10 @@ msgstr "Firmware obsoleto"
 #: src/pages/ShotHistory/index.jsx
 msgid "Oldest First"
 msgstr "Prima i meno recenti"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "On startup"
+msgstr "All'avvio"
 
 #: src/pages/Settings/PluginCard.jsx
 msgid "On startup (s)"
@@ -6469,6 +6477,10 @@ msgstr "Serbatoio dell'acqua"
 #: src/utils/metricDefinitions.js
 msgid "Water Tank Level"
 msgstr "Livello serbatoio dell'acqua"
+
+#: src/utils/warnings.js
+msgid "Boiler refill failed"
+msgstr "Riempimento della caldaia non riuscito"
 
 #: src/utils/warnings.js
 msgid "Water tank low"

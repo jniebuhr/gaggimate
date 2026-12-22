@@ -2,6 +2,29 @@
 
 This directory contains various utility scripts for development and debugging.
 
+## Boiler refill telemetry
+
+From the repository root, with Python 3.11+, `aiohttp` and a C++17 compiler:
+
+```sh
+python3 scripts/record_refill.py gaggimate.local refill.csv --timeout 120
+c++ -std=c++17 -Isrc scripts/replay_refill.cpp -o /tmp/replay_refill
+/tmp/replay_refill < refill.csv
+```
+
+The recorder only listens to WebSocket status events. It never commands the machine or overwrites a file.
+Start before pump activation and include idle samples on both sides. Record isolated refills: **any** positive
+pump power counts as a run, including brewing. `ms` is elapsed host time, `pr` pressure (bar), `pw` pump power,
+`ct` offset-corrected temperature (not raw probe temperature), `tt` target temperature, `fl` estimated pump flow,
+`wp` reported water pumped, `hp` heater power and `wl` tank level. Missing fields are blank.
+
+Replay compares observed pump duration with the original 8 bar / 1500 ms rule, the firmware detector
+(750 ms target / 1500 ms plateau) and experimental shorter holds (250 / 1000 ms). It reports the peak
+sample-to-sample pressure slope for analysis only. A missing threshold line means it was not observed.
+This tests pressure termination, not startup eligibility, tank interlocks or thermal behavior. WebSocket
+sampling and network jitter limit timing accuracy; a trace cannot establish actual fill level or predict
+what happens after an earlier stop. Do not tune sub-second holds from slow telemetry alone.
+
 ## Core Dump Analysis
 
 ### `analyze_coredump.py` / `analyze_coredump.sh`
