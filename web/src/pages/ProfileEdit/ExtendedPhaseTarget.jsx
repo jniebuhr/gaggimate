@@ -2,6 +2,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { DecimalInput } from '../../components/DecimalInput.jsx';
 
 export const TargetTypes = [
   {
@@ -68,15 +69,14 @@ export function ExtendedPhaseTarget({ onChange, target, index, onRemove }) {
                 {targetType.unitPosition === 'left' && (
                   <span aria-label={targetType.unit}>{targetType.unit}</span>
                 )}
-                <input
+                <DecimalInput
                   id={`phase-${index}-target-value`}
                   className='grow'
-                  type='number'
                   value={target.value || 0}
-                  onChange={e =>
+                  onChange={val =>
                     onChange({
                       ...target,
-                      value: parseFloat(e.target.value),
+                      value: val,
                     })
                   }
                   aria-label={t`Target value in ${unit}`}
