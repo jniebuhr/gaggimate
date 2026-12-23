@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildSubmitFormData,
+  changedFields,
+  withAutotunePid,
+} from '../src/pages/Settings/settingsForm.js';
+
+const loaded = {
+  pid: '58.397,1.027,249.055',
+  kf: '0',
+  targetSteamTemp: 150,
+  brewDelay: 1200,
+  homekit: true,
+  button0: '0',
+  button1: '1',
+  button2: '0',
+  buttonBehavior: '0,1,0',
+  autowakeupSchedules: '07:00|1111111',
+  deviceIp: '192.0.2.1',
+};
+
+const save = (form, { from = loaded, applied = new Set(), restart = false } = {}) =>
+  Object.fromEntries(buildSubmitFormData(changedFields(form, from, applied), restart));
+
+test('a save sends only the field that changed', () => {
+  assert.deepEqual(save({ ...loaded, targetSteamTemp: '140' }), { targetSteamTemp: '140' });
+});
+
+test('a value typed back to the loaded one is not sent', () => {
+  assert.deepEqual(save({ ...loaded, targetSteamTemp: '150' }), {});
+});
+
+test('a checkbox turned off is sent as off', () => {
+  assert.deepEqual(save({ ...loaded, homekit: false }), { homekit: '0' });
+});
+
+test('a restart is sent without unchanged fields', () => {
+  assert.deepEqual(save(loaded, { restart: true }), { restart: '1' });
+});
+
+test('imported or profile fields are sent even when they equal the loaded ones', () => {
+  assert.deepEqual(save(loaded, { applied: new Set(['brewDelay', 'homekit']) }), {
+    brewDelay: '1200',
+    homekit: '1',
+  });
+});
+
+test('a changed part of a combined setting sends the whole setting', () => {
+  assert.deepEqual(save({ ...loaded, kf: '0.5' }), {
+    pid: '58.397,1.027,249.055,0.5',
+    kf: '0.5',
+  });
+  assert.deepEqual(save({ ...loaded, button1: '0' }), {
+    button0: '0',
+    button1: '0',
+    button2: '0',
+    buttonBehavior: '0,0,0',
+  });
+});
+
+test('changed wake-up schedules are sent', () => {
+  assert.deepEqual(save({ ...loaded, autowakeupSchedules: '06:30|1111100' }), {
+    autowakeupSchedules: '06:30|1111100',
+  });
+});
+
+test('autotuned gains are shown and not sent back unless edited', () => {
+  const pid = '30.056,0.334,138.830,0.735';
+  const form = withAutotunePid({ ...loaded, targetSteamTemp: '140' }, pid);
+  assert.equal(form.pid, '30.056,0.334,138.830');
+  assert.equal(form.kf, '0.735');
+  assert.equal(form.targetSteamTemp, '140');
+
+  const fresh = withAutotunePid(loaded, pid);
+  assert.deepEqual(save(form, { from: fresh }), { targetSteamTemp: '140' });
+  assert.equal(save({ ...form, kf: '0.8' }, { from: fresh }).pid, '30.056,0.334,138.830,0.8');
+});
+
+test('a form that has not loaded, or a result without gains, is left as it is', () => {
+  const empty = {};
+  assert.equal(withAutotunePid(empty, '30.056,0.334,138.830,0.735'), empty);
+  assert.equal(withAutotunePid(loaded, undefined), loaded);
+});
