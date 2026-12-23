@@ -6,6 +6,7 @@ import {
   savedFormState,
   withAutotunePid,
   withEditedKey,
+  withoutGainKeys,
   withSchedules,
 } from '../src/pages/Settings/settingsForm.js';
 
@@ -54,6 +55,14 @@ test('gains the user typed are sent even when they equal the shown ones', () => 
   assert.deepEqual(save(loaded, { applied }), { pid: '58.397,1.027,249.055,0', kf: '0' });
   const other = new Set();
   assert.equal(withEditedKey(other, 'targetSteamTemp'), other);
+});
+
+test('an autotune result drops gains typed before it from the next save', () => {
+  const applied = withoutGainKeys(new Set(['pid', 'kf', 'targetSteamTemp']));
+  assert.deepEqual([...applied], ['targetSteamTemp']);
+  assert.deepEqual(save(loaded, { applied }), { targetSteamTemp: '150' });
+  const none = new Set(['brewDelay']);
+  assert.equal(withoutGainKeys(none), none);
 });
 
 test('a changed part of a combined setting sends the whole setting', () => {

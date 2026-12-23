@@ -51,6 +51,12 @@ export function withEditedKey(appliedKeys, key) {
   return key === 'pid' || key === 'kf' ? new Set([...appliedKeys, key]) : appliedKeys;
 }
 
+// An autotune result replaces the gains on the module and in the form, so earlier gains must not be sent on top of it.
+export function withoutGainKeys(appliedKeys) {
+  if (!appliedKeys.has('pid') && !appliedKeys.has('kf')) return appliedKeys;
+  return new Set([...appliedKeys].filter(key => key !== 'pid' && key !== 'kf'));
+}
+
 // Form fields that are parts of one stored setting, so a change to one part saves them all.
 const FIELD_GROUPS = [
   ['pid', 'kf'],

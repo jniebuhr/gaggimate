@@ -75,6 +75,7 @@ import {
   splitPidString,
   withAutotunePid,
   withEditedKey,
+  withoutGainKeys,
   withSchedules,
 } from './settingsForm.js';
 
@@ -253,6 +254,7 @@ export function Settings() {
     const listener = apiService.on('evt:autotune-result', msg => {
       setFormData(prev => withAutotunePid(prev, msg.pid));
       setLoadedData(prev => withAutotunePid(prev, msg.pid));
+      setAppliedKeys(withoutGainKeys);
     });
     return () => apiService.off('evt:autotune-result', listener);
   }, [apiService]);
@@ -357,6 +359,7 @@ export function Settings() {
       }
       if (smartDoseSaving || submitting) return;
       setSubmitting(true);
+      const submittedSchedules = autowakeupSchedules;
       const fields = changedFields(
         withSchedules(formData, autowakeupSchedules),
         loadedData,
@@ -375,7 +378,10 @@ export function Settings() {
         const saved = savedFormState(data, formData.standbyDisplayEnabled);
         updateSettingsCache(data);
         setFormData(saved.form);
-        setAutoWakeupSchedules(saved.schedules);
+        // Schedules edited while the save was out stay; they differ from the saved ones, so the next save sends them.
+        setAutoWakeupSchedules(current =>
+          current === submittedSchedules ? saved.schedules : current,
+        );
         setLoadedData(saved.loaded);
         setImportNotice(null);
         setAppliedKeys(new Set());
