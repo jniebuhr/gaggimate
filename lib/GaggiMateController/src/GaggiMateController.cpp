@@ -518,18 +518,33 @@ void GaggiMateController::detectAddon() {
         ESP_LOGE(LOG_TAG, "Could not initialize addon bus");
         return;
     }
+    uint8_t detectedAddr = 0;
     for (uint8_t addr = XL9555_SLAVE_ADDRESS0; addr <= XL9555_SLAVE_ADDRESS7; ++addr) {
         bus.beginTransmission(addr);
         if (bus.endTransmission() == 0) {
             ESP_LOGI(LOG_TAG, "Found an extension at address 0x%X", addr);
             if (addr == 0x26) {
-                ESP_LOGI(LOG_TAG, "Identified addon as Gearpump Addon");
-                gearpumpAddon =
-                    std::make_unique<GearpumpAddon>(addr, _config.ext3Pin, _config.ext2Pin, _config.ext1Pin, bus, sharedAdcBus);
+                detectedAddr = addr;
             }
         }
     }
+    if (detectedAddr == 0) {
+        for (uint8_t addr : {uint8_t(0x60), uint8_t(0x61)}) {
+            bus.beginTransmission(addr);
+            if (bus.endTransmission() == 0) {
+                ESP_LOGI(LOG_TAG, "Found direct MCP4725 at address 0x%X", addr);
+                detectedAddr = addr;
+                break;
+            }
+        }
+    }
+    if (detectedAddr != 0) {
+        ESP_LOGI(LOG_TAG, "Identified addon as Gearpump Addon (addr 0x%X)", detectedAddr);
+        gearpumpAddon =
+            std::make_unique<GearpumpAddon>(detectedAddr, _config.ext3Pin, _config.ext2Pin, _config.ext1Pin, bus, sharedAdcBus);
+    }
 }
+
 
 void GaggiMateController::handlePing() {
     if (errorState == ERROR_CODE_TIMEOUT) {
