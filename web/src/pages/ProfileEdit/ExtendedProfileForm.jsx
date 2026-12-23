@@ -1,3 +1,10 @@
+import {
+  AdaptiveToggle,
+  AdaptiveSettings,
+  AdaptivePhaseOptions,
+  PhaseProgram,
+} from './AdaptiveControls.jsx';
+import { adaptiveError, validProgram } from './brewProgram.js';
 import Card from '../../components/Card.jsx';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ExtendedProfileChart } from '../../components/ExtendedProfileChart.jsx';
@@ -17,6 +24,17 @@ export function ExtendedProfileForm(props) {
   const { data, onChange, onSave, saving = true, pressureAvailable = false } = props;
   const phases = getProfilePhases(data);
   const [currentPhaseIndex, setCurrentPhaseIndex] = useState(0);
+
+  const [storedDrafts, setDrafts] = useState({});
+  const drafts = Object.fromEntries(
+    Object.entries(storedDrafts).filter(
+      ([index, draft]) => phases[index] && phases[index].program === draft.source,
+    ),
+  );
+  const enabled = !!data.adaptive?.enabled;
+  const problem = adaptiveError(data.adaptive, phases, data.dose);
+  const invalidIndex = Object.keys(drafts).find(i => drafts[i].invalid);
+  const blocked = !!problem || invalidIndex !== undefined;
 
   const onFieldChange = (field, value) => {
     onChange({
@@ -40,7 +58,7 @@ export function ExtendedProfileForm(props) {
         {
           phase: 'brew',
           name: 'New Phase',
-          pump: 100,
+          pump: enabled ? { target: 'flow', flow: 0, pressure: 0 } : 100,
           valve: 1,
           duration: 0,
           transition: {
@@ -61,16 +79,38 @@ export function ExtendedProfileForm(props) {
       ...data,
       phases: removePhaseAt(phases, index),
     });
+    const remaining = {};
+    for (const [key, draft] of Object.entries(drafts)) {
+      const i = Number(key);
+      if (i !== index) remaining[i < index ? i : i - 1] = draft;
+    }
+    setDrafts(remaining);
     setCurrentPhaseIndex(0);
   };
 
   const currentPhase = phases[currentPhaseIndex];
 
+  const editProgram = text => {
+    let program;
+    let invalid = false;
+    if (text.trim()) {
+      try {
+        program = JSON.parse(text);
+        invalid = !validProgram(program);
+      } catch {
+        invalid = true;
+      }
+    }
+    const source = invalid ? currentPhase.program : program;
+    setDrafts({ ...drafts, [currentPhaseIndex]: { text, invalid, source } });
+    if (!invalid) onPhaseChange(currentPhaseIndex, { ...currentPhase, program });
+  };
+
   return (
     <form
       onSubmit={e => {
         e.preventDefault();
-        onSave(data);
+        if (!blocked) onSave(data);
       }}
     >
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-10'>
@@ -81,7 +121,27 @@ export function ExtendedProfileForm(props) {
           onChangeTemperature={e => onFieldChange('temperature', e.target.value)}
           onChangeDose={e => onFieldChange('dose', e.target.value)}
           onChangeUtility={e => onFieldChange('utility', !!e.target.checked)}
-        />
+        >
+          <AdaptiveToggle
+            settings={data.adaptive}
+            onChange={value => onFieldChange('adaptive', value)}
+          />
+          {!enabled && problem && (
+            <p role='alert' className='text-error text-sm'>
+              {problem} <Trans>Enable adaptive brew control to edit these settings.</Trans>
+            </p>
+          )}
+        </ProfileMainInformation>
+        {enabled && (
+          <AdaptiveSettings
+            settings={data.adaptive}
+            phases={phases}
+            dose={data.dose}
+            problem={problem}
+            onChange={value => onFieldChange('adaptive', value)}
+          />
+        )}
+
         <Card sm={10}>
           <ExtendedProfileChart
             data={{ ...data, phases }}
@@ -153,6 +213,40 @@ export function ExtendedProfileForm(props) {
               </p>
             )}
           </div>
+          {enabled && currentPhase && (
+            <div className='mt-4 space-y-4' key={currentPhaseIndex}>
+              <AdaptivePhaseOptions
+                phase={currentPhase}
+                settings={data.adaptive}
+                onChange={adaptive =>
+                  onPhaseChange(currentPhaseIndex, { ...currentPhase, adaptive })
+                }
+              />
+              <PhaseProgram
+                phase={currentPhase}
+                draft={drafts[currentPhaseIndex]}
+                editProgram={editProgram}
+              />
+            </div>
+          )}
+          {invalidIndex !== undefined && (
+            <p role='alert' className='text-error text-sm'>
+              <Trans>
+                Invalid program in phase {Number(invalidIndex) + 1}. Check JSON, names and
+                arguments.
+              </Trans>{' '}
+              <button
+                type='button'
+                className='btn btn-link btn-sm'
+                onClick={() => {
+                  if (!enabled) onFieldChange('adaptive', { ...data.adaptive, enabled: true });
+                  setCurrentPhaseIndex(Number(invalidIndex));
+                }}
+              >
+                <Trans>Edit program</Trans>
+              </button>
+            </p>
+          )}
         </Card>
       </div>
 
@@ -164,7 +258,7 @@ export function ExtendedProfileForm(props) {
           <button
             type='submit'
             className='btn btn-primary gap-2'
-            disabled={saving || phases.length === 0}
+            disabled={saving || blocked || phases.length === 0}
             aria-label={saving ? t`Saving profile...` : t`Save profile`}
           >
             <span>

@@ -55,12 +55,18 @@ export function createShotChartConfigs({
     { scaleId: 'yMain', label: 'bar / ml/s' },
     { scaleId: 'yMain', label: t`Phase`, side: 'center', yOffset: 0 },
   ];
-  const showWeightAxis = Boolean(showWeightSeries && visibility.weight);
+  const showWeightAxis = Boolean(
+    showWeightSeries &&
+      (visibility.weight ||
+        (visibility.retention && model.series.retention.length) ||
+        (visibility.retentionGuard && model.series.retentionGuard.length) ||
+        (visibility.predictedEndWeight && model.series.predictedEndWeight.length)),
+  );
   const rightAxisUnitLabels = [];
   if (showWeightAxis) {
     rightAxisUnitLabels.push({
       scaleId: 'yWeight',
-      label: 'g',
+      label: 'g / ml',
       side: 'right',
     });
   }
@@ -240,6 +246,61 @@ export function createShotChartConfigs({
       borderWidth: STANDARD_LINE_WIDTH,
       tension: 0.2,
       hidden: !showWeightSeries || !visibility.weight,
+    },
+    {
+      label: 'Scale outflow',
+      data: model.series.actualOutflow,
+      borderColor: colors.weightFlow,
+      backgroundColor: colors.weightFlow,
+      fill: false,
+      yAxisID: 'yMain',
+      pointRadius: 0,
+      borderWidth: THIN_LINE_WIDTH,
+      tension: 0.2,
+      borderDash: [5, 3],
+      hidden: !showWeightSeries || !visibility.actualOutflow || !model.series.actualOutflow.length,
+    },
+    {
+      label: 'Retained water',
+      data: model.series.retention,
+      borderColor: colors.puckFlow,
+      backgroundColor: colors.puckFlow,
+      fill: false,
+      yAxisID: 'yWeight',
+      pointRadius: 0,
+      borderWidth: THIN_LINE_WIDTH,
+      tension: 0.2,
+      borderDash: [5, 3],
+      hidden: !showWeightSeries || !visibility.retention || !model.series.retention.length,
+    },
+    {
+      label: 'Estimated pause',
+      data: model.series.retentionGuard,
+      borderColor: colors.pressure,
+      backgroundColor: colors.pressure,
+      fill: false,
+      yAxisID: 'yWeight',
+      pointRadius: 0,
+      borderWidth: STANDARD_LINE_WIDTH,
+      tension: 0,
+      hidden:
+        !showWeightSeries || !visibility.retentionGuard || !model.series.retentionGuard.length,
+    },
+    {
+      label: 'Predicted yield',
+      data: model.series.predictedEndWeight,
+      borderColor: colors.weight,
+      backgroundColor: colors.weight,
+      fill: false,
+      yAxisID: 'yWeight',
+      pointRadius: 0,
+      borderWidth: THIN_LINE_WIDTH,
+      borderDash: [4, 4],
+      tension: 0.2,
+      hidden:
+        !showWeightSeries ||
+        !visibility.predictedEndWeight ||
+        !model.series.predictedEndWeight.length,
     },
     {
       label: 'Weight Flow',
