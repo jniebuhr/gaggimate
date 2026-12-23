@@ -33,7 +33,6 @@ constexpr char DEFAULT_TIMEZONE[] = "Europe/Rome";
 constexpr char DEFAULT_HOME_ASSISTANT_TOPIC[] = "homeassistant";
 constexpr float DEFAULT_STEAM_PUMP_PERCENTAGE = 4.f;
 constexpr float DEFAULT_STEAM_PUMP_CUTOFF = 2.f;
-constexpr int WIFI_CONNECT_ATTEMPTS = 20;
 
 constexpr float DEFAULT_COMMUTATION_GAIN = 0.7f;
 constexpr float DEFAULT_CONVERGENCE_GAIN = 1.0f;
@@ -54,5 +53,17 @@ constexpr int WIFI_CONNECT_TIMEOUT_MS = 30000;
 constexpr int DEFAULT_WIFI_AP_TIMEOUT_MS = 600000;
 constexpr int DEFAULT_WIFI_AP_PASSWORD_LENGTH = 10; // generated AP password length (alphanumeric)
 constexpr int WIFI_AP_PASSWORD_MIN_LENGTH = 8;      // WPA2 minimum passphrase length
+
+// Station connect and AP-fallback retry: see Controller::connectStation() and Controller::loopApRetry().
+constexpr unsigned long WIFI_SCAN_WAIT_MS = 5000;         // boot scan for the configured SSID
+constexpr unsigned long WIFI_PINNED_CONNECT_MS = 8000;    // connect to the strongest AP (BSSID) first
+constexpr unsigned long WIFI_FALLBACK_CONNECT_MS = 10000; // then let the driver choose the AP
+constexpr unsigned long WIFI_AP_RETRY_BASE_MS = 180000;   // AP fallback: look for the home network every 3 min
+constexpr unsigned long WIFI_AP_RETRY_MAX_MS = 3600000;   // back off to at most 60 min between retries
+constexpr uint8_t WIFI_AP_RETRY_MAX_LEVEL = 5;            // 3, 6, 12, 24, 48 min, then the cap
+constexpr unsigned long WIFI_AP_RETRY_SCAN_TIMEOUT_MS = 15000;
+constexpr uint8_t WIFI_AP_RETRY_MAX_FAILURES = 5;       // stop retry restarts after 5 that did not connect
+constexpr int32_t WIFI_AP_RETRY_MIN_RSSI = -80;         // do not restart for a weaker signal
+constexpr unsigned long WIFI_AP_RETRY_IDLE_MS = 300000; // no restart within 5 min of a user action
 
 #endif // CONSTANTS_H
