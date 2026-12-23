@@ -107,6 +107,29 @@ export function withAutotunePid(formData, pidString) {
   return { ...formData, ...splitPidString(pidString) };
 }
 
+export function splitButtons(buttonBehavior) {
+  if (!buttonBehavior) return {};
+  const [button0, button1, button2] = buttonBehavior.split(',');
+  return { button0, button1, button2 };
+}
+
+export function withSchedules(form, schedules) {
+  return { ...form, autowakeupSchedules: serializeAutoWakeupSchedules(schedules) };
+}
+
+// The page after a save shows what the display stored, and compares the next save against it. The schedules are
+// replaced too: rows kept from before would differ from the stored ones and be sent again by the next save.
+export function savedFormState(data, standbyDisplayEnabled) {
+  const form = {
+    ...data,
+    ...(data.pid ? splitPidString(data.pid) : {}),
+    ...splitButtons(data.buttonBehavior),
+    standbyDisplayEnabled: data.standbyBrightness > 0 ? standbyDisplayEnabled : false,
+  };
+  const schedules = parseAutoWakeupSchedules(data.autowakeupSchedules);
+  return { form, schedules, loaded: withSchedules(form, schedules) };
+}
+
 export function parseAutoWakeupSchedules(autowakeupSchedules) {
   const defaultSchedule = [{ time: '07:00', days: [true, true, true, true, true, true, true] }];
   if (!autowakeupSchedules) {

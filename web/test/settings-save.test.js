@@ -3,7 +3,9 @@ import test from 'node:test';
 import {
   buildSubmitFormData,
   changedFields,
+  savedFormState,
   withAutotunePid,
+  withSchedules,
 } from '../src/pages/Settings/settingsForm.js';
 
 const loaded = {
@@ -57,6 +59,41 @@ test('a changed part of a combined setting sends the whole setting', () => {
     button2: '0',
     buttonBehavior: '0,0,0',
   });
+});
+
+test('turning the standby display off sends brightness 0', () => {
+  const from = { ...loaded, standbyDisplayEnabled: true, standbyBrightness: 40 };
+  assert.deepEqual(save({ ...from, standbyDisplayEnabled: false }, { from }), {
+    standbyDisplayEnabled: 'false',
+    standbyBrightness: '0',
+  });
+});
+
+test('a profile field the machine does not support is not sent', () => {
+  assert.deepEqual(
+    save({ ...loaded, steamPid: undefined }, { applied: new Set(['steamPid']) }),
+    {},
+  );
+});
+
+test('a second save does not send back schedules another client changed', () => {
+  // The page loaded 07:00; another client stored 06:30 before this page saved its steam temperature.
+  const response = {
+    pid: '58.397,1.027,249.055,0',
+    targetSteamTemp: 140,
+    brewDelay: 1200,
+    homekit: true,
+    buttonBehavior: '0,1,0',
+    standbyBrightness: 0,
+    autowakeupSchedules: '06:30|1111100',
+  };
+  const { form, schedules, loaded: after } = savedFormState(response, false);
+  assert.deepEqual(
+    save(withSchedules({ ...form, brewDelay: '1500' }, schedules), { from: after }),
+    {
+      brewDelay: '1500',
+    },
+  );
 });
 
 test('changed wake-up schedules are sent', () => {

@@ -69,9 +69,12 @@ import {
   CHECKBOX_KEYS,
   parseAutoWakeupSchedules,
   READ_ONLY_KEYS,
+  savedFormState,
   serializeAutoWakeupSchedules,
+  splitButtons,
   splitPidString,
   withAutotunePid,
+  withSchedules,
 } from './settingsForm.js';
 
 // Form-only fields that never come back from GET /api/settings.
@@ -88,12 +91,6 @@ const DEFAULT_SCALE_FACTOR_1 = -2500.0;
 const DEFAULT_SCALE_FACTOR_2 = 2500.0;
 const DEFAULT_HARDWARE_SCALE_SAMPLE_RATE_SPS = 10;
 const DEFAULT_HARDWARE_SCALE_FILTER_ALPHA = 0.8;
-
-function splitButtons(buttonBehavior) {
-  if (!buttonBehavior) return {};
-  const [button0, button1, button2] = buttonBehavior.split(',');
-  return { button0, button1, button2 };
-}
 
 function transformFetchedSettings(fetchedSettings) {
   if (!fetchedSettings) return {};
@@ -137,10 +134,6 @@ function transformFetchedSettings(fetchedSettings) {
     settingsWithToggle.kf = split.kf;
   }
   return settingsWithToggle;
-}
-
-function withSchedules(form, schedules) {
-  return { ...form, autowakeupSchedules: serializeAutoWakeupSchedules(schedules) };
 }
 
 function isTruthySetting(value) {
@@ -245,9 +238,10 @@ export function Settings() {
       setFormData(settingsWithToggle);
       setLoadedData(withSchedules(settingsWithToggle, parsedSchedules));
     } else {
+      const defaultSchedules = parseAutoWakeupSchedules();
       setFormData({});
-      setLoadedData({});
-      setAutoWakeupSchedules([{ time: '07:00', days: [true, true, true, true, true, true, true] }]);
+      setLoadedData(withSchedules({}, defaultSchedules));
+      setAutoWakeupSchedules(defaultSchedules);
     }
   }, [fetchedSettings]);
 
@@ -369,29 +363,18 @@ export function Settings() {
       const formDataToSubmit = buildSubmitFormData(fields, restart);
 
       try {
-        if (!(await confirmProfileApply(fields))) return;
+        if (!(await confirmProfileApply(formData, undefined, new Set(Object.keys(fields))))) return;
         let data = await requestSettings({
           method: 'POST',
           body: formDataToSubmit,
         });
         if (!restart && data.machineHardwareApplyPending) data = await waitForMachineHardware();
 
-        const splitPid = data.pid ? splitPidString(data.pid) : null;
-        const buttonFields = data.buttonBehavior ? splitButtons(data.buttonBehavior) : {};
-
-        const updatedData = {
-          ...data,
-          ...(splitPid !== null ? { pid: splitPid.pid, kf: splitPid.kf } : {}),
-          ...buttonFields,
-          standbyDisplayEnabled:
-            data.standbyBrightness > 0 ? formData.standbyDisplayEnabled : false,
-        };
-
+        const saved = savedFormState(data, formData.standbyDisplayEnabled);
         updateSettingsCache(data);
-        setFormData(updatedData);
-        setLoadedData(
-          withSchedules(updatedData, parseAutoWakeupSchedules(data.autowakeupSchedules)),
-        );
+        setFormData(saved.form);
+        setAutoWakeupSchedules(saved.schedules);
+        setLoadedData(saved.loaded);
         setImportNotice(null);
         setAppliedKeys(new Set());
       } catch (error) {
