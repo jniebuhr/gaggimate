@@ -49,8 +49,11 @@ export function ProfileEdit() {
     edited.current = true;
     setData(data);
   };
+  // The last try to save a new profile: its label, and the ids the machine had before it.
+  const creation = useRef(null);
   useEffect(() => {
     edited.current = false;
+    creation.current = null;
   }, [params.id]);
   useEffect(() => {
     async function fetchData() {
@@ -126,6 +129,20 @@ export function ProfileEdit() {
       console.log(data);
       let response;
       try {
+        if (!data.id) {
+          // The machine assigns the id. If its reply to an earlier try was lost, the profile may exist already: save over
+          // it instead of creating a second one.
+          const { profiles } = await apiService.request({ tp: 'req:profiles:list', minimal: true });
+          const last = creation.current;
+          const created =
+            last && profiles.find(p => p.label === last.label && !last.ids.includes(p.id));
+          if (created) {
+            data = { ...data, id: created.id };
+            setData(current => ({ ...current, id: created.id }));
+          } else {
+            creation.current = { label: data.label, ids: profiles.map(p => p.id) };
+          }
+        }
         response = await apiService.request({ tp: 'req:profiles:save', profile: data });
       } catch (error) {
         // No connection: let the user save again once it is back
