@@ -266,6 +266,10 @@ msgstr "Zu Favoriten hinzufügen"
 msgid "Address"
 msgstr "Adresse"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Adjust the display orientation to compensate for touchscreen mounting misalignment."
+msgstr "Passt die Ausrichtung der Anzeige an, um einen schief montierten Touchscreen auszugleichen."
+
 #: src/pages/Statistics/components/toolbar/subcomponents.jsx
 msgid "Advanced"
 msgstr "Erweitert"
@@ -1350,6 +1354,10 @@ msgstr "Standard-Wassertemperatur"
 msgid "Define behavior for physical buttons when pressed. Make sure they are wired to the buttons header. Pressing the brew and steam buttons together (or a third button wired to both) triggers the water button behavior."
 msgstr "Lege das Verhalten der physischen Tasten fest. Stelle sicher, dass sie am Tasten-Header angeschlossen sind. Werden Bezugs- und Dampftaste gleichzeitig gedrückt (oder eine dritte Taste, die mit beiden verbunden ist), wird das Verhalten der Wassertaste ausgelöst."
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "degrees"
+msgstr "Grad"
+
 #: src/pages/ProfileEdit/ProfileMainInformation.jsx
 msgid "degrees Celsius"
 msgstr "Grad Celsius"
@@ -1512,6 +1520,10 @@ msgstr "Trennen"
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Dismiss"
 msgstr "Ausblenden"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Display rotation offset"
+msgstr "Display-Drehversatz"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
@@ -4360,6 +4372,10 @@ msgstr "Erfordert einen Neustart des Controllers."
 #: src/components/MachineProfileFields.jsx
 msgid "Requires hardware configuration support."
 msgstr "Erfordert Unterstützung der Hardware-Konfiguration."
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Reset"
+msgstr "Zurücksetzen"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/ColumnControls.jsx
 msgid "Reset columns to system defaults?"

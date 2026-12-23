@@ -648,6 +648,12 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 settings->setThemeMode(request->arg("themeMode").toInt());
             if (request->hasArg("statusDisplayMode"))
                 settings->setStatusDisplayMode(request->arg("statusDisplayMode").toInt());
+            if (request->hasArg("displayRotationOffset")) {
+                // toFloat reads the number input's exponent form (1e2); bounding first keeps lroundf defined
+                const float degrees = request->arg("displayRotationOffset").toFloat();
+                settings->setDisplayRotationOffset(
+                    lroundf(fminf(fmaxf(degrees, MIN_DISPLAY_ROTATION_OFFSET), MAX_DISPLAY_ROTATION_OFFSET)));
+            }
             if (request->hasArg("albaRefillInterlock"))
                 settings->setAlbaRefillInterlock(request->arg("albaRefillInterlock") == "1");
             if (request->hasArg("sunriseIdle"))
@@ -822,6 +828,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
     doc["steamPumpCutoff"] = settings.getSteamPumpCutoff();
     doc["themeMode"] = settings.getThemeMode();
     doc["statusDisplayMode"] = settings.getStatusDisplayMode();
+    doc["displayRotationOffset"] = settings.getDisplayRotationOffset();
     doc["albaRefillInterlock"] = settings.getAlbaRefillInterlock();
     doc["sunriseIdle"] = settings.getSunriseIdle();
     doc["sunriseActive"] = settings.getSunriseActive();
