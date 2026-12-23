@@ -45,6 +45,12 @@ export const READ_ONLY_KEYS = [
   'machineProfileSupportedFields',
 ];
 
+// The display changes the gains by itself after an autotune, and a page that missed the result shows the older ones.
+// Gains the user types are therefore sent even when they equal the shown ones.
+export function withEditedKey(appliedKeys, key) {
+  return key === 'pid' || key === 'kf' ? new Set([...appliedKeys, key]) : appliedKeys;
+}
+
 // Form fields that are parts of one stored setting, so a change to one part saves them all.
 const FIELD_GROUPS = [
   ['pid', 'kf'],

@@ -5,6 +5,7 @@ import {
   changedFields,
   savedFormState,
   withAutotunePid,
+  withEditedKey,
   withSchedules,
 } from '../src/pages/Settings/settingsForm.js';
 
@@ -46,6 +47,13 @@ test('imported or profile fields are sent even when they equal the loaded ones',
     brewDelay: '1200',
     homekit: '1',
   });
+});
+
+test('gains the user typed are sent even when they equal the shown ones', () => {
+  const applied = withEditedKey(new Set(), 'pid');
+  assert.deepEqual(save(loaded, { applied }), { pid: '58.397,1.027,249.055,0', kf: '0' });
+  const other = new Set();
+  assert.equal(withEditedKey(other, 'targetSteamTemp'), other);
 });
 
 test('a changed part of a combined setting sends the whole setting', () => {

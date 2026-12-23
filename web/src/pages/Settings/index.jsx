@@ -74,6 +74,7 @@ import {
   splitButtons,
   splitPidString,
   withAutotunePid,
+  withEditedKey,
   withSchedules,
 } from './settingsForm.js';
 
@@ -263,6 +264,7 @@ export function Settings() {
   const onChange = key => {
     return e => {
       let value = e.currentTarget.value;
+      setAppliedKeys(prev => withEditedKey(prev, key));
       if (CHECKBOX_KEYS.includes(key)) {
         value = !formData[key];
       }
