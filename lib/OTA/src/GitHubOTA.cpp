@@ -138,6 +138,20 @@ void GitHubOTA::update(bool controller, bool display, OtaSender *controllerLink)
     ESP_LOGI(TAG, "No updates found\n");
 }
 
+bool GitHubOTA::flashLocalController(OtaSender *controllerLink) {
+    const char *TAG = "flashLocalController";
+    OtaWatchdogRelax watchdogRelax;
+    setPhase(PHASE_CONTROLLER_FW);
+    if (!_controller_ota.flashLocalFile(controllerLink)) {
+        ESP_LOGE(TAG, "Local controller update failed");
+        setPhase(PHASE_FAILED);
+        return false;
+    }
+    ESP_LOGI(TAG, "Local controller update successful");
+    setPhase(PHASE_FINISHED);
+    return true;
+}
+
 void GitHubOTA::setReleaseUrl(const String &release_url) { this->_release_url = release_url; }
 
 bool GitHubOTA::flashDisplayFirmware(const String &url) {

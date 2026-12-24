@@ -18,6 +18,7 @@ class ControllerOTA {
     void init(const ctr_progress_callback_t &progress_callback);
 
     bool update(OtaSender *sender, const String &release_url);
+    bool flashLocalFile(OtaSender *sender);
 
   private:
     bool downloadFile(const String &release_url);

@@ -27,6 +27,20 @@ bool ControllerOTA::update(OtaSender *sender, const String &release_url) {
     return transfer(*sender);
 }
 
+bool ControllerOTA::flashLocalFile(OtaSender *sender) {
+    if (sender == nullptr || !sender->isLinkUp()) {
+        ESP_LOGE("ControllerOTA", "Controller not connected, skipping local update");
+        return false;
+    }
+    if (!LittleFS.exists(CONTROLLER_FIRMWARE_PATH)) {
+        ESP_LOGE("ControllerOTA", "Local firmware file %s not found", CONTROLLER_FIRMWARE_PATH);
+        return false;
+    }
+    const bool ok = transfer(*sender);
+    LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
+    return ok;
+}
+
 bool ControllerOTA::downloadFile(const String &release_url) {
     File file = LittleFS.open(CONTROLLER_FIRMWARE_PATH, FILE_WRITE, true);
     if (!file) {

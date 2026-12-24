@@ -688,7 +688,15 @@ export function Settings() {
         <LazyCalibrationTab formData={formData} onChange={onChange} setField={setField} />
       )}
       {tab === 'bluetooth' && (isLoading ? <BluetoothTabSkeleton /> : <LazyBluetoothTab />)}
-      {tab === 'system' && (isLoading ? <SystemTabSkeleton /> : <LazySystemTab />)}
+      {tab === 'system' &&
+        (isLoading ? (
+          <SystemTabSkeleton />
+        ) : (
+          <LazySystemTab
+            localOtaEnabled={!!formData.localOtaEnabled}
+            onLocalOtaSaved={onSmartDoseSaved}
+          />
+        ))}
     </PageLayout>
   );
 }

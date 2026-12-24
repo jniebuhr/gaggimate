@@ -12,6 +12,9 @@
 #include <display/core/Plugin.h>
 #include <display/plugins/WebSocketHandler.h>
 #include <display/util/PsramAllocator.h>
+#ifndef GAGGIMATE_SIM
+#include <esp_ota_ops.h>
+#endif
 
 constexpr size_t UPDATE_CHECK_INTERVAL = 30 * 60 * 1000;
 constexpr size_t DNS_PERIOD = 50;
@@ -66,6 +69,10 @@ class WebUIPlugin : public Plugin {
     void handleProfileImage(AsyncWebServerRequest *request);
     void handleProfileImageBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
 
+    // Local wireless firmware upload (POST /api/ota/upload?cp=display|controller)
+    void handleLocalOtaUpload(AsyncWebServerRequest *request);
+    void handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
+
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
     WebSocketHandler wsHandler;
@@ -87,6 +94,19 @@ class WebUIPlugin : public Plugin {
     AsyncWebServerRequest *imageUploadRequest = nullptr;
     File imageUploadFile;
     String imageUploadError;
+
+    // Local OTA upload state (display partition stream or LittleFS staging for BLE controller flash)
+    AsyncWebServerRequest *otaUploadRequest = nullptr;
+#ifndef GAGGIMATE_SIM
+    esp_ota_handle_t otaUploadHandle = 0;
+    const esp_partition_t *otaUploadPartition = nullptr;
+#endif
+    File otaUploadFile;
+    String otaUploadError;
+    int otaUploadStatus = 400;
+    String otaUploadComponent;
+    bool localControllerOtaPending = false;
+    unsigned long pendingRestartAt = 0;
 };
 
 #endif // WEBUIPLUGIN_H
