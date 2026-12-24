@@ -300,6 +300,7 @@ void Controller::setupBluetooth() {
             // End the running process too: setMode() alone keeps it active, and the resend after a reconnect
             // would drive its valve and pump again while the UI shows standby.
             activateStandby();
+            applyConnectionPriority(true);
         }
     });
     comms.onSystemInfo([this](const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
@@ -664,6 +665,11 @@ void Controller::loop() {
         pluginManager->trigger("controller:bluetooth:waiting");
     }
 
+    if (forgetControllerRequested.exchange(false)) {
+        ESP_LOGW(LOG_TAG, "Forgetting paired controller on user request");
+        comms.clearBonds();
+    }
+
     if (comms.isReadyForConnection() && comms.connectToServer()) {
         waitingForController = false;
     }
@@ -862,8 +868,11 @@ void Controller::applyConnectionPriority(bool force) {
     if (force || lowLatency != connLowLatency) {
         connLowLatency = lowLatency;
         comms.setLowLatency(lowLatency);
-        const bool radioLink = comms.getLinkType() != LinkType::Uart;
-        esp_coex_preference_set(lowLatency && radioLink ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
+        const LinkType link = comms.getLinkType();
+        if (link == LinkType::None)
+            esp_coex_preference_set(ESP_COEX_PREFER_BALANCE); // searching must not lose every radio conflict to Wi-Fi
+        else
+            esp_coex_preference_set(lowLatency && link == LinkType::Ble ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
     }
 }
 

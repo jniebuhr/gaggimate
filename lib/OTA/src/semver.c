@@ -415,8 +415,10 @@ int semver_satisfies_patch(semver_t x, semver_t y) { return x.major == y.major &
  * - `<=` - Lower or equal to
  * - `<`  - Lower than
  * - `>`  - Higher than
- * - `^`  - Caret comparison (see https://docs.npmjs.com/misc/semver#caret-ranges-1-2-3-0-2-5-0-0-4)
- * - `~`  - Tilde comparison (see https://docs.npmjs.com/misc/semver#tilde-ranges-1-2-3-1-2-1)
+ * - `^`  - Caret comparison (see
+ * https://docs.npmjs.com/misc/semver#caret-ranges-1-2-3-0-2-5-0-0-4)
+ * - `~`  - Tilde comparison (see
+ * https://docs.npmjs.com/misc/semver#tilde-ranges-1-2-3-1-2-1)
  *
  * Returns:
  *

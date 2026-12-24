@@ -151,17 +151,22 @@ void SmartDosePlugin::measurement(float value, bool hardware) {
 void SmartDosePlugin::loop() {
     if (skipDisabled())
         return;
-    std::scoped_lock lock(controller->getProcessLock(), mutex);
-    sync();
-    if (tarePending && coordinator.owner == Accessory::CUP && coordinator.phase == smartdose::Phase::TARING) {
+    bool hardware;
+    {
+        std::scoped_lock lock(controller->getProcessLock(), mutex);
+        sync();
+        const bool tare = tarePending && coordinator.owner == Accessory::CUP && coordinator.phase == smartdose::Phase::TARING;
         tarePending = false;
+        if (!tare)
+            return;
         coordinator.tareIssued = true;
-        if (coordinator.ownerHardware)
-            controller->getClientController()->tareHardwareScale();
-        else
-            BLEScales.tare();
-    } else
-        tarePending = false;
+        hardware = coordinator.ownerHardware;
+    }
+    // Tare unlocked: a BLE write can wait for nimble_host, which takes these locks in measurement() (GM-325).
+    if (hardware)
+        controller->getClientController()->tareHardwareScale();
+    else
+        BLEScales.tare();
 }
 bool SmartDosePlugin::setDose() {
     if (skipDisabled())
