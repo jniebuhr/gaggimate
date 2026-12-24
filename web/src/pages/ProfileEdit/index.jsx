@@ -1,5 +1,5 @@
 import { useLocation, useRoute } from 'preact-iso';
-import { useCallback, useEffect, useState, useContext } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState, useContext } from 'preact/hooks';
 import {
   CategoryScale,
   Chart,
@@ -15,6 +15,7 @@ import { ProfileTypeSelection } from './ProfileTypeSelection.jsx';
 import { StandardProfileForm } from './StandardProfileForm.jsx';
 import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { useProfileList } from '../../services/hooks.js';
+import uuidv4 from '../../utils/uuid.js';
 import { computed } from '@preact/signals';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ExtendedProfileForm } from './ExtendedProfileForm.jsx';
@@ -43,8 +44,22 @@ export function ProfileEdit() {
   const [saving, setSaving] = useState(false);
   const { params } = useRoute();
   const [data, setData] = useState(null);
+  // Unsaved edits. A reconnect must not load the profile again over them.
+  const edited = useRef(false);
+  const edit = data => {
+    edited.current = true;
+    setData(data);
+  };
+  // The id a new profile is saved under. It stays the same until the save succeeds, so that saving again after a lost
+  // reply replaces the profile instead of creating a second one. The shot log cuts ids off after 31 characters.
+  const newId = useRef(null);
+  useEffect(() => {
+    edited.current = false;
+    newId.current = uuidv4().replaceAll('-', '').slice(0, 10);
+  }, [params.id]);
   useEffect(() => {
     async function fetchData() {
+      if (edited.current) return;
       if (params.id === 'new') {
         setData({
           label: 'New Profile',
@@ -100,6 +115,7 @@ export function ProfileEdit() {
         setLoading(false);
       } else if (connected.value) {
         const response = await apiService.request({ tp: 'req:profiles:load', id: params.id });
+        if (edited.current) return;
         setData({
           ...response.profile,
           phases: Array.isArray(response.profile?.phases) ? response.profile.phases : [],
@@ -113,7 +129,23 @@ export function ProfileEdit() {
     async data => {
       setSaving(true);
       console.log(data);
-      const response = await apiService.request({ tp: 'req:profiles:save', profile: data });
+      const id = data.id || newId.current; // Another profile may be opened before the reply arrives.
+      let response;
+      try {
+        response = await apiService.request({
+          tp: 'req:profiles:save',
+          profile: { ...data, id },
+        });
+        if (!data.id && !response?.error) {
+          // The machine only favorites a new profile by itself when it picks the id
+          await apiService.request({ tp: 'req:profiles:favorite', id });
+        }
+      } catch (error) {
+        // No connection: let the user save again once it is back
+        console.error('Failed to save profile:', error);
+        setSaving(false);
+        return;
+      }
       if (response?.error) {
         // Rejected by the machine: keep the form as the user left it and stay on the page
         setSaving(false);
@@ -126,12 +158,7 @@ export function ProfileEdit() {
     },
     [apiService, params.id, location, invalidateProfiles],
   );
-  const onConvert = useCallback(() => {
-    setData({
-      ...data,
-      type: 'pro',
-    });
-  }, [data, setData]);
+  const onConvert = () => edit({ ...data, type: 'pro' });
 
   const label = data?.label;
 
@@ -161,11 +188,11 @@ export function ProfileEdit() {
         )}
       </div>
 
-      {!data?.type && <ProfileTypeSelection onSelect={type => setData({ ...data, type })} />}
+      {!data?.type && <ProfileTypeSelection onSelect={type => edit({ ...data, type })} />}
       {data?.type === 'standard' && (
         <StandardProfileForm
           data={data}
-          onChange={data => setData(data)}
+          onChange={edit}
           onSave={onSave}
           saving={saving}
           pressureAvailable={pressureAvailable.value}
@@ -174,7 +201,7 @@ export function ProfileEdit() {
       {data?.type === 'pro' && (
         <ExtendedProfileForm
           data={data}
-          onChange={data => setData(data)}
+          onChange={edit}
           onSave={onSave}
           saving={saving}
           pressureAvailable={pressureAvailable.value}
