@@ -129,6 +129,30 @@ test('gains an autotune changed while a save is out are not taken for edits', ()
   assert.equal(typed.pid, '30.056,0.334,138.830');
 });
 
+test('a standby brightness edited while a save is out keeps its toggle', () => {
+  const submitted = { ...loaded, standbyDisplayEnabled: true, standbyBrightness: 8 };
+  const { form: response } = savedFormState({ ...loaded, standbyBrightness: 0 });
+  const current = { ...submitted, standbyBrightness: '12' };
+  const form = withLaterEdits(response, submitted, current, new Set());
+  assert.equal(form.standbyDisplayEnabled, true);
+  assert.equal(save(form, { from: response }).standbyBrightness, '12');
+  const unedited = withLaterEdits(response, submitted, submitted, new Set());
+  assert.equal(unedited.standbyDisplayEnabled, false);
+});
+
+test('a save keeps the dashboard layout, which is stored in the browser', t => {
+  const storage = { getItem: key => (key === 'dashboardLayout' ? 'order-last' : null) };
+  globalThis.window = { localStorage: storage };
+  globalThis.localStorage = storage;
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.localStorage;
+  });
+  const { form, loaded: after } = savedFormState({ standbyBrightness: 0 });
+  assert.equal(form.dashboardLayout, 'order-last');
+  assert.equal(after.dashboardLayout, 'order-last');
+});
+
 test('turning the standby display off sends brightness 0', () => {
   const from = { ...loaded, standbyDisplayEnabled: true, standbyBrightness: 40 };
   assert.deepEqual(save({ ...from, standbyDisplayEnabled: false }, { from }), {

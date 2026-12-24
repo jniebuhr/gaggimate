@@ -371,22 +371,29 @@ export function Settings() {
         loadedData,
         appliedKeys,
       );
-      const formDataToSubmit = buildSubmitFormData(fields, restart);
       // From here on the set collects only keys applied while the save is out.
       setAppliedKeys(new Set());
       let isSaved = false;
 
       try {
         if (!(await confirmProfileApply(formData, undefined, new Set(Object.keys(fields))))) return;
+        // An autotune finished before the save went out: its gains are stored already, and older ones must not replace them.
+        if (autotunedRef.current !== autotunedBefore) {
+          delete fields.pid;
+          delete fields.kf;
+        }
         let data = await requestSettings({
           method: 'POST',
-          body: formDataToSubmit,
+          body: buildSubmitFormData(fields, restart),
         });
         if (!restart && data.machineHardwareApplyPending) data = await waitForMachineHardware();
 
         // An autotune finished while the save was out, and the response may be from before it or after it. Only a new read
         // says which gains the display holds now. If it fails, the response is not applied: the page keeps the result.
-        if (autotunedRef.current !== autotunedBefore) data = await requestSettings();
+        for (let seen = autotunedBefore; seen !== autotunedRef.current; ) {
+          seen = autotunedRef.current;
+          data = await requestSettings();
+        }
 
         const saved = savedFormState(data);
         updateSettingsCache(data);

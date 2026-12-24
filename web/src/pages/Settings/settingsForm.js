@@ -1,3 +1,5 @@
+import { getDashboardLayout } from '../../utils/dashboardManager.js';
+
 // Shared between the settings page and the setup wizard.
 export const CHECKBOX_KEYS = [
   'tankLevelEnabled',
@@ -141,6 +143,8 @@ export function savedFormState(data) {
     ...(data.pid ? splitPidString(data.pid) : {}),
     ...splitButtons(data.buttonBehavior),
     standbyDisplayEnabled: data.standbyBrightness > 0,
+    // Stored in the browser, so the display's answer does not have it.
+    dashboardLayout: getDashboardLayout(),
   };
   const schedules = parseAutoWakeupSchedules(data.autowakeupSchedules);
   return { form, schedules, loaded: withSchedules(form, schedules) };
@@ -154,6 +158,9 @@ export function withLaterEdits(savedForm, submittedForm, currentForm, appliedKey
       appliedKeys.has(key) ||
       (key !== 'pid' && key !== 'kf' && currentForm[key] !== submittedForm[key]),
   );
+  // The toggle decides whether the brightness is sent, so an edit of either keeps both.
+  const standby = ['standbyDisplayEnabled', 'standbyBrightness'];
+  if (standby.some(key => edited.includes(key))) edited.push(...standby);
   return { ...savedForm, ...Object.fromEntries(edited.map(key => [key, currentForm[key]])) };
 }
 
