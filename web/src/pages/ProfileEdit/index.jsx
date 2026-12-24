@@ -129,15 +129,16 @@ export function ProfileEdit() {
     async data => {
       setSaving(true);
       console.log(data);
+      const id = data.id || newId.current; // Another profile may be opened before the reply arrives.
       let response;
       try {
         response = await apiService.request({
           tp: 'req:profiles:save',
-          profile: { ...data, id: data.id || newId.current },
+          profile: { ...data, id },
         });
         if (!data.id && !response?.error) {
           // The machine only favorites a new profile by itself when it picks the id
-          await apiService.request({ tp: 'req:profiles:favorite', id: newId.current });
+          await apiService.request({ tp: 'req:profiles:favorite', id });
         }
       } catch (error) {
         // No connection: let the user save again once it is back
