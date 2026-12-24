@@ -36,6 +36,10 @@ bool ControllerOTA::flashLocalFile(OtaSender *sender) {
         ESP_LOGE("ControllerOTA", "Local firmware file %s not found", CONTROLLER_FIRMWARE_PATH);
         return false;
     }
+    if (!progressCallback) {
+        ESP_LOGE("ControllerOTA", "ControllerOTA is not initialized, skipping local update");
+        return false;
+    }
     const bool ok = transfer(*sender);
     LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
     return ok;

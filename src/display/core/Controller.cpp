@@ -769,7 +769,13 @@ bool Controller::isUpdating() const { return updating; }
 
 bool Controller::isAutotuning() const { return autotuning; }
 
-bool Controller::isReady() const { return !isUpdating() && !isErrorState() && !isAutotuning() && isMachineHardwareReady(); }
+bool Controller::isLocalOtaReserved() const { return localOtaReserved; }
+
+void Controller::setLocalOtaReserved(bool reserved) { localOtaReserved = reserved; }
+
+bool Controller::isReady() const {
+    return !isUpdating() && !isLocalOtaReserved() && !isErrorState() && !isAutotuning() && isMachineHardwareReady();
+}
 
 const char *systemStateKey(SystemState state) {
     static const char *const KEYS[] = {"starting", "waiting", "ready", "updating", "autotuning", "mismatch", "error"};
@@ -777,7 +783,7 @@ const char *systemStateKey(SystemState state) {
 }
 
 SystemState Controller::getSystemState() const {
-    if (isUpdating())
+    if (isUpdating() || isLocalOtaReserved())
         return SYSTEM_UPDATING;
     if (isAutotuning())
         return SYSTEM_AUTOTUNING;

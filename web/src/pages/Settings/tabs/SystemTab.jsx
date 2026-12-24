@@ -351,6 +351,13 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
     }, 500);
   }, [apiService]);
 
+  useEffect(() => {
+    if (!localOtaEnabled) {
+      setLocalOtaFile(null);
+      if (localOtaInputRef.current) localOtaInputRef.current.value = '';
+    }
+  }, [localOtaEnabled]);
+
   const formRef = useRef();
 
   const onSubmit = useCallback(
@@ -380,6 +387,10 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
       const body = new FormData();
       body.set('localOtaEnabled', next ? '1' : '0');
       const data = await requestSettings({ method: 'POST', body });
+      if (!data.localOtaEnabled) {
+        setLocalOtaFile(null);
+        if (localOtaInputRef.current) localOtaInputRef.current.value = '';
+      }
       onLocalOtaSaved?.('localOtaEnabled', !!data.localOtaEnabled, data);
     } catch (error) {
       setLocalOtaFeedback({ error: true, message: error.message });

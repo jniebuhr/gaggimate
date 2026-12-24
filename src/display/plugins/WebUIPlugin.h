@@ -5,6 +5,7 @@
 
 #include <DNSServer.h>
 #include <memory>
+#include <vector>
 
 #include "GitHubOTA.h"
 #include <ArduinoJson.h>
@@ -72,6 +73,8 @@ class WebUIPlugin : public Plugin {
     // Local wireless firmware upload (POST /api/ota/upload?cp=display|controller)
     void handleLocalOtaUpload(AsyncWebServerRequest *request);
     void handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
+    void cleanupLocalOtaUpload(bool removeControllerStagingFile);
+    void releaseLocalOtaReservation();
 
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
@@ -97,6 +100,7 @@ class WebUIPlugin : public Plugin {
 
     // Local OTA upload state (display partition stream or LittleFS staging for BLE controller flash)
     AsyncWebServerRequest *otaUploadRequest = nullptr;
+    std::vector<AsyncWebServerRequest *> otaUploadRejectedRequests;
 #ifndef GAGGIMATE_SIM
     esp_ota_handle_t otaUploadHandle = 0;
     const esp_partition_t *otaUploadPartition = nullptr;

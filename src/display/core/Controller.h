@@ -73,6 +73,8 @@ class Controller {
     bool isBrewActive() const;
     bool isUpdating() const;
     bool isAutotuning() const;
+    bool isLocalOtaReserved() const;
+    void setLocalOtaReserved(bool reserved);
     bool isReady() const;
     bool isVolumetricAvailable() const;
     bool isSDCard() const { return sdcard; }
@@ -312,6 +314,7 @@ class Controller {
     unsigned long lastAction = 0;
     bool loaded = false;
     bool updating = false;
+    bool localOtaReserved = false;
     bool autotuning = false;
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and
