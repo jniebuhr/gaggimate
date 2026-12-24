@@ -1,13 +1,16 @@
 import { t } from '@lingui/core/macro';
 
-// Profile images live on the device SD card as a 4-byte LVGL header (true color, 300x300) + RGB565 little endian pixels.
+// Profile images live on the device SD card as a 4-byte LVGL header (true color, 300x300) + RGB565 little endian pixels,
+// next to a 150x150 thumbnail in the same format for the display's profile grid.
 export const PROFILE_IMAGE_SIZE = 300;
+const PROFILE_THUMBNAIL_SIZE = 150;
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/bmp'];
 
 const COLOR_FORMAT_TRUE_COLOR = 4;
-const HEADER = COLOR_FORMAT_TRUE_COLOR | (PROFILE_IMAGE_SIZE << 10) | (PROFILE_IMAGE_SIZE << 21);
+const header = size => COLOR_FORMAT_TRUE_COLOR | (size << 10) | (size << 21);
 
 const imageUrl = id => `/api/profiles/image?id=${encodeURIComponent(id)}`;
+const thumbnailUrl = id => `${imageUrl(id)}&size=thumb`;
 
 export async function isGif(blob, name = '') {
   if (blob.type === 'image/gif' || /\.gif$/i.test(name)) return true;
@@ -41,16 +44,24 @@ export async function drawToCanvas(blob) {
   return canvas;
 }
 
-export function canvasToDeviceImage(canvas) {
-  const px = canvas
-    .getContext('2d')
-    .getImageData(0, 0, PROFILE_IMAGE_SIZE, PROFILE_IMAGE_SIZE).data;
-  const out = new DataView(new ArrayBuffer(4 + PROFILE_IMAGE_SIZE * PROFILE_IMAGE_SIZE * 2));
-  out.setUint32(0, HEADER, true);
+function canvasToDeviceImage(canvas, size) {
+  const px = canvas.getContext('2d').getImageData(0, 0, size, size).data;
+  const out = new DataView(new ArrayBuffer(4 + size * size * 2));
+  out.setUint32(0, header(size), true);
   for (let i = 0, o = 4; i < px.length; i += 4, o += 2) {
     out.setUint16(o, ((px[i] & 0xf8) << 8) | ((px[i + 1] & 0xfc) << 3) | (px[i + 2] >> 3), true);
   }
   return out.buffer;
+}
+
+function scaleCanvas(canvas, size) {
+  const scaled = document.createElement('canvas');
+  scaled.width = size;
+  scaled.height = size;
+  const ctx = scaled.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(canvas, 0, 0, size, size);
+  return scaled;
 }
 
 export function deviceImageToCanvas(buffer) {
@@ -76,14 +87,28 @@ export async function fetchProfileImage(id) {
   return response.ok ? response.arrayBuffer() : null;
 }
 
-export async function uploadProfileImage(id, buffer) {
-  const response = await fetch(imageUrl(id), {
+async function upload(url, buffer) {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
     // A File, because the app's native HTTP bridge carries binary only for File bodies.
     body: new File([buffer], 'image.bin', { type: 'application/octet-stream' }),
   });
   if (!response.ok) throw new Error((await response.text()) || t`Upload failed`);
+}
+
+// Uploads a 300x300 canvas from drawToCanvas() or drawProfileCover() with its thumbnail.
+export async function uploadProfileImage(id, canvas) {
+  await upload(imageUrl(id), canvasToDeviceImage(canvas, PROFILE_IMAGE_SIZE));
+  try {
+    await upload(
+      thumbnailUrl(id),
+      canvasToDeviceImage(scaleCanvas(canvas, PROFILE_THUMBNAIL_SIZE), PROFILE_THUMBNAIL_SIZE),
+    );
+  } catch (err) {
+    // The image itself is saved, and the display creates a missing thumbnail from it.
+    console.warn('Profile thumbnail upload failed', err);
+  }
 }
 
 export async function deleteProfileImage(id) {
@@ -103,6 +128,6 @@ export async function importProfileImage(id, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
   if ((await isGif(blob)) || !ACCEPTED_IMAGE_TYPES.includes(blob.type)) return false;
   const canvas = await drawToCanvas(blob);
-  await uploadProfileImage(id, canvasToDeviceImage(canvas));
+  await uploadProfileImage(id, canvas);
   return true;
 }

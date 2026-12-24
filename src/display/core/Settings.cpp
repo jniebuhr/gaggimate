@@ -378,6 +378,8 @@ void Settings::setThemeMode(int theme_mode) { themeMode.set(theme_mode); }
 
 void Settings::setStatusDisplayMode(int status_display_mode) { statusDisplayMode.set(status_display_mode); }
 
+void Settings::setProfileSelectorLayout(int profile_selector_layout) { profileSelectorLayout.set(profile_selector_layout); }
+
 void Settings::setHistoryIndex(int history_index) { historyIndex.set(history_index); }
 
 void Settings::setSunriseR(int sunrise_r) { sunriseR = sunrise_r; }
