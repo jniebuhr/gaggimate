@@ -372,3 +372,8 @@ void action_on_warning_ignore(lv_event_t *e) {
 }
 
 void action_on_set_dose(lv_event_t *) { SmartDose.setDose(); }
+
+void action_on_forget_controller(lv_event_t *) {
+    if (controller.getSystemState() == SYSTEM_WAITING_CONTROLLER)
+        controller.forgetController();
+}

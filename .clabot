@@ -46,7 +46,8 @@
     "dependabot[bot]",
     "vasto7",
     "pvyleta",
-"KtodaZ"
+    "KtodaZ",
+    "Alex-ZhouZiheng"
   ],
   "message": "We require contributors to sign our Contributor License Agreement, and we don't have yours on file. In order for us to review and merge your code, please contact @jniebuhr (mdwasp) on Discord to get yourself added."
 }

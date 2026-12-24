@@ -823,8 +823,10 @@ void DefaultUI::updateSystemStatus() {
     const auto &settings = controller->getSettings();
     systemStatus.bluetooth(controller->getClientController()->isConnected());
     systemStatus.wifi(!apActive && WiFi.status() == WL_CONNECTED);
-    const bool error = controller->getSystemState() != SYSTEM_READY;
+    const SystemState state = controller->getSystemState();
+    const bool error = state != SYSTEM_READY;
     systemStatus.error(error);
+    systemStatus.waiting_controller(state == SYSTEM_WAITING_CONTROLLER);
     const String errorLabel = error ? getErrorMessage() : "";
     if (stringChanged(systemStatus.error_label(), errorLabel.c_str()))
         systemStatus.error_label(errorLabel.c_str());

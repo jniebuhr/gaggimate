@@ -80,6 +80,7 @@ class GaggiMateClient {
     bool connectToServer();
     bool isConnected() const { return _connected; }
     void disconnect() { _connected = false; }
+    void clearBonds() {} // the mocked link has no pairing
 
     uint32_t getLatencyMs() const { return 18; }
     uint32_t getLastLatencyMs() const { return 18; }

@@ -53,6 +53,7 @@ enum SystemStatusFlowStructureFields {
     FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_IP = 16,
     FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_AP_ACTIVE = 17,
     FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_DUAL_BOILER = 18,
+    FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_WAITING_CONTROLLER = 19,
     FLOW_STRUCTURE_SYSTEM_STATUS_NUM_FIELDS
 };
 
@@ -243,6 +244,13 @@ struct SystemStatusValue {
     bool dual_boiler() { return value.getArray()->values[FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_DUAL_BOILER].getBoolean(); }
     void dual_boiler(bool dual_boiler) {
         value.getArray()->values[FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_DUAL_BOILER] = BooleanValue(dual_boiler);
+    }
+
+    bool waiting_controller() {
+        return value.getArray()->values[FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_WAITING_CONTROLLER].getBoolean();
+    }
+    void waiting_controller(bool waiting_controller) {
+        value.getArray()->values[FLOW_STRUCTURE_SYSTEM_STATUS_FIELD_WAITING_CONTROLLER] = BooleanValue(waiting_controller);
     }
 };
 
