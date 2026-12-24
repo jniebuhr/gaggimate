@@ -253,8 +253,10 @@ export function Settings() {
   // Listened to here rather than on the Calibration tab, so that the form also takes a result that arrives after a
   // switch to another tab.
   const apiService = useContext(ApiServiceContext);
+  const autotunedRef = useRef(0); // Counts results, so a save can tell that one arrived while it was out.
   useEffect(() => {
     const listener = apiService.on('evt:autotune-result', msg => {
+      autotunedRef.current += 1;
       setFormData(prev => withAutotunePid(prev, msg.pid));
       setLoadedData(prev => withAutotunePid(prev, msg.pid));
       setAppliedKeys(withoutGainKeys);
@@ -362,6 +364,7 @@ export function Settings() {
       }
       if (smartDoseSaving || submitting) return;
       setSubmitting(true);
+      const autotunedBefore = autotunedRef.current;
       const submittedSchedules = autowakeupSchedules;
       const fields = changedFields(
         withSchedules(formData, autowakeupSchedules),
@@ -381,6 +384,10 @@ export function Settings() {
         });
         if (!restart && data.machineHardwareApplyPending) data = await waitForMachineHardware();
 
+        // An autotune finished while the save was out, and the response may be from before it or after it. Only a new read
+        // says which gains the display holds now. If it fails, the response is not applied: the page keeps the result.
+        if (autotunedRef.current !== autotunedBefore) data = await requestSettings();
+
         const saved = savedFormState(data);
         updateSettingsCache(data);
         // Edits made while the save was out stay; they differ from the saved values, so the next save sends them.
@@ -398,7 +405,9 @@ export function Settings() {
         window.alert(error.message);
       } finally {
         if (!isSaved) {
-          setAppliedKeys(later => new Set([...appliedKeys, ...later]));
+          const unsavedKeys =
+            autotunedRef.current === autotunedBefore ? appliedKeys : withoutGainKeys(appliedKeys);
+          setAppliedKeys(later => new Set([...unsavedKeys, ...later]));
         }
         setSubmitting(false);
       }
