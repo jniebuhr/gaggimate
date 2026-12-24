@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <cctype>
 #include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -125,7 +126,8 @@ std::string base64(const uint8_t *data, size_t len) {
     return out;
 }
 
-void sendAll(int fd, const void *data, size_t len) {
+// Returns false when the connection is gone.
+bool sendAll(int fd, const void *data, size_t len) {
     const char *p = (const char *)data;
     size_t sent = 0;
     while (sent < len) {
@@ -135,9 +137,10 @@ void sendAll(int fd, const void *data, size_t len) {
         } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
             continue;
         } else {
-            break;
+            return false;
         }
     }
+    return true;
 }
 
 void sendWsFrame(int fd, uint8_t opcode, const uint8_t *data, size_t len) {
@@ -300,6 +303,9 @@ AsyncStaticWebHandler &AsyncWebServer::serveStatic(const char *uri, FS &fs, cons
 void AsyncWebServer::begin() {
     if (_listenFd >= 0)
         return;
+    // A client that closes its connection while a reply or a WebSocket frame is still being written to it would raise
+    // SIGPIPE and end the simulator; ignored, the write fails with EPIPE and only that connection is dropped.
+    signal(SIGPIPE, SIG_IGN);
     uint16_t port = _port < 1024 ? 8080 : _port; // avoid needing root for :80
     _listenFd = socket(AF_INET, SOCK_STREAM, 0);
     int yes = 1;
@@ -485,7 +491,8 @@ bool AsyncWebServer::handleHttp(Conn &c) {
         std::string resp = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                            "Sec-WebSocket-Accept: " +
                            base64(digest, 20) + "\r\n\r\n";
-        sendAll(c.fd, resp.data(), resp.size());
+        if (!sendAll(c.fd, resp.data(), resp.size()))
+            return true; // the client is gone, so close without reporting a connect
         c.isWs = true;
         static uint32_t s_nextId = 1;
         c.client = new AsyncWebSocketClient(s_nextId++, c.fd);
