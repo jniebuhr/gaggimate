@@ -5743,6 +5743,10 @@ msgstr "コントローラーはまだ接続されていません。"
 msgid "The controller reported an error."
 msgstr "コントローラーがエラーを報告しました。"
 
+#: src/utils/pumpFlowCalibration.js
+msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
+msgstr ""
+
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."
 msgstr "ファイルに既知の設定が含まれていません。"
