@@ -335,6 +335,10 @@ msgstr "All nightly changes"
 msgid "All Shots"
 msgstr "All Shots"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Allow write access"
+msgstr "Allow write access"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Alt Relay / SSR2 Function"
@@ -825,6 +829,10 @@ msgstr "Chart First"
 msgid "Check the connection to your machine and try again."
 msgstr "Check the connection to your machine and try again."
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Check the machine state and reload the page."
+msgstr "Check the machine state and reload the page."
+
 #: src/app/ConnectionGate.jsx
 msgid "Choose another machine"
 msgstr "Choose another machine"
@@ -1094,6 +1102,22 @@ msgstr "Convergence Gain"
 #: src/pages/ProfileEdit/index.jsx
 msgid "Convert to Pro"
 msgstr "Convert to Pro"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copied."
+msgstr "Copied."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy the selected text manually."
+msgstr "Copy the selected text manually."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy token"
+msgstr "Copy token"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy URL"
+msgstr "Copy URL"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
@@ -2370,6 +2394,10 @@ msgstr "Hide legend"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Hide password"
 msgstr "Hide password"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Hide token"
+msgstr "Hide token"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
 msgid "High Scale Delay"
@@ -4404,6 +4432,14 @@ msgstr "REVIEW PHASE {phaseNumber}"
 msgid "Review the stop reason for this phase. The algorithm was only able to identify it after several intermediate calculations."
 msgstr "Review the stop reason for this phase. The algorithm was only able to identify it after several intermediate calculations."
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token"
+msgstr "Rotate token"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token? Existing clients will lose access and write access will be disabled."
+msgstr "Rotate token? Existing clients will lose access and write access will be disabled."
+
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Rules are separated with <0>;</0>. Visual filters and DSL are combined with AND."
 msgstr "Rules are separated with <0>;</0>. Visual filters and DSL are combined with AND."
@@ -5008,6 +5044,14 @@ msgstr "Show Recent Shots"
 #: src/pages/DashboardSettings/index.jsx
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "Show the control column panels as separate cards, or group them into a single unified card."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show the token to copy it manually."
+msgstr "Show the token to copy it manually."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show token"
+msgstr "Show token"
 
 #. placeholder {0}: commits.length
 #: src/pages/Settings/PatchNotes.jsx

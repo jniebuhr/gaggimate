@@ -335,6 +335,10 @@ msgstr "Nightly のすべての変更"
 msgid "All Shots"
 msgstr "すべてのショット"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Allow write access"
+msgstr "書き込みを許可"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Alt リレー / SSR2 の機能"
@@ -825,6 +829,10 @@ msgstr "チャート優先"
 msgid "Check the connection to your machine and try again."
 msgstr "マシンとの接続を確認して、もう一度お試しください。"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Check the machine state and reload the page."
+msgstr "マシンの状態を確認してページを再読み込みしてください。"
+
 #: src/app/ConnectionGate.jsx
 msgid "Choose another machine"
 msgstr "別のマシンを選択"
@@ -1094,6 +1102,22 @@ msgstr "収束ゲイン"
 #: src/pages/ProfileEdit/index.jsx
 msgid "Convert to Pro"
 msgstr "Pro に変換"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copied."
+msgstr "コピーしました。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy the selected text manually."
+msgstr "選択したテキストを手動でコピーしてください。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy token"
+msgstr "トークンをコピー"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy URL"
+msgstr "URL をコピー"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
@@ -2370,6 +2394,10 @@ msgstr "凡例を非表示"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Hide password"
 msgstr "パスワードを隠す"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Hide token"
+msgstr "トークンを隠す"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
 msgid "High Scale Delay"
@@ -4404,6 +4432,14 @@ msgstr "フェーズ {phaseNumber} を確認"
 msgid "Review the stop reason for this phase. The algorithm was only able to identify it after several intermediate calculations."
 msgstr "このフェーズの停止理由を確認してください。アルゴリズムは複数の中間計算を経てようやくこれを特定できました。"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token"
+msgstr "トークンを更新"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token? Existing clients will lose access and write access will be disabled."
+msgstr "トークンを更新しますか？既存のクライアントはアクセスできなくなり、書き込みが無効になります。"
+
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Rules are separated with <0>;</0>. Visual filters and DSL are combined with AND."
 msgstr "ルールは <0>;</0> で区切ります。ビジュアルフィルターと DSL は AND で結合されます。"
@@ -5008,6 +5044,14 @@ msgstr "最近のショットを表示"
 #: src/pages/DashboardSettings/index.jsx
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "コントロール列のパネルを個別のカードとして表示するか、1 つのカードにまとめて表示します。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show the token to copy it manually."
+msgstr "トークンを表示して手動でコピーしてください。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show token"
+msgstr "トークンを表示"
 
 #. placeholder {0}: commits.length
 #: src/pages/Settings/PatchNotes.jsx

@@ -6,6 +6,8 @@
 #include <display/core/Settings.h>
 #include <display/core/utils.h>
 #include <display/models/profile.h>
+#include <functional>
+#include <mutex>
 
 // System profiles are seeded when missing, stay editable, live under utility and cannot be deleted.
 constexpr const char *BACKFLUSH_PROFILE_ID = "flush";
@@ -21,9 +23,13 @@ class ProfileManager {
 
     void setup();
     std::vector<String> listProfiles();
-    bool loadProfile(const String &uuid, Profile &outProfile);
+    // Optional strict import: check bounded raw JSON before the permissive parser normalizes it.
+    using ProfileCheck = std::function<bool(JsonObjectConst)>;
+    bool loadProfile(const String &uuid, Profile &outProfile, const ProfileCheck &check = {});
     bool saveProfile(Profile &profile);
-    bool deleteProfile(const String &uuid);
+    bool deleteProfile(const String &uuid, bool protectStartup = false);
+    enum class SelectionResult { Applied, StartupUnavailable, MachineReferenceFailed };
+    SelectionResult applyProfileSelections(const String *startup, const String *machine);
     bool profileExists(const String &uuid);
     bool hasProfileImage(const String &uuid);
     // Ids of all profiles with an image, from one directory scan instead of a probe per profile.
@@ -32,6 +38,8 @@ class ProfileManager {
     uint8_t *loadProfileImage(const String &uuid);
     bool selectProfile(const String &uuid);
     Profile &getSelectedProfile();
+    bool hasSelectedPhases();
+    Profile snapshotSelectedProfile();
     bool loadSelectedProfile(Profile &outProfile);
     std::vector<String> getFavoritedProfiles(bool validate = false);
 
@@ -39,6 +47,8 @@ class ProfileManager {
     void removeFavoritedProfile(String id);
 
   private:
+    // Serialize deletion with selection and startup assignment, independent of the brew process lock.
+    std::mutex selectionMutex;
     Profile selectedProfile{};
     PluginManager *_plugin_manager;
     Settings &_settings;

@@ -143,10 +143,17 @@ export function LibraryShotsPanelSection({
     if (
       confirm(t`WARNING: Do you really want to IRREVOCABLY delete all ${count} filtered shots?`)
     ) {
-      for (const shot of shots) {
-        await libraryService.deleteShot(getShotStorageKey(shot), shot.source);
+      let id;
+      try {
+        for (const shot of shots) {
+          id = getShotStorageKey(shot);
+          await libraryService.deleteShot(id, shot.source);
+        }
+      } catch {
+        alert(t`Could not delete shot ${id}. Please try again.`);
+      } finally {
+        await refreshLibraries();
       }
-      refreshLibraries();
     }
   };
 

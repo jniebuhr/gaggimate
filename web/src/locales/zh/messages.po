@@ -335,6 +335,10 @@ msgstr "Nightly 的全部更改"
 msgid "All Shots"
 msgstr "全部萃取"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Allow write access"
+msgstr "允许写入"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "备用继电器 / SSR2 功能"
@@ -825,6 +829,10 @@ msgstr "图表优先"
 msgid "Check the connection to your machine and try again."
 msgstr "请检查与咖啡机的连接，然后重试。"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Check the machine state and reload the page."
+msgstr "请检查咖啡机状态并重新加载页面。"
+
 #: src/app/ConnectionGate.jsx
 msgid "Choose another machine"
 msgstr "选择其他咖啡机"
@@ -1094,6 +1102,22 @@ msgstr "收敛增益"
 #: src/pages/ProfileEdit/index.jsx
 msgid "Convert to Pro"
 msgstr "转换为 Pro"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copied."
+msgstr "已复制。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy the selected text manually."
+msgstr "请手动复制所选文本。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy token"
+msgstr "复制令牌"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy URL"
+msgstr "复制 URL"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
@@ -2370,6 +2394,10 @@ msgstr "隐藏图例"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Hide password"
 msgstr "隐藏密码"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Hide token"
+msgstr "隐藏令牌"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
 msgid "High Scale Delay"
@@ -4404,6 +4432,14 @@ msgstr "检查阶段 {phaseNumber}"
 msgid "Review the stop reason for this phase. The algorithm was only able to identify it after several intermediate calculations."
 msgstr "请检查此阶段的停止原因。算法经过多次中间计算后才得以识别。"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token"
+msgstr "更换令牌"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token? Existing clients will lose access and write access will be disabled."
+msgstr "要更换令牌吗？现有客户端将失去访问权限，写入权限也将被禁用。"
+
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Rules are separated with <0>;</0>. Visual filters and DSL are combined with AND."
 msgstr "规则之间用 <0>;</0> 分隔。可视化筛选与 DSL 以 AND 组合。"
@@ -5008,6 +5044,14 @@ msgstr "显示最近萃取"
 #: src/pages/DashboardSettings/index.jsx
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "将控制列面板显示为独立卡片，或合并为一张统一卡片。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show the token to copy it manually."
+msgstr "请显示令牌以便手动复制。"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show token"
+msgstr "显示令牌"
 
 #. placeholder {0}: commits.length
 #: src/pages/Settings/PatchNotes.jsx

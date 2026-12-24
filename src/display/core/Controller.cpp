@@ -19,6 +19,7 @@
 #include <display/plugins/BoilerFillPlugin.h>
 #include <display/plugins/CleaningSchedulePlugin.h>
 #include <display/plugins/LedControlPlugin.h>
+#include <display/plugins/McpPlugin.h>
 #include <display/plugins/SetupWizardPlugin.h>
 #include <display/plugins/ShotHistoryPlugin.h>
 #include <display/plugins/SmartDosePlugin.h>
@@ -103,6 +104,9 @@ void Controller::setup() {
     if (settings.isHomeAssistant()) {
         pluginManager->registerPlugin(new MQTTPlugin());
     }
+#endif
+#if !defined(GAGGIMATE_SIM) && !defined(GAGGIMATE_HEADLESS)
+    pluginManager->registerPlugin(new McpPlugin());
 #endif
     pluginManager->registerPlugin(new WebUIPlugin());
     if (settings.isMahlkonigActive()) {
@@ -1229,8 +1233,8 @@ void Controller::activate(bool ignoreWarnings) {
     // previously its Start action ran against a half-initialized BLE session.
     if (isActive() || !loaded || !comms.isConnected() || !isReady())
         return;
-    if (mode == MODE_BREW && profileManager->getSelectedProfile().phases.empty()) {
-        ESP_LOGW(LOG_TAG, "Brew requested but profile id %s has no phases", profileManager->getSelectedProfile().id.c_str());
+    if (mode == MODE_BREW && !profileManager->hasSelectedPhases()) {
+        ESP_LOGW(LOG_TAG, "Brew requested without a valid profile");
         return;
     }
     // An error-level warning turns the start into a confirmation request; the UIs answer with activate(true).
@@ -1253,13 +1257,15 @@ void Controller::activate(bool ignoreWarnings) {
         }
     }
     switch (mode) {
-    case MODE_BREW:
-        startProcess(new BrewProcess(profileManager->getSelectedProfile(),
-                                     profileManager->getSelectedProfile().isVolumetric() && isVolumetricAvailable()
-                                         ? ProcessTarget::VOLUMETRIC
-                                         : ProcessTarget::TIME,
-                                     settings.getBrewDelay()));
+    case MODE_BREW: {
+        auto brewProfile = profileManager->snapshotSelectedProfile();
+        if (brewProfile.phases.empty())
+            return;
+        const auto target =
+            brewProfile.isVolumetric() && isVolumetricAvailable() ? ProcessTarget::VOLUMETRIC : ProcessTarget::TIME;
+        startProcess(new BrewProcess(std::move(brewProfile), target, settings.getBrewDelay()));
         break;
+    }
     case MODE_STEAM:
         startProcess(new SteamProcess(STEAM_SAFETY_DURATION_MS, settings.getSteamPumpPercentage()));
         break;
@@ -1481,8 +1487,10 @@ void Controller::onVolumetricMeasurement(double measurement, VolumetricMeasureme
 #endif
 
     if (source == VolumetricMeasurementSource::BLUETOOTH) {
+        bluetoothScaleWeight.store(normalizeWeightForDisplay(measurement));
         lastBluetoothMeasurement.store(millis());
     } else if (source == VolumetricMeasurementSource::HARDWARE) {
+        hardwareScaleWeight.store(normalizeWeightForDisplay(measurement));
         lastHardwareMeasurement.store(millis());
     }
 

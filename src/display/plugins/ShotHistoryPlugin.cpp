@@ -10,6 +10,7 @@
 #include <display/models/shot_log_format.h>
 #include <display/util/FsUtil.h>
 #include <display/util/PsramAllocator.h>
+#include <optional>
 
 namespace {
 constexpr float TEMP_SCALE = 10.0f;
@@ -71,6 +72,15 @@ int16_t encodeSigned(float value, float scale, int16_t minValue, int16_t maxValu
     return static_cast<int16_t>(fixed);
 }
 
+bool readEntryAtPosition(File &indexFile, size_t position, ShotIndexEntry &entry) {
+    if (!indexFile.seek(position, SeekSet) ||
+        indexFile.read(reinterpret_cast<uint8_t *>(&entry), sizeof(entry)) != sizeof(entry)) {
+        ESP_LOGE("ShotHistoryPlugin", "Failed to read entry at position %zu", position);
+        return false;
+    }
+    return true;
+}
+
 String padId(String id, int length = 6) {
     while (id.length() < length) {
         id = "0" + id;
@@ -83,6 +93,75 @@ String notesPath(uint32_t id) { return "/h/" + padId(String(id)) + ".json"; }
 
 // Firmware since the shot index (#449) keyed notes by the unpadded id the web UI sends
 String legacyNotesPath(uint32_t id) { return "/h/" + String(id) + ".json"; }
+
+bool removeShotNotes(FS &store, uint32_t id) {
+    const String notes = notesPath(id);
+    const String backup = notes + ".bak";
+    const String staging = notes + ".tmp";
+    bool ok = true;
+    for (const String &path : {backup, staging, legacyNotesPath(id), notes}) {
+        if (store.exists(path) && !store.remove(path))
+            ok = false;
+    }
+    return ok;
+}
+
+// Returns the canonical notes path, moving a legacy unpadded-id file onto it (the UI has shown that one since #449)
+String resolveNotesPath(FS &store, uint32_t id) {
+    String path = notesPath(id);
+    String legacy = legacyNotesPath(id);
+    if (legacy != path && store.exists(legacy)) {
+        store.remove(path);
+        if (!store.rename(legacy.c_str(), path.c_str())) {
+            return legacy;
+        }
+    }
+    return fs_util::jsonReadPath(store, path);
+}
+
+std::optional<uint32_t> requestShotId(JsonVariantConst value) {
+    if (value.is<uint32_t>())
+        return value.as<uint32_t>();
+    const auto text = value.as<JsonString>();
+    if (!text || !text.size() || text.size() > 10 || strspn(text.c_str(), "0123456789") != text.size())
+        return std::nullopt;
+    const auto number = strtoull(text.c_str(), nullptr, 10);
+    if (number > UINT32_MAX)
+        return std::nullopt;
+    return static_cast<uint32_t>(number);
+}
+
+bool saveNotes(FS &store, uint32_t id, const JsonDocument &notes) {
+    const String path = notesPath(id);
+    if (!fs_util::saveJson(store, path, notes))
+        return false;
+    // Legacy files take precedence on reads. Retire one only after the canonical copy is complete.
+    const String legacy = legacyNotesPath(id);
+    return legacy == path || !store.exists(legacy) || store.remove(legacy);
+}
+
+uint16_t notesVolume(const JsonDocument &notes) {
+    float doseOut = notes["doseOut"].is<String>() ? notes["doseOut"].as<String>().toFloat() : 0;
+    return doseOut > 0 ? encodeUnsigned(doseOut, WEIGHT_SCALE, WEIGHT_MAX_VALUE) : 0;
+}
+
+bool loadNotes(FS &store, uint32_t id, JsonDocument &notes) {
+    const String path = resolveNotesPath(store, id);
+    notes.clear();
+    if (!store.exists(path))
+        return true;
+    File file = store.open(path, "r");
+    return file && !deserializeJson(notes, file) && notes.is<JsonObject>();
+}
+
+bool writeEntryAtPosition(File &indexFile, size_t position, const ShotIndexEntry &entry) {
+    if (!indexFile.seek(position, SeekSet) ||
+        indexFile.write(reinterpret_cast<const uint8_t *>(&entry), sizeof(entry)) != sizeof(entry)) {
+        ESP_LOGE("ShotHistoryPlugin", "Failed to write entry at position %zu", position);
+        return false;
+    }
+    return true;
+}
 } // namespace
 
 ShotHistoryPlugin ShotHistory;
@@ -139,7 +218,11 @@ void ShotHistoryPlugin::record() {
             }
             currentFile = fs->open("/h/" + currentId + ".slog", FILE_WRITE);
             if (currentFile) {
-                isFileOpen = true;
+                {
+                    std::lock_guard<std::mutex> lock(notesMutex);
+                    pendingEntry = currentId.toInt();
+                    isFileOpen = true;
+                }
                 // Prepare header
                 memset(&header, 0, sizeof(header));
                 header.magic = SHOT_LOG_MAGIC;
@@ -149,11 +232,8 @@ void ShotHistoryPlugin::record() {
                 header.sampleInterval = SHOT_LOG_SAMPLE_INTERVAL_MS;
                 header.fieldsMask = SHOT_LOG_FIELDS_MASK_ALL;
                 header.startEpoch = getTime();
-                Profile profile = controller->getProfileManager()->getSelectedProfile();
-                strncpy(header.profileId, profile.id.c_str(), sizeof(header.profileId) - 1);
-                header.profileId[sizeof(header.profileId) - 1] = '\0';
-                strncpy(header.profileName, profile.label.c_str(), sizeof(header.profileName) - 1);
-                header.profileName[sizeof(header.profileName) - 1] = '\0';
+                currentProfileId.toCharArray(header.profileId, sizeof(header.profileId));
+                currentProfileName.toCharArray(header.profileName, sizeof(header.profileName));
                 header.phaseTransitionCount = 0; // Initialize phase transition count
                 // Brew delay (ms) the shot ran with; round and clamp into the uint16_t field
                 double delayMs = currentBrewDelay > 0.0 ? currentBrewDelay + 0.5 : 0.0;
@@ -211,7 +291,8 @@ void ShotHistoryPlugin::record() {
 
                 // Check for phase transition
                 if (currentPhase != lastRecordedPhase) {
-                    recordPhaseTransition(currentPhase, sampleCount, static_cast<uint8_t>(brewProcess->lastExitReason));
+                    recordPhaseTransition(currentPhase, brewProcess->currentPhase.name, sampleCount,
+                                          static_cast<uint8_t>(brewProcess->lastExitReason));
                     lastRecordedPhase = currentPhase;
                 }
             }
@@ -285,24 +366,23 @@ void ShotHistoryPlugin::record() {
         currentFile.seek(0, SeekSet);
         currentFile.write(reinterpret_cast<const uint8_t *>(&header), sizeof(header));
         currentFile.close();
-        isFileOpen = false;
+        {
+            std::lock_guard<std::mutex> lock(notesMutex);
+            isFileOpen = false;
+        }
         pluginManager->trigger("history:shot:recorded"); // final weight and pumped water are written
         unsigned long duration = header.durationMs;
         if (duration <= 7500) { // Exclude failed shots and flushes
-            fs->remove("/h/" + currentId + ".slog");
+            std::lock_guard<std::mutex> lock(notesMutex);
+            const auto id = static_cast<uint32_t>(currentId.toInt());
+            pendingEntry.reset();
+            const bool logRemoved = fs->remove("/h/" + currentId + ".slog");
+            // Never reuse an ID with surviving notes, even if the storage device refused cleanup.
+            if (!logRemoved || !removeShotNotes(*fs, id))
+                controller->getSettings().setHistoryIndex(controller->getSettings().getHistoryIndex() + 1);
         } else {
             controller->getSettings().setHistoryIndex(controller->getSettings().getHistoryIndex() + 1);
             cleanupHistory();
-
-            // Merge so notes saved during extended recording keep a user-entered dose
-            if (shotDose > 0.0f) {
-                JsonDocument notes(&psramAllocator);
-                loadNotes(currentId, notes);
-                if (notes["doseIn"].isNull() || notes["doseIn"].as<String>().isEmpty()) {
-                    notes["doseIn"] = String(shotDose, 1);
-                    saveNotes(currentId, notes);
-                }
-            }
 
             // Always create a complete index entry via upsert.
             // If an early entry exists, it gets overwritten with final data.
@@ -312,8 +392,7 @@ void ShotHistoryPlugin::record() {
             indexEntry.timestamp = header.startEpoch;
             indexEntry.duration = header.durationMs;
             indexEntry.volume = header.finalWeight;
-            indexEntry.rating = 0;
-            indexEntry.flags = SHOT_FLAG_COMPLETED | (fs->exists(resolveNotesPath(currentId.toInt())) ? SHOT_FLAG_HAS_NOTES : 0);
+            indexEntry.flags = SHOT_FLAG_COMPLETED;
             strncpy(indexEntry.profileId, header.profileId, sizeof(indexEntry.profileId) - 1);
             indexEntry.profileId[sizeof(indexEntry.profileId) - 1] = '\0';
             strncpy(indexEntry.profileName, header.profileName, sizeof(indexEntry.profileName) - 1);
@@ -322,8 +401,9 @@ void ShotHistoryPlugin::record() {
             indexEntry.maxPressure = maxPressureScaled;
             indexEntry.avgFlow = positiveFlowCount ? static_cast<uint16_t>(flowSumScaled / positiveFlowCount) : 0;
 
-            if (!appendToIndex(indexEntry)) {
-                ESP_LOGE("ShotHistoryPlugin", "CRITICAL: Failed to add completed shot %u to index", indexEntry.id);
+            if (!appendWithNotes(indexEntry, shotDose)) {
+                ESP_LOGE("ShotHistoryPlugin", "Failed to add completed shot %u to index", indexEntry.id);
+                return;
             }
 
             // Notify clients the shot is actually persisted. The brew process's
@@ -335,10 +415,34 @@ void ShotHistoryPlugin::record() {
                 Event savedEvent;
                 savedEvent.id = "evt:history-shot-saved";
                 savedEvent.setInt("id", indexEntry.id);
+                savedEvent.setFloat("measuredWeight", header.finalWeight / WEIGHT_SCALE);
                 pluginManager->trigger(savedEvent);
             }
         }
     }
+}
+
+bool ShotHistoryPlugin::appendWithNotes(ShotIndexEntry &entry, std::optional<float> completedDose) {
+    std::lock_guard<std::mutex> lock(notesMutex);
+    JsonDocument notes(&psramAllocator);
+    const bool readable = loadNotes(*fs, entry.id, notes);
+    if (readable && !notes.isNull()) {
+        entry.flags |= SHOT_FLAG_HAS_NOTES;
+        entry.rating = notes["rating"].as<uint8_t>();
+        const auto volume = notesVolume(notes);
+        if (volume > 0)
+            entry.volume = volume;
+    }
+    // Only the recorder completes a pending entry. A rebuild must never write notes.
+    if (completedDose.has_value()) {
+        if (readable && *completedDose > 0.0f && (notes["doseIn"].isNull() || notes["doseIn"].as<String>().isEmpty())) {
+            notes["doseIn"] = String(*completedDose, 1);
+            if (saveNotes(*fs, entry.id, notes))
+                entry.flags |= SHOT_FLAG_HAS_NOTES;
+        }
+        pendingEntry.reset();
+    }
+    return appendToIndex(entry);
 }
 
 void ShotHistoryPlugin::startRecording() {
@@ -346,16 +450,15 @@ void ShotHistoryPlugin::startRecording() {
         // Deref under the process lock — other tasks delete the process at any time (GM-147).
         std::lock_guard<std::recursive_mutex> guard(controller->getProcessLock());
         Process *process = controller->getProcess();
-        if (process != nullptr && process->getType() == MODE_BREW) {
-            BrewProcess *brewProcess = static_cast<BrewProcess *>(process);
-            if (brewProcess->isUtility()) {
-                return;
-            }
-            // Capture initial volumetric mode state (brew by weight vs brew by time)
-            shotStartedVolumetric = brewProcess->target == ProcessTarget::VOLUMETRIC;
-            // Capture the brew delay the shot runs with (fixed at process construction)
-            currentBrewDelay = brewProcess->brewDelay;
-        }
+        if (!process || process->getType() != MODE_BREW)
+            return;
+        const auto *brewProcess = static_cast<BrewProcess *>(process);
+        if (brewProcess->isUtility())
+            return;
+        currentProfileId = brewProcess->profile.id;
+        currentProfileName = brewProcess->profile.label;
+        shotStartedVolumetric = brewProcess->target == ProcessTarget::VOLUMETRIC;
+        currentBrewDelay = brewProcess->brewDelay;
     }
     currentId = padId(String(controller->getSettings().getHistoryIndex()));
     shotStart = millis();
@@ -367,7 +470,6 @@ void ShotHistoryPlugin::startRecording() {
     currentActiveFlow = 0.0f;
     lastActiveWeight = 0.0f;
     maxRecordedWeight = 0.0f;
-    currentProfileName = controller->getProfileManager()->getSelectedProfile().label;
     recording = true;
     extendedRecording = false;
     sampleCount = 0;
@@ -438,24 +540,21 @@ void ShotHistoryPlugin::endExtendedRecording() {
     }
 }
 
-void ShotHistoryPlugin::recordPhaseTransition(uint8_t phaseNumber, uint16_t sampleIndex, uint8_t reason) {
+void ShotHistoryPlugin::recordPhaseTransition(uint8_t phaseNumber, const String &phaseName, uint16_t sampleIndex,
+                                              uint8_t reason) {
     // Only record if we have space and a valid header
     if (header.phaseTransitionCount >= 12 || !isFileOpen) {
         return;
     }
 
-    // Get current profile to extract phase name
-    Profile profile = controller->getProfileManager()->getSelectedProfile();
     PhaseTransition &transition = header.phaseTransitions[header.phaseTransitionCount];
 
     transition.sampleIndex = sampleIndex;
     transition.phaseNumber = phaseNumber;
     transition.transitionReason = reason; // PhaseExitReason for why the previous phase ended
 
-    // Get phase name from profile
-    if (phaseNumber < profile.phases.size()) {
-        strncpy(transition.phaseName, profile.phases[phaseNumber].name.c_str(), sizeof(transition.phaseName) - 1);
-        transition.phaseName[sizeof(transition.phaseName) - 1] = '\0';
+    if (!phaseName.isEmpty()) {
+        phaseName.toCharArray(transition.phaseName, sizeof(transition.phaseName));
     } else {
         // Fallback to generic name
         snprintf(transition.phaseName, sizeof(transition.phaseName), "Phase %d", phaseNumber + 1);
@@ -563,14 +662,21 @@ void ShotHistoryPlugin::cleanupHistory() {
         String fname = slogFiles[i];
         int start = fname.lastIndexOf('/') + 1;
         int end = fname.lastIndexOf('.');
-        if (end > start) {
-            uint32_t shotId = fname.substring(start, end).toInt();
-            markIndexDeleted(shotId);
-            fs->remove(notesPath(shotId));
-            fs->remove(legacyNotesPath(shotId));
+        if (end <= start)
+            continue;
+        const uint32_t shotId = fname.substring(start, end).toInt();
+        std::lock_guard<std::mutex> lock(notesMutex);
+        // Keep the oldest log available for retry until its index rows are retired.
+        if (!markIndexDeleted(shotId)) {
+            ESP_LOGW("ShotHistoryPlugin", "Failed to retire %s after cleaning up %u shots", fname.c_str(), removed);
+            return;
         }
-
-        fs->remove(fname);
+        if (!fs->remove(fname)) {
+            ESP_LOGW("ShotHistoryPlugin", "Could not remove %s", fname.c_str());
+            continue;
+        }
+        if (!removeShotNotes(*fs, shotId))
+            ESP_LOGW("ShotHistoryPlugin", "Could not remove all notes for %s", fname.c_str());
         removed++;
     }
 
@@ -598,24 +704,11 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
     response["rid"] = request["rid"].as<String>();
 
     if (type == "req:history:delete") {
-        auto id = request["id"].as<String>();
-        String paddedId = id;
-        while (paddedId.length() < 6) {
-            paddedId = "0" + paddedId;
-        }
-        // A log that is already gone still clears its index entry, or the shot could never be removed
-        const String slogPath = "/h/" + paddedId + ".slog";
-        if (fs->exists(slogPath) && !fs->remove(slogPath)) {
-            response["error"] = "Delete failed";
-        } else {
-            fs->remove(notesPath(id.toInt()));
-            fs->remove(legacyNotesPath(id.toInt()));
-
-            // Mark as deleted in index
-            markIndexDeleted(id.toInt());
-
+        const auto id = requestShotId(request["id"]);
+        if (id && deleteShot(*id))
             response["msg"] = "Ok";
-        }
+        else
+            response["error"] = "Delete failed";
     } else if (type == "req:history:delete-all") {
         if (const char *error = startAsyncDeleteAll()) {
             response["error"] = error;
@@ -625,30 +718,18 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
     } else if (type == "req:history:notes:get") {
         auto id = request["id"].as<String>();
         JsonDocument notes(&psramAllocator);
-        loadNotes(id, notes);
+        std::lock_guard<std::mutex> lock(notesMutex);
+        loadNotes(*fs, id.toInt(), notes);
         response["notes"] = notes;
     } else if (type == "req:history:notes:save") {
-        auto id = request["id"].as<String>();
+        const auto id = requestShotId(request["id"]);
         JsonDocument notes; // explicit document: variant->const JsonDocument& is ambiguous on clang
         notes.set(request["notes"]);
-        saveNotes(id, notes);
-
-        // Update rating and volume in index
-        uint8_t rating = notes["rating"].as<uint8_t>();
-
-        // Check if user provided a doseOut value to override volume
-        uint16_t volume = 0;
-        if (notes["doseOut"].is<String>() && !notes["doseOut"].as<String>().isEmpty()) {
-            float doseOut = notes["doseOut"].as<String>().toFloat();
-            if (doseOut > 0.0f) {
-                volume = encodeUnsigned(doseOut, WEIGHT_SCALE, WEIGHT_MAX_VALUE);
-            }
-        }
-
-        // Always use updateIndexMetadata - it handles both rating and optional volume
-        updateIndexMetadata(id.toInt(), rating, volume);
-
-        response["msg"] = "Ok";
+        std::lock_guard<std::mutex> lock(notesMutex);
+        if (id && saveIndexedNotes(*id, notes, false))
+            response["msg"] = "Ok";
+        else
+            response["error"] = "Failed to save shot notes or index";
     } else if (type == "req:history:rebuild") {
         // Rebuild is now handled asynchronously by WebUIPlugin
         // This path shouldn't be reached, but handle it just in case
@@ -656,36 +737,28 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
     }
 }
 
-void ShotHistoryPlugin::saveNotes(const String &id, const JsonDocument &notes) {
-    File file = fs->open(resolveNotesPath(id.toInt()), FILE_WRITE);
-    if (file) {
-        String notesStr;
-        serializeJson(notes, notesStr);
-        file.print(notesStr);
-        file.close();
-    }
-}
+File ShotHistoryPlugin::openShotLog(uint32_t id) const { return fs->open("/h/" + padId(String(id)) + ".slog", "r"); }
 
-void ShotHistoryPlugin::loadNotes(const String &id, JsonDocument &notes) {
-    File file = fs->open(resolveNotesPath(id.toInt()), "r");
-    if (file) {
-        String notesStr = file.readString();
-        file.close();
-        deserializeJson(notes, notesStr);
+bool ShotHistoryPlugin::readNotesSnapshot(uint32_t id, JsonDocument &notes) {
+    if (deleteAllInProgress)
+        return false;
+    // Same precedence as resolveNotesPath, but a preview must not migrate legacy files.
+    String path = legacyNotesPath(id);
+    if (!fs->exists(path))
+        path = fs_util::jsonReadPath(*fs, notesPath(id));
+    notes.clear();
+    if (!fs->exists(path))
+        return true;
+    File file = fs->open(path, "r");
+    const size_t size = file ? file.size() : 0;
+    if (!size || size > 4096 || deserializeJson(notes, file) || !notes.is<JsonObject>())
+        return false;
+    while (file.position() < size) {
+        int c = file.read();
+        if (c != ' ' && c != '\n' && c != '\r' && c != '\t')
+            return false;
     }
-}
-
-// Returns the canonical notes path, moving a legacy unpadded-id file onto it (the UI has shown that one since #449)
-String ShotHistoryPlugin::resolveNotesPath(uint32_t id) {
-    String path = notesPath(id);
-    String legacy = legacyNotesPath(id);
-    if (legacy != path && fs->exists(legacy)) {
-        fs->remove(path);
-        if (!fs->rename(legacy.c_str(), path.c_str())) {
-            return legacy;
-        }
-    }
-    return path;
+    return true;
 }
 
 void ShotHistoryPlugin::loopTask(void *arg) {
@@ -807,82 +880,64 @@ bool ShotHistoryPlugin::appendToIndex(const ShotIndexEntry &entry) {
     return true;
 }
 
-void ShotHistoryPlugin::updateIndexMetadata(uint32_t shotId, uint8_t rating, uint16_t volume) {
+template <typename Update> bool ShotHistoryPlugin::updateLiveEntries(uint32_t shotId, bool allowMissing, Update update) {
     File indexFile = fs->open("/h/index.bin", "r+");
-    if (!indexFile) {
-        ESP_LOGE("ShotHistoryPlugin", "Failed to open index file for metadata update");
-        return;
-    }
-
     ShotIndexHeader header{};
-    if (!readIndexHeader(indexFile, header)) {
-        indexFile.close();
-        return;
-    }
+    if (!indexFile || !readIndexHeader(indexFile, header))
+        return false;
 
-    int entryPos = findEntryPosition(indexFile, header, shotId);
-    if (entryPos >= 0) {
+    // Older indexes may contain duplicates. A bad row must not prevent updating later matches.
+    const size_t size = indexFile.size();
+    const size_t available = size < sizeof header ? 0 : (size - sizeof header) / sizeof(ShotIndexEntry);
+    bool ok = size >= sizeof header && header.entryCount <= available;
+    bool found = false;
+    for (uint32_t i = 0; i < header.entryCount && i < available; ++i) {
+        const size_t pos = sizeof header + i * sizeof(ShotIndexEntry);
         ShotIndexEntry entry{};
-        if (readEntryAtPosition(indexFile, entryPos, entry)) {
-            entry.rating = rating;
-            if (volume > 0) {
-                entry.volume = volume;
-            }
-            if (rating > 0) {
-                entry.flags |= SHOT_FLAG_HAS_NOTES;
-            }
-
-            if (writeEntryAtPosition(indexFile, entryPos, entry)) {
-                ESP_LOGD("ShotHistoryPlugin", "Updated metadata for shot %u: rating=%u, volume=%u", shotId, rating, volume);
-            }
+        if (!readEntryAtPosition(indexFile, pos, entry)) {
+            ok = false;
+            continue;
         }
-    } else {
-        ESP_LOGW("ShotHistoryPlugin", "Shot %u not found in index for metadata update", shotId);
+        if (entry.id != shotId || (entry.flags & SHOT_FLAG_DELETED))
+            continue;
+        found = true;
+        update(entry);
+        if (!writeEntryAtPosition(indexFile, pos, entry))
+            ok = false;
     }
-
-    indexFile.close();
+    return ok && (found || allowMissing);
 }
 
-void ShotHistoryPlugin::markIndexDeleted(uint32_t shotId) {
-    File indexFile = fs->open("/h/index.bin", "r+");
-    if (!indexFile) {
-        ESP_LOGE("ShotHistoryPlugin", "Failed to open index file for deletion marking");
-        return;
-    }
+bool ShotHistoryPlugin::saveIndexedNotes(uint32_t shotId, const JsonDocument &notes, bool markUnrated) {
+    if (deleteAllInProgress || !saveNotes(*fs, shotId, notes))
+        return false;
+    // WebUI notes can arrive before the recorder has appended the shot to the index.
+    if (pendingEntry == shotId)
+        return true;
+    const auto rating = notes["rating"].as<uint8_t>();
+    const auto volume = notesVolume(notes);
+    return updateLiveEntries(shotId, false, [rating, volume, markUnrated](ShotIndexEntry &entry) {
+        entry.rating = rating;
+        if (volume > 0)
+            entry.volume = volume;
+        if (rating > 0 || markUnrated)
+            entry.flags |= SHOT_FLAG_HAS_NOTES;
+    });
+}
 
-    ShotIndexHeader header{};
-    if (!readIndexHeader(indexFile, header)) {
-        indexFile.close();
-        return;
-    }
+bool ShotHistoryPlugin::deleteShot(uint32_t shotId) {
+    std::lock_guard<std::mutex> lock(notesMutex);
+    if (deleteAllInProgress || rebuildInProgress || pendingEntry.has_value() || recording || extendedRecording || isFileOpen)
+        return false;
+    const String logPath = "/h/" + padId(String(shotId)) + ".slog";
+    if (fs->exists(logPath) && !fs->remove(logPath))
+        return false;
+    // MCP looks up live rows by ID. Keep the row visible until all sidecars are gone.
+    return removeShotNotes(*fs, shotId) && markIndexDeleted(shotId);
+}
 
-    // Find ALL entries with this shot ID and mark them as deleted
-    uint32_t duplicatesFound = 0;
-
-    for (uint32_t i = 0; i < header.entryCount; i++) {
-        size_t entryPos = sizeof(ShotIndexHeader) + i * sizeof(ShotIndexEntry);
-        ShotIndexEntry entry{};
-        if (readEntryAtPosition(indexFile, entryPos, entry)) {
-            if (entry.id == shotId) {
-                duplicatesFound++;
-
-                // Mark this entry as deleted
-                entry.flags |= SHOT_FLAG_DELETED;
-
-                if (writeEntryAtPosition(indexFile, entryPos, entry)) {
-                    ESP_LOGD("ShotHistoryPlugin", "Marked shot %u as deleted in index (duplicate #%u)", shotId, duplicatesFound);
-                }
-            }
-        }
-    }
-
-    if (duplicatesFound == 0) {
-        ESP_LOGW("ShotHistoryPlugin", "Shot %u not found in index for deletion marking", shotId);
-    } else if (duplicatesFound > 1) {
-        ESP_LOGW("ShotHistoryPlugin", "Found and marked %u duplicate entries for shot %u as deleted", duplicatesFound, shotId);
-    }
-
-    indexFile.close();
+bool ShotHistoryPlugin::markIndexDeleted(uint32_t shotId) {
+    return updateLiveEntries(shotId, true, [](ShotIndexEntry &entry) { entry.flags |= SHOT_FLAG_DELETED; });
 }
 
 bool ShotHistoryPlugin::deleteAllHistory(size_t &deleted) {
@@ -900,7 +955,7 @@ bool ShotHistoryPlugin::deleteAllHistory(size_t &deleted) {
         file.close();
         // file.name() is a bare name on some filesystems and a full path on others
         String path = name.startsWith("/") ? name : "/h/" + name;
-        if (path.endsWith(".slog") || path.endsWith(".json")) {
+        if (path.endsWith(".slog") || path.endsWith(".json") || path.endsWith(".json.bak") || path.endsWith(".json.tmp")) {
             shotFiles.push_back(path);
         }
         file = directory.openNextFile();
@@ -937,7 +992,8 @@ bool ShotHistoryPlugin::deleteAllHistory(size_t &deleted) {
 }
 
 const char *ShotHistoryPlugin::startAsyncDeleteAll() {
-    if (recording || extendedRecording || isFileOpen) {
+    std::lock_guard<std::mutex> lock(notesMutex);
+    if (pendingEntry.has_value() || recording || extendedRecording || isFileOpen) {
         return "Recording in progress";
     }
     if (rebuildInProgress) {
@@ -973,7 +1029,8 @@ void ShotHistoryPlugin::runDeleteAll() {
     deleteAllInProgress = false;
 }
 
-size_t ShotHistoryPlugin::readRecentEntries(ShotIndexEntry *outEntries, size_t maxCount) {
+size_t ShotHistoryPlugin::readRecentEntries(ShotIndexEntry *outEntries, size_t maxCount, size_t offset,
+                                            std::optional<uint32_t> id) {
     File indexFile = fs->open("/h/index.bin", "r");
     if (!indexFile) {
         return 0;
@@ -984,6 +1041,9 @@ size_t ShotHistoryPlugin::readRecentEntries(ShotIndexEntry *outEntries, size_t m
         indexFile.close();
         return 0;
     }
+
+    if (offset >= header.entryCount || header.entryCount > (indexFile.size() - sizeof header) / sizeof(ShotIndexEntry))
+        return 0;
 
     // Entries are appended in id order, so walking backwards yields newest first.
     size_t found = 0;
@@ -996,7 +1056,12 @@ size_t ShotHistoryPlugin::readRecentEntries(ShotIndexEntry *outEntries, size_t m
         if (entry.flags & SHOT_FLAG_DELETED) {
             continue;
         }
-        outEntries[found++] = entry;
+        if (offset) {
+            --offset;
+            continue;
+        }
+        if (!id || entry.id == *id)
+            outEntries[found++] = entry;
     }
 
     indexFile.close();
@@ -1195,35 +1260,8 @@ void ShotHistoryPlugin::rebuildIndex() {
             entry.avgFlow = flowCount ? static_cast<uint16_t>(flowSum / flowCount) : 0;
         }
 
-        // Check for notes and extract rating and volume override
-        String shotNotesPath = resolveNotesPath(shotId);
-        if (fs->exists(shotNotesPath)) {
-            entry.flags |= SHOT_FLAG_HAS_NOTES;
-
-            File notesFile = fs->open(shotNotesPath, "r");
-            if (notesFile) {
-                String notesStr = notesFile.readString();
-                notesFile.close();
-
-                JsonDocument notesDoc(&psramAllocator);
-                if (deserializeJson(notesDoc, notesStr) == DeserializationError::Ok) {
-                    entry.rating = notesDoc["rating"].as<uint8_t>();
-
-                    // Check if user provided a doseOut value to override volume
-                    if (notesDoc["doseOut"].is<String>() && !notesDoc["doseOut"].as<String>().isEmpty()) {
-                        float doseOut = notesDoc["doseOut"].as<String>().toFloat();
-                        if (doseOut > 0.0f) {
-                            entry.volume = encodeUnsigned(doseOut, WEIGHT_SCALE, WEIGHT_MAX_VALUE);
-                        }
-                    }
-                }
-            }
-        }
-
         shotFile.close();
-
-        // Append to index
-        appendToIndex(entry);
+        appendWithNotes(entry);
 
         // Emit progress update with adaptive frequency
         // Update every file for small rebuilds, every few files for larger ones
@@ -1288,22 +1326,4 @@ int ShotHistoryPlugin::findEntryPosition(File &indexFile, const ShotIndexHeader 
         }
     }
     return -1;
-}
-
-bool ShotHistoryPlugin::readEntryAtPosition(File &indexFile, size_t position, ShotIndexEntry &entry) {
-    indexFile.seek(position, SeekSet);
-    if (indexFile.read(reinterpret_cast<uint8_t *>(&entry), sizeof(entry)) != sizeof(entry)) {
-        ESP_LOGE("ShotHistoryPlugin", "Failed to read entry at position %zu", position);
-        return false;
-    }
-    return true;
-}
-
-bool ShotHistoryPlugin::writeEntryAtPosition(File &indexFile, size_t position, const ShotIndexEntry &entry) {
-    indexFile.seek(position, SeekSet);
-    if (indexFile.write(reinterpret_cast<const uint8_t *>(&entry), sizeof(entry)) != sizeof(entry)) {
-        ESP_LOGE("ShotHistoryPlugin", "Failed to write entry at position %zu", position);
-        return false;
-    }
-    return true;
 }

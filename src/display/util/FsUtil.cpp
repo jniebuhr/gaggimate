@@ -1,7 +1,10 @@
 #include "FsUtil.h"
 #include <Arduino.h>
+#include <algorithm>
+#include <array>
 #include <esp32-hal-psram.h>
 #include <esp_log.h>
+#include <mutex>
 
 namespace fs_util {
 
@@ -9,6 +12,11 @@ namespace {
 
 constexpr const char *LOG_TAG = "FsUtil";
 constexpr size_t COPY_CHUNK = 4096;
+
+std::mutex &jsonMutex() {
+    static std::mutex mutex;
+    return mutex;
+}
 
 String baseName(const String &path) { return path.substring(path.lastIndexOf('/') + 1); }
 
@@ -64,7 +72,87 @@ bool copyDir(fs::FS &src, fs::FS &dst, const String &dir, uint8_t *buf) {
     return ok;
 }
 
+bool verifyFile(fs::FS &store, const String &temp, const String &text) {
+    File file = store.open(temp, FILE_READ);
+    if (!file || file.size() != text.length())
+        return false;
+    std::array<uint8_t, 128> buffer;
+    for (size_t offset = 0; offset < text.length(); offset += buffer.size()) {
+        const size_t count = std::min<size_t>(buffer.size(), text.length() - offset);
+        if (file.read(buffer.data(), count) != count || memcmp(buffer.data(), text.c_str() + offset, count) != 0)
+            return false;
+    }
+    return true;
+}
+
+bool replaceFile(fs::FS &store, const String &temp, const String &path) {
+    if (store.rename(temp, path))
+        return true;
+
+    // FAT cannot rename over an existing file. Keep the original until the swap succeeds.
+    const String backup = path + ".bak";
+    if (backup.length() != path.length() + 4 || !store.exists(path) || (store.exists(backup) && !store.remove(backup)) ||
+        !store.rename(path, backup))
+        return false;
+    if (!store.rename(temp, path)) {
+        if (!store.rename(backup, path))
+            ESP_LOGE(LOG_TAG, "Original file retained at %s", backup.c_str());
+        return false;
+    }
+    store.remove(backup);
+    return true;
+}
+
 } // namespace
+
+String jsonReadPath(fs::FS &store, const String &path) {
+    std::lock_guard<std::mutex> lock(jsonMutex());
+    if (store.exists(path))
+        return path;
+    // A FAT swap may have stopped after moving the original. Never promote unverified staging data.
+    const String backup = path + ".bak";
+    if (backup.length() == path.length() + 4 && store.exists(backup) && !store.rename(backup, path))
+        return backup;
+    return path;
+}
+
+bool removeJson(fs::FS &store, const String &path) {
+    std::lock_guard<std::mutex> lock(jsonMutex());
+    const String backup = path + ".bak";
+    if (backup.length() != path.length() + 4)
+        return false;
+    const bool exists = store.exists(path);
+    if (store.exists(backup)) {
+        if (!store.remove(backup))
+            return false;
+        if (!exists)
+            return true;
+    }
+    return store.remove(path);
+}
+
+bool saveJson(fs::FS &store, const String &path, const JsonDocument &doc) {
+    // Writers share a deterministic staging path per destination.
+    std::lock_guard<std::mutex> lock(jsonMutex());
+    String text;
+    const size_t expected = measureJson(doc);
+    if (path.isEmpty() || doc.overflowed() || serializeJson(doc, text) != expected || text.length() != expected)
+        return false;
+    const String temp = path + ".tmp";
+    if (temp.length() != path.length() + 4)
+        return false;
+    File file = store.open(temp, FILE_WRITE);
+    if (!file)
+        return false;
+    const size_t written = file.print(text);
+    file.close();
+    // close() cannot report deferred write errors. Check the persisted bytes before replacing the original.
+    if (written != expected || !verifyFile(store, temp, text) || !replaceFile(store, temp, path)) {
+        store.remove(temp);
+        return false;
+    }
+    return true;
+}
 
 bool isHiddenPath(const String &path) { return baseName(path).startsWith("."); }
 

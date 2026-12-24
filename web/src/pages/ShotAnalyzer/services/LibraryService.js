@@ -441,7 +441,8 @@ class LibraryService {
   async deleteShot(id, source) {
     if (source === 'gaggimate') {
       if (!this.apiService) throw new Error('ApiService not set');
-      await this.apiService.request({ tp: 'req:history:delete', id });
+      const response = await this.apiService.request({ tp: 'req:history:delete', id });
+      if (response?.error) throw new Error(response.error);
     } else {
       await indexedDBService.deleteShot(id);
       await indexedDBService.deleteNotes(String(id));

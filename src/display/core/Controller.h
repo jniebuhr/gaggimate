@@ -149,6 +149,8 @@ class Controller {
     String getActiveScaleSourceName() const;
     bool isBluetoothScaleHealthy() const;
     bool isHardwareScaleHealthy() const;
+    float getBluetoothScaleWeight() const { return bluetoothScaleWeight.load(); }
+    float getHardwareScaleWeight() const { return hardwareScaleWeight.load(); }
     float getHardwareScaleCell1Weight() const { return hardwareScaleCell1Weight.load(); }
     float getHardwareScaleCell2Weight() const { return hardwareScaleCell2Weight.load(); }
     bool isHardwareScaleCell1Valid() const { return hardwareScaleCell1Valid.load(); }
@@ -177,12 +179,15 @@ class Controller {
             return tankLevelOK;
         return !settings.getAlbaRefillInterlock() || isTankLevelOK();
     }
+    bool hasTankSwitch() const { return tankLevelPresent; }
+    bool hasFreshTofReading() const {
+        return tofLevelKnown.load() && uint32_t(millis() - lastTofReading.load()) < ALBA_TANK_READING_TIMEOUT_MS;
+    }
     bool hasTankLevel() const { return tankLevelPresent || usesAlbaTankLevel(); }
     bool hasTankLevelReading() const {
         if (tankLevelPresent)
             return tankLevelKnown.load();
-        return usesAlbaTankLevel() && tofLevelKnown.load() &&
-               uint32_t(millis() - lastTofReading.load()) < ALBA_TANK_READING_TIMEOUT_MS;
+        return usesAlbaTankLevel() && hasFreshTofReading();
     }
     bool hasSteamLevel() const { return systemInfo.capabilities.dualBoiler && settings.getSteamLevelEnabled(); }
     bool hasSteamLevelReading() const { return steamLevelKnown.load(); }
@@ -360,6 +365,8 @@ class Controller {
 
     // Bluetooth scale connection monitoring
     VolumetricMeasurementSource currentVolumetricSource = VolumetricMeasurementSource::INACTIVE;
+    std::atomic<float> bluetoothScaleWeight{0.0f};
+    std::atomic<float> hardwareScaleWeight{0.0f};
     std::atomic<unsigned long> lastBluetoothMeasurement{0};
     std::atomic<unsigned long> lastHardwareMeasurement{0};
 #ifdef NIGHTLY_BUILD

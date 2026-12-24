@@ -6,6 +6,7 @@
 #include <display/util/PsramAllocator.h>
 #include <esp32-hal-psram.h>
 
+#include <cstring>
 #include <utility>
 
 ProfileManager::ProfileManager(fs::FS *fs, String dir, Settings &settings, PluginManager *plugin_manager)
@@ -143,10 +144,13 @@ std::vector<String> ProfileManager::listProfiles() {
         return uuids;
     }
 
+    std::vector<String> backups;
     File file = root.openNextFile();
     while (file) {
         String name = file.name();
-        if (name.endsWith(".json") && !fs_util::isHiddenPath(name)) {
+        if (name.endsWith(".json.bak") && !fs_util::isHiddenPath(name)) {
+            backups.push_back(name.substring(name.lastIndexOf('/') + 1, name.length() - 9));
+        } else if (name.endsWith(".json") && !fs_util::isHiddenPath(name)) {
             int start = name.lastIndexOf('/') + 1;
             int end = name.lastIndexOf('.');
             uuids.push_back(name.substring(start, end));
@@ -160,6 +164,11 @@ std::vector<String> ProfileManager::listProfiles() {
     // disappearing from the UI once the user has many of them on SD/SPIFFS.
     root.close();
 
+    // Recover only after closing the directory: renaming during iteration can skip entries.
+    for (const auto &id : backups) {
+        if (std::find(uuids.begin(), uuids.end(), id) == uuids.end() && profileExists(id))
+            uuids.push_back(id);
+    }
     std::vector<String> ordered;
     auto stored = _settings.getProfileOrder();
     for (auto const &id : stored) {
@@ -176,16 +185,28 @@ std::vector<String> ProfileManager::listProfiles() {
     return ordered;
 }
 
-bool ProfileManager::loadProfile(const String &uuid, Profile &outProfile) {
-    File file = _fs->open(profilePath(uuid), "r");
-    if (!file)
+bool ProfileManager::loadProfile(const String &uuid, Profile &outProfile, const ProfileCheck &check) {
+    const String path = profilePath(uuid);
+    if (check && path.length() != _dir.length() + uuid.length() + 6)
+        return false;
+    File file = _fs->open(fs_util::jsonReadPath(*_fs, path), "r");
+    if (!file || (check && file.size() > 8192))
         return false;
 
     JsonDocument doc(&psramAllocator);
-    DeserializationError err = deserializeJson(doc, file);
-    file.close();
+    auto err = check ? deserializeJson(doc, file, DeserializationOption::NestingLimit(6)) : deserializeJson(doc, file);
     if (err)
         return false;
+    if (check) {
+        while (file.available()) {
+            int c = file.read();
+            if (c != ' ' && c != '\t' && c != '\r' && c != '\n')
+                return false;
+        }
+        if (!check(doc.as<JsonObjectConst>()))
+            return false;
+    }
+    file.close();
 
     if (!parseProfile(doc.as<JsonObject>(), outProfile)) {
         return false;
@@ -213,53 +234,62 @@ bool ProfileManager::saveProfile(Profile &profile) {
 
     // Write a temp file and rename it over the profile, so a failed or interrupted write never truncates the old one.
     const String path = profilePath(profile.id);
-    const String tmpPath = path + ".tmp";
-    File file = _fs->open(tmpPath, "w");
-    if (!file)
-        return false;
-
     JsonDocument doc(&psramAllocator);
     JsonObject obj = doc.to<JsonObject>();
     writeProfile(obj, profile);
-
-    bool ok = serializeJson(doc, file) > 0;
-    file.close();
-    // FAT (SD card) cannot rename onto an existing file, LittleFS can; remove first only if the plain rename fails.
-    ok = ok && (_fs->rename(tmpPath, path) || (_fs->remove(path) && _fs->rename(tmpPath, path)));
-    if (!ok && _fs->exists(path)) // keep the temp file if the old profile is already gone
-        _fs->remove(tmpPath);
-    if (profile.id == selectedProfile.id) {
-        selectedProfile = Profile{};
-        loadSelectedProfile(selectedProfile);
-    }
+    if (path.length() != _dir.length() + profile.id.length() + 6 || !fs_util::saveJson(*_fs, path, doc))
+        return false;
+    const String savedId = profile.id;
     selectProfile(_settings.getSelectedProfile());
-    _plugin_manager->trigger("profiles:profile:save", "id", profile.id);
+    _plugin_manager->trigger("profiles:profile:save", "id", savedId);
     if (isNew) {
-        addFavoritedProfile(profile.id);
+        addFavoritedProfile(savedId);
     }
-    return ok;
+    return true;
 }
 
-bool ProfileManager::deleteProfile(const String &uuid) {
-    if (isSystemProfile(uuid)) {
-        ESP_LOGW("ProfileManager", "Refusing to delete system profile %s", uuid.c_str());
-        return false;
+ProfileManager::SelectionResult ProfileManager::applyProfileSelections(const String *startup, const String *machine) {
+    std::lock_guard<std::mutex> lock(selectionMutex);
+    const bool changed = startup && *startup != _settings.getStartupProfile();
+    if (changed && !startup->isEmpty()) {
+        // WebUI lists legacy filenames too. Only accept exact directory entries, never a caller-supplied path.
+        const auto profiles = listProfiles();
+        if (std::memchr(startup->c_str(), '\0', startup->length()) != nullptr ||
+            std::find(profiles.begin(), profiles.end(), *startup) == profiles.end())
+            return SelectionResult::StartupUnavailable;
     }
-    if (uuid == _settings.getSelectedProfile()) {
-        ESP_LOGW("ProfileManager", "Refusing to delete selected profile %s", uuid.c_str());
-        return false;
+    // Building the machine reference can fail. Don't commit the startup recipe first.
+    if (machine && !_settings.setMachineProfileSelection(*machine))
+        return SelectionResult::MachineReferenceFailed;
+    if (changed)
+        _settings.setStartupProfile(*startup);
+    return SelectionResult::Applied;
+}
+
+bool ProfileManager::deleteProfile(const String &uuid, bool protectStartup) {
+    {
+        std::lock_guard<std::mutex> lock(selectionMutex);
+        if (isSystemProfile(uuid)) {
+            ESP_LOGW("ProfileManager", "Refusing to delete system profile %s", uuid.c_str());
+            return false;
+        }
+        if (uuid.equalsIgnoreCase(_settings.getSelectedProfile()) || uuid.equalsIgnoreCase(selectedProfile.id)) {
+            ESP_LOGW("ProfileManager", "Refusing to delete selected profile %s", uuid.c_str());
+            return false;
+        }
+        const bool startup = uuid.equalsIgnoreCase(_settings.getStartupProfile());
+        if ((startup && protectStartup) || !fs_util::removeJson(*_fs, profilePath(uuid)))
+            return false;
+        if (startup)
+            _settings.setStartupProfile("");
+        if (hasProfileImage(uuid))
+            _fs->remove(profile_image::path(uuid));
     }
     removeFavoritedProfile(uuid);
-    if (_settings.getStartupProfile() == uuid) {
-        _settings.setStartupProfile("");
-    }
-    if (hasProfileImage(uuid)) {
-        _fs->remove(profile_image::path(uuid));
-    }
-    return _fs->remove(profilePath(uuid));
+    return true;
 }
 
-bool ProfileManager::profileExists(const String &uuid) { return _fs->exists(profilePath(uuid)); }
+bool ProfileManager::profileExists(const String &uuid) { return _fs->exists(fs_util::jsonReadPath(*_fs, profilePath(uuid))); }
 
 bool ProfileManager::hasProfileImage(const String &uuid) {
     return profile_image::isValidId(uuid) && _fs->exists(profile_image::path(uuid));
@@ -307,20 +337,33 @@ uint8_t *ProfileManager::loadProfileImage(const String &uuid) {
 }
 
 bool ProfileManager::selectProfile(const String &uuid) {
-    Profile profile{};
-    if (!loadProfile(uuid, profile)) {
-        ESP_LOGW("ProfileManager", "Refusing to select unreadable profile %s", uuid.c_str());
-        return false;
+    {
+        std::lock_guard<std::mutex> lock(selectionMutex);
+        Profile profile{};
+        if (!loadProfile(uuid, profile)) {
+            ESP_LOGW("ProfileManager", "Refusing to select unreadable profile %s", uuid.c_str());
+            return false;
+        }
+        ESP_LOGI("ProfileManager", "Selecting profile %s", uuid.c_str());
+        _settings.setSelectedProfile(uuid);
+        selectedProfile = std::move(profile);
+        selectedProfile.selected = true;
     }
-    ESP_LOGI("ProfileManager", "Selecting profile %s", uuid.c_str());
-    _settings.setSelectedProfile(uuid);
-    selectedProfile = std::move(profile);
-    selectedProfile.selected = true;
     _plugin_manager->trigger("profiles:profile:select", "id", uuid);
     return true;
 }
 
 Profile &ProfileManager::getSelectedProfile() { return selectedProfile; }
+
+bool ProfileManager::hasSelectedPhases() {
+    std::lock_guard<std::mutex> lock(selectionMutex);
+    return !selectedProfile.phases.empty();
+}
+
+Profile ProfileManager::snapshotSelectedProfile() {
+    std::lock_guard<std::mutex> lock(selectionMutex);
+    return selectedProfile;
+}
 
 bool ProfileManager::loadSelectedProfile(Profile &outProfile) { return loadProfile(_settings.getSelectedProfile(), outProfile); }
 

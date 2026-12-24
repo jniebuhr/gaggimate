@@ -30,8 +30,8 @@ class BrewProcess : public Process {
     float phaseStartedPumped = 0.0f;
     VolumetricRateCalculator volumetricRateCalculator{PREDICTIVE_TIME};
 
-    explicit BrewProcess(Profile profile, ProcessTarget target, double brewDelay = 0.0)
-        : profile(profile), target(target), brewDelay(brewDelay) {
+    explicit BrewProcess(Profile brewProfile, ProcessTarget target, double brewDelay = 0.0)
+        : profile(std::move(brewProfile)), target(target), brewDelay(brewDelay) {
         currentPhase = profile.phases.at(phaseIndex);
         processStarted = millis();
         currentPhaseStarted = millis();
