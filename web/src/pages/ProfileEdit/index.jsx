@@ -15,6 +15,7 @@ import { ProfileTypeSelection } from './ProfileTypeSelection.jsx';
 import { StandardProfileForm } from './StandardProfileForm.jsx';
 import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { useProfileList } from '../../services/hooks.js';
+import uuidv4 from '../../utils/uuid.js';
 import { computed } from '@preact/signals';
 import { Spinner } from '../../components/Spinner.jsx';
 import { ExtendedProfileForm } from './ExtendedProfileForm.jsx';
@@ -49,11 +50,12 @@ export function ProfileEdit() {
     edited.current = true;
     setData(data);
   };
-  // The last try to save a new profile: its label, and the ids the machine had before it.
-  const creation = useRef(null);
+  // The id a new profile is saved under. It stays the same until the save succeeds, so that saving again after a lost
+  // reply replaces the profile instead of creating a second one. The shot log cuts ids off after 31 characters.
+  const newId = useRef(null);
   useEffect(() => {
     edited.current = false;
-    creation.current = null;
+    newId.current = uuidv4().replaceAll('-', '').slice(0, 10);
   }, [params.id]);
   useEffect(() => {
     async function fetchData() {
@@ -129,21 +131,14 @@ export function ProfileEdit() {
       console.log(data);
       let response;
       try {
-        if (!data.id) {
-          // The machine assigns the id. If its reply to an earlier try was lost, the profile may exist already: save over
-          // it instead of creating a second one.
-          const { profiles } = await apiService.request({ tp: 'req:profiles:list', minimal: true });
-          const last = creation.current;
-          const created =
-            last && profiles.find(p => p.label === last.label && !last.ids.includes(p.id));
-          if (created) {
-            data = { ...data, id: created.id };
-            setData(current => ({ ...current, id: created.id }));
-          } else {
-            creation.current = { label: data.label, ids: profiles.map(p => p.id) };
-          }
+        response = await apiService.request({
+          tp: 'req:profiles:save',
+          profile: { ...data, id: data.id || newId.current },
+        });
+        if (!data.id && !response?.error) {
+          // The machine only favorites a new profile by itself when it picks the id
+          await apiService.request({ tp: 'req:profiles:favorite', id: newId.current });
         }
-        response = await apiService.request({ tp: 'req:profiles:save', profile: data });
       } catch (error) {
         // No connection: let the user save again once it is back
         console.error('Failed to save profile:', error);
