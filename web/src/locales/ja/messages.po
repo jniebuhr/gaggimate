@@ -335,6 +335,14 @@ msgstr "Nightly のすべての変更"
 msgid "All Shots"
 msgstr "すべてのショット"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allow local firmware uploads"
+msgstr "ローカルファームウェアのアップロードを許可"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allows flashing custom firmware binaries over your local network via POST /api/ota/upload. Off by default."
+msgstr "ローカルネットワーク経由で POST /api/ota/upload を使ってカスタムファームウェアのバイナリをフラッシュできます。デフォルトでは無効です。"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Alt リレー / SSR2 の機能"
@@ -1068,12 +1076,20 @@ msgid "Control Column Style"
 msgstr "コントロール列のスタイル"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller (board-firmware.bin)"
+msgstr "コントローラー (board-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Connection"
 msgstr "コントローラーの接続"
 
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "コントローラーのエラーとエラーレベルの警告。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Flashing over controller link..."
+msgstr "コントローラーのファームウェアを準備しました。コントローラーリンク経由でフラッシュしています..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Version"
@@ -1512,6 +1528,14 @@ msgstr "切断"
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Dismiss"
 msgstr "閉じる"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display (display-firmware.bin)"
+msgstr "ディスプレイ (display-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware uploaded. Device is restarting..."
+msgstr "ディスプレイのファームウェアをアップロードしました。デバイスを再起動しています..."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
@@ -2038,6 +2062,15 @@ msgstr "完了時の色"
 msgid "Firmware {version} – not all features may be available."
 msgstr "ファームウェア {version} – 一部の機能は利用できない場合があります。"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware target"
+msgstr "ファームウェアの対象"
+
+#. placeholder {0}: response.status
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware upload failed ({0})"
+msgstr "ファームウェアのアップロードに失敗しました ({0})"
+
 #: src/utils/panelDefinitions.js
 msgid "Flexible Space"
 msgstr "フレキシブルスペース"
@@ -2297,6 +2330,14 @@ msgstr "ハードウェアスケール"
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Hardware scales"
 msgstr "ハードウェアスケール"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless (firmware.bin)"
+msgstr "Headless (firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware uploaded. Device is restarting..."
+msgstr "Headless のファームウェアをアップロードしました。デバイスを再起動しています..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Headless Version"
@@ -6181,6 +6222,10 @@ msgctxt "date basis"
 msgid "Upload"
 msgstr "アップロード"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Upload & Flash Firmware"
+msgstr "ファームウェアをアップロードしてフラッシュ"
+
 #: src/utils/profileImage.js
 msgid "Upload failed"
 msgstr "アップロードに失敗しました"
@@ -6207,6 +6252,7 @@ msgid "Upload to Visualizer.coffee"
 msgstr "Visualizer.coffee にアップロード"
 
 #: src/components/VisualizerUploadModal.jsx
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Uploading..."
 msgstr "アップロード中..."
 

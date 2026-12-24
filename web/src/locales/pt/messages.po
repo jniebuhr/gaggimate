@@ -343,6 +343,14 @@ msgstr ""
 msgid "All Shots"
 msgstr "Todas as extrações"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allow local firmware uploads"
+msgstr "Permitir envios locais de firmware"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allows flashing custom firmware binaries over your local network via POST /api/ota/upload. Off by default."
+msgstr "Permite gravar binários de firmware personalizados através da tua rede local via POST /api/ota/upload. Desativado por padrão."
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Função do relé alternativo / SSR2"
@@ -1076,12 +1084,20 @@ msgid "Control Column Style"
 msgstr "Estilo da coluna de controle"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller (board-firmware.bin)"
+msgstr "Controlador (board-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Connection"
 msgstr "Conexão com o controlador"
 
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "Erros do controlador e avisos de nível de erro."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Flashing over controller link..."
+msgstr "Firmware do controlador preparado. Gravando através da ligação do controlador..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Version"
@@ -1520,6 +1536,14 @@ msgstr "Desconectar"
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Dismiss"
 msgstr "Dispensar"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display (display-firmware.bin)"
+msgstr "Tela (display-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware uploaded. Device is restarting..."
+msgstr "Firmware da tela enviado. O dispositivo está reiniciando..."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
@@ -2046,6 +2070,15 @@ msgstr "Cor de finalizado"
 msgid "Firmware {version} – not all features may be available."
 msgstr "Firmware {version} – alguns recursos podem não estar disponíveis."
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware target"
+msgstr "Destino do firmware"
+
+#. placeholder {0}: response.status
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware upload failed ({0})"
+msgstr "Falha no envio do firmware ({0})"
+
 #: src/utils/panelDefinitions.js
 msgid "Flexible Space"
 msgstr "Espaço flexível"
@@ -2305,6 +2338,14 @@ msgstr "Balança de hardware"
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Hardware scales"
 msgstr "Balanças de hardware"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless (firmware.bin)"
+msgstr "Headless (firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware uploaded. Device is restarting..."
+msgstr "Firmware Headless enviado. O dispositivo está reiniciando..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Headless Version"
@@ -6189,6 +6230,10 @@ msgctxt "date basis"
 msgid "Upload"
 msgstr "Envio"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Upload & Flash Firmware"
+msgstr "Enviar e gravar firmware"
+
 #: src/utils/profileImage.js
 msgid "Upload failed"
 msgstr "Falha no envio"
@@ -6215,6 +6260,7 @@ msgid "Upload to Visualizer.coffee"
 msgstr "Enviar para o Visualizer.coffee"
 
 #: src/components/VisualizerUploadModal.jsx
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Uploading..."
 msgstr "Enviando..."
 
