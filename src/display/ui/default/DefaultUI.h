@@ -213,6 +213,7 @@ class DefaultUI {
     int selectedProfilePage() const;
     void selectProfile(const String &id);
     std::array<String, profile_grid::TILES> tileProfileIds;
+    std::array<bool, profile_grid::TILES> tileHasImage = {};
     String getErrorMessage();
 
     void adjustDials(lv_obj_t *dials);

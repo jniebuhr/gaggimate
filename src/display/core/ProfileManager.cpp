@@ -1,5 +1,6 @@
 #include "ProfileManager.h"
 #include <ArduinoJson.h>
+#include <display/core/ProfileGrid.h>
 #include <display/core/ProfileImage.h>
 #include <display/core/system_profiles.h>
 #include <display/util/FsUtil.h>
@@ -264,14 +265,35 @@ bool ProfileManager::hasProfileImage(const String &uuid) {
 }
 
 void ProfileManager::deleteProfileImage(const String &uuid) {
-    if (hasProfileImage(uuid))
-        _fs->remove(profile_image::path(uuid));
-    deleteProfileThumbnail(uuid);
+    if (!profile_image::isValidId(uuid))
+        return;
+    std::lock_guard<std::mutex> guard(imageFilesMutex);
+    imageFilesRevision++;
+    removeFile(profile_image::path(uuid));
+    removeFile(profile_image::thumbPath(uuid));
 }
 
-void ProfileManager::deleteProfileThumbnail(const String &uuid) {
-    if (profile_image::isValidId(uuid) && _fs->exists(profile_image::thumbPath(uuid)))
-        _fs->remove(profile_image::thumbPath(uuid));
+bool ProfileManager::storeProfileImage(const String &uuid, const String &tempPath) {
+    std::lock_guard<std::mutex> guard(imageFilesMutex);
+    imageFilesRevision++;
+    removeFile(profile_image::thumbPath(uuid));
+    return replaceFile(tempPath, profile_image::path(uuid));
+}
+
+bool ProfileManager::storeProfileThumbnail(const String &uuid, const String &tempPath) {
+    std::lock_guard<std::mutex> guard(imageFilesMutex);
+    imageFilesRevision++;
+    return replaceFile(tempPath, profile_image::thumbPath(uuid));
+}
+
+void ProfileManager::removeFile(const String &path) {
+    if (_fs->exists(path))
+        _fs->remove(path);
+}
+
+bool ProfileManager::replaceFile(const String &from, const String &to) {
+    removeFile(to);
+    return _fs->rename(from, to);
 }
 
 std::vector<String> ProfileManager::listProfileImages() {
@@ -325,7 +347,40 @@ uint8_t *ProfileManager::loadProfileImage(const String &uuid) {
 uint8_t *ProfileManager::loadProfileThumbnail(const String &uuid) {
     if (!profile_image::isValidId(uuid))
         return nullptr;
-    return loadImageFile(_fs, profile_image::thumbPath(uuid), profile_image::THUMB_SIZE);
+    uint8_t *thumbnail = loadImageFile(_fs, profile_image::thumbPath(uuid), profile_image::THUMB_SIZE);
+    return thumbnail != nullptr ? thumbnail : createProfileThumbnail(uuid);
+}
+
+uint8_t *ProfileManager::createProfileThumbnail(const String &uuid) {
+    const uint32_t revision = imageFilesRevision;
+    uint8_t *image = loadProfileImage(uuid);
+    if (image == nullptr)
+        return nullptr;
+    constexpr size_t pixelBytes = profile_image::THUMB_FILE_BYTES - profile_image::HEADER_BYTES;
+    auto *thumbnail = static_cast<uint8_t *>(ps_malloc(pixelBytes));
+    if (thumbnail != nullptr)
+        profile_grid::downscaleHalf(reinterpret_cast<const uint16_t *>(image), profile_image::SIZE,
+                                    reinterpret_cast<uint16_t *>(thumbnail));
+    free(image);
+    if (thumbnail == nullptr)
+        return nullptr;
+
+    const String tempPath = String(profile_image::DIR) + "/" + uuid + ".gtmp";
+    File file = _fs->open(tempPath, FILE_WRITE);
+    if (!file)
+        return thumbnail;
+    const uint32_t header = profile_image::THUMB_HEADER;
+    const bool written = file.write(reinterpret_cast<const uint8_t *>(&header), sizeof(header)) == sizeof(header) &&
+                         file.write(thumbnail, pixelBytes) == pixelBytes;
+    file.close();
+
+    std::lock_guard<std::mutex> guard(imageFilesMutex);
+    // An upload or delete since the image was read makes this thumbnail obsolete.
+    if (!written || revision != imageFilesRevision || !replaceFile(tempPath, profile_image::thumbPath(uuid))) {
+        ESP_LOGW("ProfileManager", "Thumbnail for %s was not saved", uuid.c_str());
+        removeFile(tempPath);
+    }
+    return thumbnail;
 }
 
 bool ProfileManager::selectProfile(const String &uuid) {

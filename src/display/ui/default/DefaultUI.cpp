@@ -1051,6 +1051,7 @@ void DefaultUI::updateProfileInfo() {
             tile.filled(index >= 0);
             if (index < 0) {
                 tileProfileIds[slot] = "";
+                tileHasImage[slot] = false;
                 if (stringChanged(tile.name(), ""))
                     tile.name("");
                 tile.is_current(false);
@@ -1059,6 +1060,7 @@ void DefaultUI::updateProfileInfo() {
             }
             const String &id = favoritedProfileIds[index];
             tileProfileIds[slot] = id;
+            tileHasImage[slot] = favoritedHasImage[index];
             if (stringChanged(tile.name(), favoritedProfiles[index].label.c_str()))
                 tile.name(favoritedProfiles[index].label.c_str());
             tile.is_current(id == selected.id);
@@ -1516,17 +1518,13 @@ void DefaultUI::releaseGridImages() {
 
 void DefaultUI::updateProfileGridPreview() {
     const auto images = gridTileImages();
-    String ids[profile_grid::TILES];
-    bool hasImage[profile_grid::TILES] = {};
+    // The published tiles, not the live list: a reload since then must not put an image under another profile's name.
+    std::array<String, profile_grid::TILES> ids;
+    std::array<bool, profile_grid::TILES> hasImage;
     {
         std::lock_guard<std::mutex> guard(profilesMutex);
-        for (int slot = 0; slot < profile_grid::TILES; slot++) {
-            const int index = gridProfileIndex(slot);
-            if (index >= 0) {
-                ids[slot] = favoritedProfileIds[index];
-                hasImage[slot] = favoritedHasImage[index];
-            }
-        }
+        ids = tileProfileIds;
+        hasImage = tileHasImage;
     }
     const int generation = imageGeneration;
     const bool stale = generation != gridShownGeneration;

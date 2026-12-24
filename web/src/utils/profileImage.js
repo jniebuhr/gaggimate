@@ -100,10 +100,15 @@ async function upload(url, buffer) {
 // Uploads a 300x300 canvas from drawToCanvas() or drawProfileCover() with its thumbnail.
 export async function uploadProfileImage(id, canvas) {
   await upload(imageUrl(id), canvasToDeviceImage(canvas, PROFILE_IMAGE_SIZE));
-  await upload(
-    thumbnailUrl(id),
-    canvasToDeviceImage(scaleCanvas(canvas, PROFILE_THUMBNAIL_SIZE), PROFILE_THUMBNAIL_SIZE),
-  );
+  try {
+    await upload(
+      thumbnailUrl(id),
+      canvasToDeviceImage(scaleCanvas(canvas, PROFILE_THUMBNAIL_SIZE), PROFILE_THUMBNAIL_SIZE),
+    );
+  } catch (err) {
+    // The image itself is saved, and the display creates a missing thumbnail from it.
+    console.warn('Profile thumbnail upload failed', err);
+  }
 }
 
 export async function deleteProfileImage(id) {

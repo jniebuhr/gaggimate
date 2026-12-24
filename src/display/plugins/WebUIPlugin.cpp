@@ -998,10 +998,6 @@ static const char *profileImageSizeError(bool thumbnail) {
     return thumbnail ? "Thumbnail must be 150x150" : "Image must be 300x300";
 }
 
-static String profileImageTargetPath(const String &id, bool thumbnail) {
-    return thumbnail ? profile_image::thumbPath(id) : profile_image::path(id);
-}
-
 static String profileImageTempPath(const String &id, bool thumbnail) {
     return String(profile_image::DIR) + "/" + id + (thumbnail ? ".ttmp" : ".tmp");
 }
@@ -1048,13 +1044,10 @@ void WebUIPlugin::handleProfileImageBody(AsyncWebServerRequest *request, uint8_t
     }
     if (index + len == total) {
         imageUploadFile.close();
-        // A new full image makes the old thumbnail stale; the web UI uploads the new one right after.
-        if (!thumbnail)
-            profileManager->deleteProfileThumbnail(id);
-        const String target = profileImageTargetPath(id, thumbnail);
-        if (SD_MMC.exists(target))
-            SD_MMC.remove(target);
-        if (!SD_MMC.rename(profileImageTempPath(id, thumbnail).c_str(), target.c_str()))
+        const String tempPath = profileImageTempPath(id, thumbnail);
+        const bool stored =
+            thumbnail ? profileManager->storeProfileThumbnail(id, tempPath) : profileManager->storeProfileImage(id, tempPath);
+        if (!stored)
             imageUploadError = "Could not write to SD card";
     }
 }
