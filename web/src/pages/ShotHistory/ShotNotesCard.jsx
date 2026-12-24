@@ -127,11 +127,12 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
   const saveNotes = async () => {
     setLoading(true);
     try {
-      await apiService.request({
+      const response = await apiService.request({
         tp: 'req:history:notes:save',
         id: shot.id,
         notes,
       });
+      if (response?.error) throw new Error(response.error);
       setIsEditing(false);
       if (onNotesUpdate) {
         onNotesUpdate(notes);

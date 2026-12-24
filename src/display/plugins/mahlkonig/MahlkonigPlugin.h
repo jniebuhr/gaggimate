@@ -52,6 +52,7 @@ class MahlkonigPlugin : public Plugin {
     float shotWeight = 0.0f;
     float lastScaleWeight = 0.0f;
     uint32_t savedShotId = 0;
+    float measuredWeight = 0.0f;
 
     bool startRequested = false;
     unsigned long startRequestedAt = 0;

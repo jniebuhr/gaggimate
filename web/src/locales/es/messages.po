@@ -335,6 +335,10 @@ msgstr "Todos los cambios de Nightly"
 msgid "All Shots"
 msgstr "Todas las extracciones"
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Allow write access"
+msgstr "Permitir acceso de escritura"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Función de relé alternativo / SSR2"
@@ -825,6 +829,10 @@ msgstr "Gráfica primero"
 msgid "Check the connection to your machine and try again."
 msgstr "Comprueba la conexión con tu máquina e inténtalo de nuevo."
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Check the machine state and reload the page."
+msgstr "Comprueba el estado de la máquina y vuelve a cargar la página."
+
 #: src/app/ConnectionGate.jsx
 msgid "Choose another machine"
 msgstr "Elegir otra máquina"
@@ -1094,6 +1102,22 @@ msgstr "Ganancia de convergencia"
 #: src/pages/ProfileEdit/index.jsx
 msgid "Convert to Pro"
 msgstr "Convertir a Pro"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copied."
+msgstr "Copiado."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy the selected text manually."
+msgstr "Copia manualmente el texto seleccionado."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy token"
+msgstr "Copiar token"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Copy URL"
+msgstr "Copiar URL"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
@@ -2370,6 +2394,10 @@ msgstr "Ocultar leyenda"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Hide password"
 msgstr "Ocultar contraseña"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Hide token"
+msgstr "Ocultar token"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
 msgid "High Scale Delay"
@@ -4404,6 +4432,14 @@ msgstr "REVISAR FASE {phaseNumber}"
 msgid "Review the stop reason for this phase. The algorithm was only able to identify it after several intermediate calculations."
 msgstr "Revisa el motivo de parada de esta fase. El algoritmo solo pudo identificarlo tras varios cálculos intermedios."
 
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token"
+msgstr "Renovar token"
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Rotate token? Existing clients will lose access and write access will be disabled."
+msgstr "¿Renovar el token? Los clientes actuales perderán el acceso y se desactivará la escritura."
+
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Rules are separated with <0>;</0>. Visual filters and DSL are combined with AND."
 msgstr "Las reglas se separan con <0>;</0>. Los filtros visuales y el DSL se combinan con Y."
@@ -5008,6 +5044,14 @@ msgstr "Mostrar extracciones recientes"
 #: src/pages/DashboardSettings/index.jsx
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "Muestra los paneles de la columna de control como tarjetas separadas o agrúpalos en una sola tarjeta."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show the token to copy it manually."
+msgstr "Muestra el token para copiarlo manualmente."
+
+#: src/pages/Settings/tabs/McpSection.jsx
+msgid "Show token"
+msgstr "Mostrar token"
 
 #. placeholder {0}: commits.length
 #: src/pages/Settings/PatchNotes.jsx

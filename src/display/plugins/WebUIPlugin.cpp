@@ -431,15 +431,25 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                           "{\"error\":\"Stop the current process before applying a machine configuration\"}");
             return;
         }
+        const String &startup = request->arg("startupProfile");
+        const String &machine = request->arg("machineProfileSelection");
+        const auto result =
+            profileManager->applyProfileSelections(request->hasArg("startupProfile") ? &startup : nullptr,
+                                                   request->hasArg("machineProfileSelection") ? &machine : nullptr);
+        if (result == ProfileManager::SelectionResult::StartupUnavailable) {
+            request->send(409, "application/json", R"({"error":"Startup profile unavailable"})");
+            return;
+        }
+        if (result == ProfileManager::SelectionResult::MachineReferenceFailed) {
+            request->send(
+                500, "application/json",
+                R"({"error":"Could not create machine profile reference; previous selection retained. Restart cancelled; retry saving."})");
+            return;
+        }
         if (profileChanged || hardwareRequest || refillRequest)
             controller->activateStandby();
         bool saved = false;
-        controller->getSettings().batchUpdate([request, &saved, &profileError](Settings *settings) {
-            if (request->hasArg("machineProfileSelection") &&
-                !settings->setMachineProfileSelection(request->arg("machineProfileSelection"))) {
-                profileError = "Could not create machine profile reference; previous selection retained";
-                return;
-            }
+        controller->getSettings().batchUpdate([request, &saved](Settings *settings) {
             if (request->hasArg("ntcBrewNominalResistance"))
                 settings->setNtcBrewNominalResistance(request->arg("ntcBrewNominalResistance").toFloat());
             if (request->hasArg("ntcBrewSeriesResistance"))
@@ -486,8 +496,6 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 settings->setDefaultSteamMode(request->arg("defaultSteamMode").toInt());
             if (request->hasArg("startupMode"))
                 settings->setStartupMode(request->arg("startupMode") == "brew" ? MODE_BREW : MODE_STANDBY);
-            if (request->hasArg("startupProfile"))
-                settings->setStartupProfile(request->arg("startupProfile"));
             if (request->hasArg("targetSteamTemp"))
                 settings->setTargetSteamTemp(request->arg("targetSteamTemp").toInt());
             if (request->hasArg("targetWaterTemp"))
@@ -695,8 +703,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
         });
         if (!saved) {
             JsonDocument failure;
-            failure["error"] = (profileError.isEmpty() ? controller->getSettings().getSaveError() : profileError) +
-                               ". Restart cancelled; retry saving.";
+            failure["error"] = controller->getSettings().getSaveError() + ". Restart cancelled; retry saving.";
             String body;
             serializeJson(failure, body);
             request->send(500, "application/json", body);

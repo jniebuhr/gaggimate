@@ -6,8 +6,6 @@
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/process/BrewProcess.h>
-#include <display/models/shot_log_format.h>
-#include <display/plugins/ShotHistoryPlugin.h>
 #include <display/plugins/WebSocketHandler.h>
 #include <display/util/PsramAllocator.h>
 
@@ -48,8 +46,10 @@ void MahlkonigPlugin::setup(Controller *_controller, PluginManager *_pluginManag
     });
     pluginManager->on("evt:history-shot-saved", [this](Event const &event) {
         std::lock_guard<std::mutex> lock(mutex);
-        if (phase != Phase::IDLE)
+        if (phase != Phase::IDLE) {
             savedShotId = static_cast<uint32_t>(event.getInt("id"));
+            measuredWeight = event.getFloat("measuredWeight");
+        }
     });
 }
 
@@ -237,6 +237,7 @@ void MahlkonigPlugin::onBrewStart() {
     extractionMs = 0;
     shotWeight = 0.0f;
     savedShotId = 0;
+    measuredWeight = 0.0f;
     shotIsGrinderStarted = startRequestedAt != 0 && now - startRequestedAt < GRINDER_START_WINDOW_MS;
     startRequestedAt = 0;
 }
@@ -281,12 +282,8 @@ void MahlkonigPlugin::loop() {
 }
 
 void MahlkonigPlugin::finishShot(unsigned long now) {
-    float weight = 0.0f;
-    if (savedShotId != 0) {
-        ShotIndexEntry entry{};
-        if (ShotHistory.readRecentEntries(&entry, 1) == 1 && entry.id == savedShotId)
-            weight = entry.volume / 10.0f;
-    }
+    // The history index may already contain an edited yield, not the measured weight.
+    float weight = savedShotId != 0 ? measuredWeight : 0.0f;
     if (!isUsable(weight))
         weight = lastScaleWeight;
     if (!isUsable(weight))
