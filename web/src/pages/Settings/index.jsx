@@ -377,6 +377,8 @@ export function Settings() {
 
       try {
         if (!(await confirmProfileApply(formData, undefined, new Set(Object.keys(fields))))) return;
+        // A result that arrived while the dialog was open is only handled once the page gets a turn.
+        await new Promise(resolve => setTimeout(resolve));
         // An autotune finished before the save went out: its gains are stored already, and older ones must not replace them.
         if (autotunedRef.current !== autotunedBefore) {
           delete fields.pid;
