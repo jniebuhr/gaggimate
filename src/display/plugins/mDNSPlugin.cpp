@@ -4,6 +4,7 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <esp_log.h>
+#include <mdns.h>
 #include <version.h>
 
 static constexpr char LOG_TAG[] = "mDNSPlugin";
@@ -45,6 +46,12 @@ void mDNSPlugin::start(Event const &event) {
     // Add service metadata as TXT records
     MDNS.addServiceTxt("gaggimate", "tcp", "version", BUILD_GIT_VERSION);
     MDNS.addServiceTxt("gaggimate", "tcp", "type", "espresso_machine");
+    if (const char *id = controller->getDeviceId()) {
+        // Arduino's const-string overload discards the registration result.
+        const auto result = mdns_service_txt_item_set("_gaggimate", "_tcp", "id", id);
+        if (result != ESP_OK)
+            ESP_LOGW(LOG_TAG, "Failed to advertise device ID: %s", esp_err_to_name(result));
+    }
 
     responderRunning = true;
     ESP_LOGI(LOG_TAG, "mDNS responder started with service advertisement (hostname=%s)", hostname.c_str());

@@ -72,6 +72,17 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
         ota->init();
     });
     wsHandler.setup(controller, pluginManager);
+    wsHandler.registerRequestHandler("req:identity", [this](uint32_t clientId, JsonDocument &request) {
+        JsonDocument response(&psramAllocator);
+        response["tp"] = "res:identity";
+        if (request["rid"].is<const char *>())
+            response["rid"] = request["rid"];
+        if (const char *id = controller->getDeviceId())
+            response["deviceId"] = id;
+        else
+            response["error"] = "device_identity_unavailable";
+        wsHandler.sendJson(clientId, response);
+    });
     wsHandler.onOtaSettings([this](JsonDocument &request) { handleOTASettings(request); });
     wsHandler.onOtaStart([this](JsonDocument &request) { handleOTAStart(request); });
     wsHandler.setUpdateAvailableProvider([this] { return ota->isUpdateAvailable() || ota->isUpdateAvailable(true); });

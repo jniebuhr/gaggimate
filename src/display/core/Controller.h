@@ -1,6 +1,7 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
+#include "DeviceIdentity.h"
 #include "GaggiMateClient.h"
 #include "PluginManager.h"
 #include "Settings.h"
@@ -97,6 +98,7 @@ class Controller {
     Process *getLastProcess() const { return lastProcess.get(); }
     std::recursive_mutex &getProcessLock() const { return processMutex; }
     Settings &getSettings() { return settings; }
+    const char *getDeviceId() const { return identity.get(); }
     ProfileManager *getProfileManager() { return profileManager; }
 #ifndef GAGGIMATE_HEADLESS
     DefaultUI *getUI() const { return ui; }
@@ -255,6 +257,7 @@ class Controller {
     ButtonHandler buttons;
     hw_timer_t *timer = nullptr;
     Settings settings;
+    DeviceIdentity identity;
     PluginManager *pluginManager{};
     ProfileManager *profileManager{};
     WarningManager warnings;
