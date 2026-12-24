@@ -57,10 +57,14 @@ export function withoutGainKeys(appliedKeys) {
   return new Set([...appliedKeys].filter(key => key !== 'pid' && key !== 'kf'));
 }
 
-// Form fields that are parts of one stored setting, so a change to one part saves them all.
+// Form fields that are parts of one stored setting, or that limit each other. A change to one saves them all: the page
+// checked the limits against its own values, and another client may have stored different ones since.
 const FIELD_GROUPS = [
   ['pid', 'kf'],
   ['button0', 'button1', 'button2'],
+  ['emptyTankDistance', 'fullTankDistance'],
+  ['systemLedBrightness', 'systemLedMinBrightness'],
+  ['baristaLedBrightness', 'baristaLedMinBrightness'],
 ];
 
 // The display changes some settings by itself (PID gains after an autotune, learned brew and grind delays, the steam
@@ -131,15 +135,26 @@ export function withSchedules(form, schedules) {
 
 // The page after a save shows what the display stored, and compares the next save against it. The schedules are
 // replaced too: rows kept from before would differ from the stored ones and be sent again by the next save.
-export function savedFormState(data, standbyDisplayEnabled) {
+export function savedFormState(data) {
   const form = {
     ...data,
     ...(data.pid ? splitPidString(data.pid) : {}),
     ...splitButtons(data.buttonBehavior),
-    standbyDisplayEnabled: data.standbyBrightness > 0 ? standbyDisplayEnabled : false,
+    standbyDisplayEnabled: data.standbyBrightness > 0,
   };
   const schedules = parseAutoWakeupSchedules(data.autowakeupSchedules);
   return { form, schedules, loaded: withSchedules(form, schedules) };
+}
+
+// Fields edited while a save was out keep their value instead of the saved one, so the next save sends them. A gain counts
+// as edited only when it is in `appliedKeys`: an autotune result changes the form's gains too.
+export function withLaterEdits(savedForm, submittedForm, currentForm, appliedKeys) {
+  const edited = Object.keys(currentForm).filter(
+    key =>
+      appliedKeys.has(key) ||
+      (key !== 'pid' && key !== 'kf' && currentForm[key] !== submittedForm[key]),
+  );
+  return { ...savedForm, ...Object.fromEntries(edited.map(key => [key, currentForm[key]])) };
 }
 
 export function parseAutoWakeupSchedules(autowakeupSchedules) {
