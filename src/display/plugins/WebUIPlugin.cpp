@@ -607,7 +607,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                     if (localOtaEnablePending || localOtaUploadPendingConfirm) {
                         pluginManager->trigger("ota:local:confirm:cancel");
                     }
-                    if (otaUploadRequest != nullptr) {
+                    if (otaUploadState.hasActive()) {
                         cleanupLocalOtaUpload(true);
                     }
                     localOtaEnablePending = false;
@@ -1220,29 +1220,15 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
     return;
 #else
     const String cp = request->arg("cp");
+    const LocalOtaUploadState::RequestId requestId = reinterpret_cast<uintptr_t>(request);
     if (index == 0) {
 #ifdef GAGGIMATE_HEADLESS
         return;
 #endif
-        if (otaUploadRequest != nullptr && request != otaUploadRequest) {
-            otaUploadRejectedRequests.push_back(request);
-            request->onDisconnect([this, request]() {
-                auto it = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
-                if (it != otaUploadRejectedRequests.end()) {
-                    otaUploadRejectedRequests.erase(it);
-                }
-            });
-            return;
-        }
-        if (localOtaUploadPendingConfirm || pendingRestartAt != 0 || localControllerOtaPending || updating ||
-            controller->isLocalOtaReserved()) {
-            otaUploadRejectedRequests.push_back(request);
-            request->onDisconnect([this, request]() {
-                auto it = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
-                if (it != otaUploadRejectedRequests.end()) {
-                    otaUploadRejectedRequests.erase(it);
-                }
-            });
+        if (!otaUploadState.canAccept(requestId, updating, pendingRestartAt != 0, localControllerOtaPending) ||
+            localOtaUploadPendingConfirm || controller->isLocalOtaReserved()) {
+            otaUploadState.reject(requestId);
+            request->onDisconnect([this, requestId]() { otaUploadState.clearRejected(requestId); });
             return;
         }
         if (otaUploadHandle != 0) {
@@ -1253,9 +1239,9 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
         if (otaUploadFile) {
             otaUploadFile.close();
         }
-        otaUploadRequest = request;
-        request->onDisconnect([this, request]() {
-            if (otaUploadRequest == request) {
+        otaUploadState.accept(requestId);
+        request->onDisconnect([this, requestId]() {
+            if (otaUploadState.isActive(requestId)) {
                 cleanupLocalOtaUpload(true);
             }
         });
@@ -1285,7 +1271,7 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
             otaUploadError = "Process or autotune active; cannot reserve local OTA";
             otaUploadStatus = 409;
         } else {
-            otaUploadReserved = true;
+            otaUploadState.markReserved();
             if (cp == "display") {
                 otaUploadPartition = esp_ota_get_next_update_partition(nullptr);
                 if (otaUploadPartition == nullptr) {
@@ -1310,7 +1296,7 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
         }
     }
 
-    if (request != otaUploadRequest || !otaUploadError.isEmpty())
+    if (!otaUploadState.isActive(requestId) || !otaUploadError.isEmpty())
         return;
 
     if (otaUploadComponent == "display") {
@@ -1353,7 +1339,7 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
                 LittleFS.remove("/board-firmware.bin.tmp");
                 return;
             }
-            otaUploadPromotedControllerFile = true;
+            otaUploadState.markPromoted();
             ESP_LOGI("WebUIPlugin", "Local controller OTA staged (%u bytes) at %s", static_cast<unsigned>(total),
                      CONTROLLER_FIRMWARE_PATH);
         }
@@ -1375,28 +1361,28 @@ void WebUIPlugin::handleLocalOtaUpload(AsyncWebServerRequest *request) {
                   "{\"error\":\"Local firmware upload requires on-device confirmation, unavailable on headless builds\"}");
     return;
 #endif
-    auto rejectedIt = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
-    if (rejectedIt != otaUploadRejectedRequests.end()) {
-        otaUploadRejectedRequests.erase(rejectedIt);
+    const LocalOtaUploadState::RequestId requestId = reinterpret_cast<uintptr_t>(request);
+    if (otaUploadState.isRejected(requestId)) {
+        otaUploadState.clearRejected(requestId);
         request->send(409, "application/json", "{\"error\":\"Upload already in progress\"}");
         return;
     }
-    if (otaUploadRequest != nullptr && request != otaUploadRequest) {
+    if (otaUploadState.hasActive() && !otaUploadState.isActive(requestId)) {
         request->send(409, "application/json", "{\"error\":\"Upload already in progress\"}");
         return;
     }
     if (!controller->getSettings().isLocalOtaEnabled()) {
-        if (request == otaUploadRequest) {
+        if (otaUploadState.isActive(requestId)) {
             cleanupLocalOtaUpload(true);
         }
         request->send(403, "application/json", "{\"error\":\"Local firmware upload is disabled\"}");
         return;
     }
-    if (request != otaUploadRequest) {
+    if (!otaUploadState.isActive(requestId)) {
         request->send(400, "application/json", "{\"error\":\"Empty or missing firmware body\"}");
         return;
     }
-    otaUploadRequest = nullptr;
+    otaUploadState.completeActive();
     if (otaUploadHandle != 0) {
         esp_ota_abort(otaUploadHandle);
         otaUploadHandle = 0;
@@ -1446,9 +1432,9 @@ void WebUIPlugin::handleLocalOtaUpload(AsyncWebServerRequest *request) {
 }
 
 void WebUIPlugin::releaseLocalOtaReservation() {
-    if (otaUploadReserved) {
+    if (otaUploadState.isReserved()) {
         controller->setLocalOtaReserved(false);
-        otaUploadReserved = false;
+        otaUploadState.releaseReservation();
     }
 }
 
@@ -1469,16 +1455,16 @@ void WebUIPlugin::cleanupLocalOtaUpload(bool removeControllerStagingFile) {
     if (otaUploadFile) {
         otaUploadFile.close();
     }
+    const bool promotedControllerFile = otaUploadState.isPromoted();
     if (removeControllerStagingFile) {
         LittleFS.remove("/board-firmware.bin.tmp");
 #ifndef GAGGIMATE_SIM
-        if (otaUploadPromotedControllerFile) {
+        if (promotedControllerFile) {
             LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
         }
 #endif
     }
-    otaUploadPromotedControllerFile = false;
-    otaUploadRequest = nullptr;
+    otaUploadState.cleanupActive();
     otaUploadError = "";
     otaUploadStatus = 400;
     otaUploadComponent = "";

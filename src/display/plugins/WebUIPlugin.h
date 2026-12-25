@@ -10,6 +10,7 @@
 #include "GitHubOTA.h"
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
+#include <display/core/LocalOtaState.h>
 #include <display/core/Plugin.h>
 #include <display/plugins/WebSocketHandler.h>
 #include <display/util/PsramAllocator.h>
@@ -101,8 +102,7 @@ class WebUIPlugin : public Plugin {
     String imageUploadError;
 
     // Local OTA upload state (display partition stream or LittleFS staging for BLE controller flash)
-    AsyncWebServerRequest *otaUploadRequest = nullptr;
-    std::vector<AsyncWebServerRequest *> otaUploadRejectedRequests;
+    LocalOtaUploadState otaUploadState;
 #ifndef GAGGIMATE_SIM
     esp_ota_handle_t otaUploadHandle = 0;
     const esp_partition_t *otaUploadPartition = nullptr;
@@ -115,8 +115,6 @@ class WebUIPlugin : public Plugin {
     bool localOtaEnablePending = false;
     unsigned long localOtaEnablePendingAt = 0;
     bool localOtaUploadPendingConfirm = false;
-    bool otaUploadReserved = false;
-    bool otaUploadPromotedControllerFile = false;
     unsigned long pendingRestartAt = 0;
 };
 

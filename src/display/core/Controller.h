@@ -8,6 +8,7 @@
 #include <WiFi.h>
 #include <atomic>
 #include <display/core/ButtonHandler.h>
+#include <display/core/LocalOtaState.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
 #include <display/core/process/Process.h>
@@ -317,7 +318,7 @@ class Controller {
     unsigned long lastAction = 0;
     bool loaded = false;
     bool updating = false;
-    bool localOtaReserved = false;
+    LocalOtaReservationGate localOtaGate;
     bool autotuning = false;
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and

@@ -774,21 +774,17 @@ bool Controller::isAutotuning() const {
 
 bool Controller::isLocalOtaReserved() const {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    return localOtaReserved;
+    return localOtaGate.isReserved();
 }
 
 void Controller::setLocalOtaReserved(bool reserved) {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    localOtaReserved = reserved;
+    localOtaGate.setReserved(reserved);
 }
 
 bool Controller::tryReserveLocalOta() {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    if (isActiveLocked() || autotuning) {
-        return false;
-    }
-    localOtaReserved = true;
-    return true;
+    return localOtaGate.tryReserve(isActiveLocked(), autotuning);
 }
 
 bool Controller::isReady() const {
