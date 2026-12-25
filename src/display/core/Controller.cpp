@@ -883,6 +883,8 @@ void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vecto
 }
 
 void Controller::dispatchEvents(const std::vector<const char *> &events) {
+    if (pluginManager == nullptr)
+        return;
     for (const auto *eventId : events) {
         pluginManager->trigger(eventId);
     }
@@ -936,7 +938,8 @@ float Controller::getTargetSteamTemp() const {
 }
 
 void Controller::setTargetTemp(float temperature) {
-    pluginManager->trigger("boiler:targetTemperature:change", "value", temperature);
+    if (pluginManager != nullptr)
+        pluginManager->trigger("boiler:targetTemperature:change", "value", temperature);
     switch (mode) {
     case MODE_BREW:
     case MODE_GRIND:
@@ -1449,7 +1452,9 @@ void Controller::setMode(int newMode) {
         waterValveActive = false;
         waterButtonPressed = false;
     }
-    Event modeEvent = pluginManager->trigger("controller:mode:change", "value", newMode);
+    Event modeEvent;
+    if (pluginManager != nullptr)
+        modeEvent = pluginManager->trigger("controller:mode:change", "value", newMode);
     const int previousMode = mode;
     mode = modeEvent.getInt("value");
     if (systemInfo.capabilities.dualBoiler) {
