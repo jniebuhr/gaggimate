@@ -174,10 +174,22 @@ export function usePumpFlowCalibration({ currentCoeffs, onApplied }) {
       setPhase(PHASE.ERROR);
       return;
     }
-    inFlightRef.current = true;
     setLogs([]);
     setResults(null);
     setSaved(false);
+
+    // Validate the existing coefficients first so a malformed value can't waste a full calibration shot (water + scale +
+    // portafilter). A refusal leaves the machine alone: nothing was changed yet, so the cleanup below must not run.
+    let c1, c9;
+    try {
+      [c1, c9] = parseCoeffs(currentCoeffs);
+    } catch (err) {
+      const message = err.message;
+      pushLog(t`Error: ${message}`, 'err');
+      setPhase(PHASE.ERROR);
+      return;
+    }
+    inFlightRef.current = true;
     setPhase(PHASE.RUNNING);
 
     // Snapshot the profile that was active before we hijack it for calibration,
@@ -189,10 +201,6 @@ export function usePumpFlowCalibration({ currentCoeffs, onApplied }) {
     }
 
     try {
-      // Validate the existing coefficients first so a malformed value can't
-      // waste a full calibration shot (water + scale + portafilter).
-      const [c1, c9] = parseCoeffs(currentCoeffs);
-
       pushLog(t`Saving calibration profile...`);
       await apiService.request({ tp: 'req:profiles:save', profile: CALIBRATION_PROFILE });
 
