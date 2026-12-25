@@ -323,6 +323,7 @@ export function Settings() {
     updateSettingsCache(settings);
     setFormData(prev => ({ ...prev, [key]: value }));
     setLoadedData(prev => ({ ...prev, [key]: value }));
+    setAppliedKeys(prev => new Set([...prev].filter(applied => applied !== key)));
   }, []);
 
   const addAutoWakeupSchedule = () => {
@@ -386,8 +387,8 @@ export function Settings() {
 
       try {
         if (!(await confirmProfileApply(formData, undefined, new Set(Object.keys(fields))))) return;
-        // The page handles nothing while the dialog is open. A turn lets it take a result that is already waiting; one that
-        // arrives later is still missed.
+        // The page handles nothing while the dialog is open. A turn usually lets it take a result that is already
+        // waiting; one that arrives later is missed.
         await new Promise(resolve => setTimeout(resolve));
         // An autotune finished before the save went out: its gains are stored already, and older ones must not replace them.
         if (autotunedRef.current !== autotunedBefore) {
