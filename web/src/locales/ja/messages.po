@@ -92,6 +92,10 @@ msgstr "{host} が応答しません。マシンの電源が入っていて、�
 msgid "{label} severity"
 msgstr "{label} の重要度"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "{left} s left"
+msgstr "残り {left} 秒"
+
 #: src/app/AppSettings.jsx
 msgid "{machineCount, plural, one {Watches # saved machine.} other {Watches all # saved machines.}}"
 msgstr "{machineCount, plural, other {保存済みの # 台のマシンをすべて監視します。}}"
@@ -115,6 +119,10 @@ msgstr "{recentShotCount, plural, other {# ショット}}"
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "{scaleName} disconnected"
 msgstr "{scaleName} の接続が切れました"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "{seconds} s run"
+msgstr "{seconds} 秒計測"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "{total, plural, one {# commit} other {# commits}}"
@@ -175,6 +183,10 @@ msgstr "すぐに始められるよう、クラシックな 9 bar のショッ�
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "A given alpha behaves faster in time at 80 SPS because it is applied more often. Tune the two alpha values independently for your installed sample rate. Changing sample rate resets both values to 0.80 at 10 SPS or 0.40 at 80 SPS as sensible starting points."
 msgstr "同じ alpha 値でも 80 SPS ではより頻繁に適用されるため、時間的には速く反応します。2 つの alpha 値は、使用するサンプルレートに合わせてそれぞれ調整してください。サンプルレートを変更すると、妥当な初期値として両方の値が 10 SPS では 0.80、80 SPS では 0.40 にリセットされます。"
+
+#: src/utils/calibrationRun.js
+msgid "A process started on the machine at the same moment, so this run did not start. That process was left running."
+msgstr "同じ瞬間にマシンで別のプロセスが開始されたため、この計測は開始されませんでした。そのプロセスはそのまま動作しています。"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Access Point Password"
@@ -362,6 +374,18 @@ msgstr "この環境ではアニメーションフレームはサポートされ
 #: src/pages/ShotAnalyzer/components/shotChart/controls/compareControls.jsx
 msgid "Annotations"
 msgstr "注釈"
+
+#: src/utils/calibrationRun.js
+msgid "Another process is running on the machine. Start again when it has ended."
+msgstr "マシンで別のプロセスが実行中です。終了してから再度開始してください。"
+
+#: src/utils/calibrationRun.js
+msgid "Another process was running on the machine, so this run left it running and did not put the machine in Standby."
+msgstr "マシンで別のプロセスが実行中だったため、この計測はそのプロセスを止めず、マシンをスタンバイにしませんでした。"
+
+#: src/utils/calibrationRun.js
+msgid "Another run is in progress."
+msgstr "別の計測が実行中です。"
 
 #: src/app/AppSettings.jsx
 #: src/components/Navigation.jsx
@@ -552,6 +576,7 @@ msgstr "平均重量流量"
 
 #: src/app/MachineSetup.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 #: src/pages/DashboardSettings/index.jsx
 #: src/pages/Home/BrewConfirmModal.jsx
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
@@ -602,6 +627,10 @@ msgstr "豆の種類"
 msgid "Beans"
 msgstr "豆"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Before"
+msgstr "変更前"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Bitter"
@@ -618,6 +647,10 @@ msgstr "Alba が水タンクの残量低下を報告した場合、またはそ�
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Bluetooth Devices"
 msgstr "Bluetooth デバイス"
+
+#: src/components/PumpFlowCalibration/index.jsx
+msgid "Bluetooth scale"
+msgstr "Bluetooth スケール"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Bluetooth, {rssi}dB (Roundtrip: {lat} ms, Resends: {rtx})"
@@ -722,6 +755,10 @@ msgstr "構築"
 msgid "Build and show Shot Charts"
 msgstr "ショットチャートを作成して表示"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Building pressure..."
+msgstr "昇圧中..."
+
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "Building pressure…"
 msgstr "加圧中…"
@@ -770,6 +807,7 @@ msgstr "{name} に接続できません"
 #: src/app/ConnectionGate.jsx
 #: src/app/MachineSetup.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 #: src/components/VisualizerUploadModal.jsx
 #: src/pages/SetupWizard/MachineStep.jsx
 #: src/pages/ShotAnalyzer/components/shotChart/controls/chartReplayControls.jsx
@@ -824,6 +862,10 @@ msgstr "チャート優先"
 #: src/pages/SetupWizard/index.jsx
 msgid "Check the connection to your machine and try again."
 msgstr "マシンとの接続を確認して、もう一度お試しください。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "Check the weight: the machine estimates {estimated} ml."
+msgstr "重量を確認してください。マシンの推定値は {estimated} ml です。"
 
 #: src/app/ConnectionGate.jsx
 msgid "Choose another machine"
@@ -883,6 +925,14 @@ msgstr "全画面表示を閉じる"
 #: src/pages/ShotAnalyzer/components/library/LibraryDropdown.jsx
 msgid "Close library"
 msgstr "ライブラリを閉じる"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Close the steam valve."
+msgstr "スチームバルブを閉じてください。"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Close the valve a little"
+msgstr "バルブを少し閉じる"
 
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
@@ -1095,7 +1145,7 @@ msgstr "収束ゲイン"
 msgid "Convert to Pro"
 msgstr "Pro に変換"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "キャリブレーションプロファイルを削除できませんでした: {message}"
 
@@ -1140,9 +1190,17 @@ msgstr "この画像を読み込めませんでした。"
 msgid "Could not remove image"
 msgstr "画像を削除できませんでした"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Could not restore previous profile: {message}"
 msgstr "以前のプロファイルを復元できませんでした: {message}"
+
+#: src/utils/calibrationRun.js
+msgid "Could not stop the run: {reason}"
+msgstr "計測を停止できませんでした: {reason}"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "Could not store the weight with the shot: {message}"
+msgstr "重量をショットに保存できませんでした: {message}"
 
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Couldn't connect to {errorAddress}"
@@ -1503,6 +1561,10 @@ msgstr "無効"
 msgid "Discard"
 msgstr "破棄"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Discard the calibration?"
+msgstr "キャリブレーションを破棄しますか？"
+
 #: src/app/MachineSwitcher.jsx
 msgid "Disconnect"
 msgstr "切断"
@@ -1533,6 +1595,10 @@ msgstr "センサーからタンク底面までの距離"
 msgid "Distance from sensor to the fill line"
 msgstr "センサーから満水ラインまでの距離"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Do the same at 9 bar."
+msgstr "9 bar でも同じ操作をします。"
+
 #: src/pages/ShotAnalyzer/components/library/LibraryDropdown.jsx
 msgid "Do you really want to export all {count} filtered profiles? (Profiles are downloaded individually, one after the other.)"
 msgstr "絞り込まれた {count} 件のプロファイルをすべてエクスポートしますか？（プロファイルは 1 件ずつ順番にダウンロードされます。）"
@@ -1542,6 +1608,7 @@ msgid "Do you really want to export all {count} filtered shots? (Shots are downl
 msgstr "絞り込まれた {count} 件のショットをすべてエクスポートしますか？（ショットは 1 件ずつ順番にダウンロードされます。）"
 
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 #: src/pages/SetupWizard/index.jsx
 msgid "Done"
 msgstr "完了"
@@ -1578,7 +1645,7 @@ msgstr "サポートデータをダウンロード"
 msgid "Downloading export..."
 msgstr "エクスポートをダウンロード中..."
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Downloading shot #{shotId}"
 msgstr "ショット #{shotId} をダウンロード中"
 
@@ -1697,6 +1764,10 @@ msgstr "期間フィルターを編集"
 msgid "Edit profile"
 msgstr "プロファイルを編集"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Empty and tare the jug, and put it back. Leave the valve where it is."
+msgstr "ジャグを空にして風袋引きし、元に戻してください。バルブは動かさないでください。"
+
 #: src/pages/Statistics/utils/statisticsSearchDsl.js
 msgid "Empty date expression."
 msgstr "日付の式が空です。"
@@ -1778,6 +1849,10 @@ msgstr "ミリメートル単位の整数（0以上）を入力してくださ�
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Enter the bar rating of the pressure sensor being used"
 msgstr "使用している圧力センサーの定格（bar）を入力してください"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Enter the grams as a number."
+msgstr "グラム数を数字で入力してください。"
 
 #: src/app/MachineSetup.jsx
 msgid "Enter the hostname or IP address of your machine."
@@ -2007,6 +2082,10 @@ msgstr "フィールド"
 #: src/pages/ShotAnalyzer/components/shotChart/single/useShotChartReplayExport.js
 msgid "File export failed."
 msgstr "ファイルのエクスポートに失敗しました。"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Fill the tank. Put a jug of at least 0.7 l under the steam wand."
+msgstr "タンクを満たし、0.7 L 以上のジャグをスチームワンドの下に置いてください。"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "Fill the water tank and close the steam knob."
@@ -2238,6 +2317,10 @@ msgstr "ホームへ"
 #: src/pages/SetupWizard/WifiStep.jsx
 msgid "Good"
 msgstr "良好"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Good, leave it there"
+msgstr "OK、そのままにする"
 
 #: src/pages/ProfileEdit/ProfileMainInformation.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
@@ -2588,6 +2671,10 @@ msgstr "リプレイの録画中はこのウィンドウを前面に表示した
 msgid "Kitchen"
 msgstr "キッチン"
 
+#: src/components/PumpFlowCalibration/index.jsx
+msgid "Kitchen scale"
+msgstr "キッチンスケール"
+
 #: src/components/LanguageSelect.jsx
 msgid "Language"
 msgstr "言語"
@@ -2611,6 +2698,10 @@ msgstr "先週"
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "Last: {lastTime} · {shotsSince, plural, one {# shot since} other {# shots since}}"
 msgstr "前回: {lastTime} · {shotsSince, plural, other {以降 # ショット}}"
+
+#: src/utils/calibrationRun.js
+msgid "Leave Steam mode first."
+msgstr "先にスチームモードを終了してください。"
 
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
 msgid "Length (Long)"
@@ -2786,6 +2877,10 @@ msgstr "マシン設定が必要です"
 msgid "Machine error"
 msgstr "マシンエラー"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Machine estimate: {estimated} ml"
+msgstr "マシンの推定値: {estimated} ml"
+
 #: src/app/notifications.js
 msgid "Machine events"
 msgstr "マシンのイベント"
@@ -2918,6 +3013,10 @@ msgstr "最大圧力（0 = 無視）"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Maximum Pump Power (0 - 1)"
 msgstr "最大ポンプ出力（0 - 1）"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Measuring: {held} of {holdSeconds} s"
+msgstr "計測中: {held} / {holdSeconds} 秒"
 
 #: src/pages/ShotAnalyzer/services/ReplayVideoExportService.js
 msgid "MediaRecorder is not supported in this browser."
@@ -3106,11 +3205,15 @@ msgstr "近くのネットワーク"
 msgid "Never"
 msgstr "なし"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "New"
+msgstr "新規"
+
 #: src/components/Navigation.jsx
 msgid "NEW"
 msgstr "NEW"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "New shot did not appear in history — was it cancelled?"
 msgstr "新しいショットが履歴に表示されませんでした。キャンセルされましたか？"
 
@@ -3118,6 +3221,7 @@ msgstr "新しいショットが履歴に表示されませんでした。キャ
 msgid "Newest First"
 msgstr "新しい順"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
 #: src/pages/SetupWizard/index.jsx
 #: src/pages/ShotHistory/index.jsx
@@ -3180,7 +3284,7 @@ msgstr "メモはありません"
 msgid "No other machines found."
 msgstr "他のマシンが見つかりません。"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "No other profile found to switch back to."
 msgstr "切り替えて戻れる他のプロファイルが見つかりません。"
 
@@ -3269,7 +3373,8 @@ msgstr "なし"
 msgid "Not connected"
 msgstr "未接続"
 
-#: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+#: src/utils/calibrationRun.js
 msgid "Not connected to the machine"
 msgstr "マシンに接続されていません"
 
@@ -3428,6 +3533,10 @@ msgstr "ステータスの操作メニューを開く"
 #: src/pages/Settings/PluginCard.jsx
 msgid "Open the Home app on your iOS device, select Add Accessory, and enter the setup code shown above."
 msgstr "iOS デバイスでホームアプリを開き、「アクセサリを追加」を選択して、上記のセットアップコードを入力してください。"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Open the valve a little"
+msgstr "バルブを少し開く"
 
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "Opens imported external shots and profiles temporarily without saving them to the browser library."
@@ -3642,6 +3751,10 @@ msgstr "スケールに重量が表示されていることを確認し、有効
 #: src/components/VisualizerUploadModal.jsx
 msgid "Please enter both username and password"
 msgstr "ユーザー名とパスワードの両方を入力してください"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Please wait..."
+msgstr "お待ちください..."
 
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Please wake up GaggiMate from Standby to use Bluetooth scales."
@@ -4011,6 +4124,10 @@ msgstr "ポンプアシストのカットオフ"
 msgid "Pump Flow"
 msgstr "ポンプ流量"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Pump flow (ml/s)"
+msgstr "ポンプ流量 (ml/s)"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/ShotAnalyzer/utils/constants.js
 msgid "Pump Flow (ml/s)"
@@ -4294,6 +4411,14 @@ msgstr "{name} の名前を変更"
 msgid "Rendering PNG export..."
 msgstr "PNG エクスポートをレンダリング中..."
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Repeat run"
+msgstr "やり直す"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Repeat set-up"
+msgstr "設定をやり直す"
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Replace image"
 msgstr "画像を置き換え"
@@ -4381,6 +4506,10 @@ msgstr "プロファイルのデフォルトに戻す"
 msgid "Restoring previous profile..."
 msgstr "以前のプロファイルを復元中..."
 
+#: src/utils/calibrationRun.js
+msgid "Restoring the previous profile is waiting for the connection."
+msgstr "以前のプロファイルの復元は接続の回復を待っています。"
+
 #: src/pages/ShotAnalyzer/components/shotChart/controls/chartReplayControls.jsx
 msgid "Resume replay"
 msgstr "リプレイを再開"
@@ -4412,9 +4541,17 @@ msgstr "ルールは <0>;</0> で区切ります。ビジュアルフィルタ�
 msgid "Run again"
 msgstr "もう一度実行"
 
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "Run not recorded: water from the other process may be in the jug. Repeat the run when that process has ended."
+msgstr "記録されませんでした。ジャグに別の処理の水が入っている可能性があります。その処理が終わってからやり直してください。"
+
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Run Setup Wizard"
 msgstr "セットアップウィザードを実行"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "Run stopped; repeat it to get a weight."
+msgstr "計測を停止しました。重さを得るにはやり直してください。"
 
 #: src/components/PumpFlowCalibration/Footer.jsx
 msgid "Running shot..."
@@ -4488,6 +4625,7 @@ msgstr "チャンネルを保存して更新"
 msgid "Save current selection as your new 'Standard'?"
 msgstr "現在の選択を新しい「標準」として保存しますか？"
 
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Save failed: {message}"
 msgstr "保存に失敗しました: {message}"
@@ -4523,6 +4661,7 @@ msgid "Save to Browser. Imported shots and profiles will now be saved to the bro
 msgstr "ブラウザーに保存。インポートしたショットとプロファイルはブラウザーのライブラリに保存されます。"
 
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 msgid "Save to machine"
 msgstr "マシンに保存"
 
@@ -4540,6 +4679,10 @@ msgstr "保存済み"
 msgid "Saved scale"
 msgstr "保存済みのスケール"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Saved to machine."
+msgstr "マシンに保存しました。"
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Saving calibration profile..."
 msgstr "キャリブレーションプロファイルを保存中..."
@@ -4555,9 +4698,11 @@ msgid "Saving profile..."
 msgstr "プロファイルを保存中..."
 
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 msgid "Saving..."
 msgstr "保存中..."
 
+#: src/components/PumpFlowCalibration/index.jsx
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Scale"
 msgstr "スケール"
@@ -4754,6 +4899,14 @@ msgstr "サーバーエラー - API がこのデータ形式またはアカウ�
 msgid "Set rating to {value} of 5"
 msgstr "評価を 5 段階中 {value} に設定"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Set the steam valve"
+msgstr "スチームバルブを調整"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Set the steam valve while the machine holds 1 bar."
+msgstr "マシンが 1 bar を保っている間にスチームバルブを調整します。"
+
 #: src/pages/Home/cards/WaterLevelCard.jsx
 msgid "Set the tank distances in Settings → Machine to see the level."
 msgstr "水位を表示するには、設定 → マシン でタンクの距離を設定してください。"
@@ -4765,6 +4918,10 @@ msgstr "0 に設定するとフィードフォワード制御が無効になり�
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Set to current measurement: {distance}mm"
 msgstr "現在の測定値に設定: {distance}mm"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "Set-up stopped. Start it again."
+msgstr "設定を停止しました。もう一度開始してください。"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Sets the height of the profile chart preview shown in the Profile Selector panel."
@@ -4885,7 +5042,7 @@ msgstr "{seconds}s 経過してもショットファイルが空のままです"
 msgid "Shot finished"
 msgstr "ショット終了"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Shot finished. Waiting for it to be saved to history..."
 msgstr "ショットが終了しました。履歴への保存を待っています..."
 
@@ -4916,7 +5073,7 @@ msgstr "ショットのメモ"
 msgid "Shot start"
 msgstr "ショット開始"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Shot start was cancelled on the machine."
 msgstr "マシンでショットの開始がキャンセルされました。"
 
@@ -5192,6 +5349,7 @@ msgid "Start brewing"
 msgstr "抽出を開始"
 
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 msgid "Start calibration"
 msgstr "キャリブレーションを開始"
 
@@ -5219,6 +5377,14 @@ msgstr "圧力テストを開始"
 msgid "Start Ramp from"
 msgstr "ランプの開始値"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Start run"
+msgstr "開始"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
+msgstr "開始してから、圧力が {pressure} bar、流量が 2 ml/s 以上になるまでスチームバルブを回してください。自動で停止します。"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "容量制御を開始"
@@ -5229,7 +5395,7 @@ msgctxt "column type"
 msgid "Start/End"
 msgstr "開始/終了"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Starting despite warnings: {warnings}"
 msgstr "警告を無視して開始: {warnings}"
 
@@ -5314,6 +5480,10 @@ msgstr "スチームスイッチがオンのままです"
 msgid "Steam Temp"
 msgstr "スチーム温度"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Step {number} of {total}"
+msgstr "ステップ {number} / {total}"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Stick first panel to top"
 msgstr "最初のパネルを上に固定"
@@ -5326,6 +5496,8 @@ msgstr "最後のパネルを下に固定"
 msgid "Still in steam mode"
 msgstr "まだスチームモードです"
 
+#: src/components/PumpFlowCalibration/Footer.jsx
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "Stop"
 msgstr "停止"
@@ -5440,6 +5612,10 @@ msgstr "ユーティリティタブに切り替え"
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Switching to BREW mode..."
 msgstr "抽出モードに切り替え中..."
+
+#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+msgid "Switching to Standby..."
+msgstr "スタンバイに切り替え中..."
 
 #: src/pages/ProfileList/index.jsx
 msgctxt "profile badge"
@@ -5699,6 +5875,14 @@ msgstr "GaggiMate をインストールしていただきありがとうござ�
 msgid "Thank you for installing GaggiMate! Your machine is ready for its first shot."
 msgstr "GaggiMate をインストールしていただきありがとうございます！マシンは最初のショットの準備ができました。"
 
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The {LONG_HOLD_S} s run did not pump more water than the {SHORT_HOLD_S} s run. Repeat both runs."
+msgstr "{LONG_HOLD_S} 秒計測の送水量が {SHORT_HOLD_S} 秒計測より多くありません。両方をやり直してください。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The {LONG_HOLD_S} s run must weigh more than the {SHORT_HOLD_S} s run. Check the weights you entered."
+msgstr "{LONG_HOLD_S} 秒計測は {SHORT_HOLD_S} 秒計測より重くなるはずです。入力した重さを確認してください。"
+
 #: src/utils/machineProfiles.js
 msgid "The {profileName} profile is not supported by your current board or firmware."
 msgstr "{profileName} プロファイルは、現在のボードまたはファームウェアではサポートされていません。"
@@ -5743,6 +5927,14 @@ msgstr "コントローラーはまだ接続されていません。"
 msgid "The controller reported an error."
 msgstr "コントローラーがエラーを報告しました。"
 
+#: src/utils/pumpFlowCalibration.js
+msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
+msgstr "現在の係数 \"{raw}\" は多項式モデルです。このツールが調整できるのは 2 値の形式（1 bar の流量、9 bar の流量）だけです。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The factor at {pressure} bar is {factor}, outside the plausible range of 0.5 to 2. Check the weights, and that the steam valve was not moved between the runs."
+msgstr "{pressure} bar の係数は {factor} で、妥当な範囲（0.5〜2）外です。重さと、計測の間にスチームバルブを動かしていないかを確認してください。"
+
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."
 msgstr "ファイルに既知の設定が含まれていません。"
@@ -5754,6 +5946,10 @@ msgstr "ファイルに設定オブジェクトが含まれていません。"
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr "ファームウェアのバージョンはまだ不明です"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
+msgstr "平均流量は {holdFlow} ml/s で、{MIN_FLOW} ml/s を下回りました。設定をやり直し、スチームバルブを少し開いてください。"
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"
@@ -5767,6 +5963,14 @@ msgstr "グラインダーはこのアドレスで GaggiMate に接続するた�
 msgid "The heater runs at full power for up to 10 seconds. The test passes as soon as the boiler temperature has risen by a few degrees, which can take up to 30 more seconds on a larger boiler."
 msgstr "ヒーターを最大出力で最長 10 秒間動作させます。ボイラーの温度が数度上昇した時点でテストは合格です。大きなボイラーでは、さらに最長 30 秒かかる場合があります。"
 
+#: src/utils/calibrationRun.js
+msgid "The machine did not start the run."
+msgstr "マシンが計測を開始しませんでした。"
+
+#: src/utils/calibrationRun.js
+msgid "The machine did not take this run's profile ({reason}), so nothing was started. Wait a moment and try again."
+msgstr "マシンがこの計測のプロファイルを受け付けなかったため（{reason}）、何も開始されませんでした。少し待ってからもう一度お試しください。"
+
 #: src/app/appSettings.js
 msgid "The machine has been in steam mode for 5 minutes."
 msgstr "マシンが 5 分間スチームモードのままです。"
@@ -5779,9 +5983,29 @@ msgstr "マシンがビジー状態です。しばらくしてからもう一度
 msgid "The machine is busy. Stop the running process and try again."
 msgstr "マシンがビジー状態です。実行中のプロセスを停止して、もう一度お試しください。"
 
+#: src/utils/calibrationRun.js
+msgid "The machine is not ready."
+msgstr "マシンの準備ができていません。"
+
 #: src/pages/SetupWizard/index.jsx
 msgid "The machine restarts and connects to your network. Connect this device to {ssid} as well, then open <0>http://{host}</0> or scan the QR code on the machine's display."
 msgstr "マシンが再起動してネットワークに接続します。このデバイスも {ssid} に接続してから、<0>http://{host}</0> を開くか、マシンのディスプレイに表示される QR コードをスキャンしてください。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The Measure phase averaged {holdPressure} bar instead of {pressure} bar. Repeat the set-up."
+msgstr "Measure フェーズの平均は {pressure} bar ではなく {holdPressure} bar でした。設定をやり直してください。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The Measure phase lasted {holdTime} s of {holdSeconds} s. Was the run stopped early?"
+msgstr "Measure フェーズは {holdSeconds} 秒中 {holdTime} 秒でした。途中で停止しましたか？"
+
+#: src/utils/calibrationRun.js
+msgid "The mode or profile was changed on the machine while the connection was down, so this run did not put it in Standby."
+msgstr "接続が切れている間にマシンでモードまたはプロファイルが変更されたため、この計測はマシンをスタンバイにしませんでした。"
+
+#: src/utils/calibrationRun.js
+msgid "The mode or profile was changed on the machine, so this run did not start."
+msgstr "マシンでモードまたはプロファイルが変更されたため、この計測は開始されませんでした。"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "The physical reservoir sensor takes priority."
@@ -5799,6 +6023,10 @@ msgstr "このショットの記録後にプロファイルが更新された可
 msgid "The profile's dose is saved to the shot history."
 msgstr "プロファイルのドーズがショット履歴に保存されます。"
 
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The pump model on the machine changed between the two runs at {pressure} bar. Repeat both runs."
+msgstr "{pressure} bar の 2 回の計測の間にマシンのポンプモデルが変わりました。両方をやり直してください。"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "The pump never drops below this while it has a pressure or flow target above zero, so the motor driver does not shut down mid-shot. 0 turns it off."
 msgstr "圧力または流量の目標値が 0 より大きい間、ポンプはこの値を下回りません。抽出の途中でモータードライバーが停止するのを防ぎます。0 で無効になります。"
@@ -5806,6 +6034,10 @@ msgstr "圧力または流量の目標値が 0 より大きい間、ポンプは
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The pump runs with the 3-way valve closed until pressure stops rising. Then the pump stops and the valve opens, which should release the pressure to about 0 bar."
 msgstr "三方弁を閉じた状態で、圧力が上がらなくなるまでポンプを動作させます。その後ポンプが停止してバルブが開き、圧力が約 0 bar まで解放されるはずです。"
+
+#: src/utils/calibrationRun.js
+msgid "The run did not start: {reasons}."
+msgstr "計測は開始されませんでした: {reasons}。"
 
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "The scale was found, but the Bluetooth connection failed. Try again or restart the scale."
@@ -5818,6 +6050,22 @@ msgstr "スケールが見つかりませんでした。電源が入っていて
 #: src/pages/ProfileList/index.jsx
 msgid "The selected profile can't be deleted"
 msgstr "選択中のプロファイルは削除できません"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The set-up run ended before the pressure and flow held steady. Start it again."
+msgstr "圧力と流量が安定する前に設定が終了しました。もう一度開始してください。"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The shot log has no Measure phase at {pressure} bar. Did the run end before the pressure was reached?"
+msgstr "ショットログに {pressure} bar の Measure フェーズがありません。圧力に達する前に実行が終わりましたか？"
+
+#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
+msgid "The shot log shows no pump flow."
+msgstr "ショットログにポンプ流量がありません。"
+
+#: src/utils/calibrationRun.js
+msgid "The stop is waiting for the connection. To stop the run now, stop it at the machine."
+msgstr "停止は接続の回復を待っています。今すぐ計測を止めるには、マシンで停止してください。"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The temperature did not rise. Check the heater wiring, the SSR and the thermal fuses."
@@ -5920,7 +6168,7 @@ msgctxt "connection failure"
 msgid "timed out"
 msgstr "タイムアウト"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "Timeout waiting for shot to finish (5min)."
 msgstr "ショットの終了待ちがタイムアウトしました（5 分）。"
 
@@ -6036,7 +6284,7 @@ msgstr "引用符で囲まれた値が閉じられていません。"
 msgid "Unfavorite"
 msgstr "お気に入り解除"
 
-#: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/utils/calibrationRun.js
 msgid "unknown"
 msgstr "不明"
 
@@ -6439,6 +6687,10 @@ msgstr "給湯ボタンの動作"
 msgid "Water drawn"
 msgstr "抽出した水量"
 
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Water in the jug (g)"
+msgstr "ジャグの水 (g)"
+
 #: src/utils/metricDefinitions.js
 msgid "Water Level"
 msgstr "水位"
@@ -6512,6 +6764,10 @@ msgstr "週: {startText} - {endText}"
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "weeks"
 msgstr "週"
+
+#: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
+msgid "Weigh the water of a {SHORT_S} s run and of a {LONG_S} s run."
+msgstr "{SHORT_S} 秒と {LONG_S} 秒の計測で出た水を量ります。"
 
 #: src/pages/DashboardSettings/index.jsx
 #: src/pages/Home/cards/ProfileCard.jsx
