@@ -17,13 +17,13 @@ class ControllerOTA {
     ~ControllerOTA() = default;
     void init(const ctr_progress_callback_t &progress_callback);
 
-    bool update(OtaSender *sender, const String &release_url);
-    bool flashLocalFile(OtaSender *sender);
+    OtaResult update(OtaSender *sender, const String &release_url);
+    OtaResult flashLocalFile(OtaSender *sender);
 
   private:
     bool downloadFile(const String &release_url);
     static bool computeMd5(File &file, uint8_t out[OtaSender::MD5_LEN]);
-    bool transfer(OtaSender &sender);
+    OtaResult transfer(OtaSender &sender);
 
     ctr_progress_callback_t progressCallback = nullptr;
 };

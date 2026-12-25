@@ -1025,6 +1025,10 @@ msgstr "Conferma eliminazione del profilo {label}"
 msgid "Confirm deletion of shot"
 msgstr "Conferma eliminazione dell’estrazione"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Confirm enabling local firmware uploads on the device display."
+msgstr "Conferma l'attivazione dei caricamenti locali di firmware sullo schermo del dispositivo."
+
 #: src/app/MachineSetup.jsx
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Connect"
@@ -1090,6 +1094,10 @@ msgstr "Connessione controller"
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "Errori del controller e avvisi di livello errore."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Confirm on the device display to flash."
+msgstr "Firmware del controller preparato. Conferma il flashing sullo schermo del dispositivo."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller firmware staged. Flashing over controller link..."
@@ -1536,6 +1544,10 @@ msgstr "Ignora"
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Display (display-firmware.bin)"
 msgstr "Display (display-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware staged. Confirm on the device display to flash."
+msgstr "Firmware dello schermo preparato. Conferma il flashing sullo schermo del dispositivo."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Display firmware uploaded. Device is restarting..."
@@ -2340,6 +2352,10 @@ msgid "Headless (firmware.bin)"
 msgstr "Headless (firmware.bin)"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware staged. Confirm on the device display to flash."
+msgstr "Firmware Headless preparato. Conferma il flashing sullo schermo del dispositivo."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Headless firmware uploaded. Device is restarting..."
 msgstr "Firmware Headless caricato. Il dispositivo si riavvia..."
 
@@ -2762,6 +2778,10 @@ msgstr "Archivio locale del browser (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "Viene usata l'ora locale del browser."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation was cancelled or timed out."
+msgstr "La conferma per attivare i caricamenti locali di firmware è stata annullata o è scaduta."
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Longest Duration"
@@ -5784,6 +5804,10 @@ msgstr "Il ritardo della bilancia configurato o dedotto è insolitamente alto. C
 msgid "The controller is not connected yet."
 msgstr "Il controller non è ancora connesso."
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The controller rebooted before the display received final confirmation. Reconnect and check the controller version before retrying."
+msgstr "Il controller si è riavviato prima che lo schermo ricevesse la conferma finale. Riconnetti e controlla la versione del controller prima di riprovare."
+
 #: src/app/notifications.js
 msgid "The controller reported an error."
 msgstr "Il controller ha segnalato un errore."
@@ -6196,6 +6220,10 @@ msgstr "Aggiornamento non riuscito"
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Update Headless"
 msgstr "Aggiorna Headless"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Update result unconfirmed"
+msgstr "Risultato dell'aggiornamento non confermato"
 
 #: src/app/AppSettings.jsx
 msgid "Updates"

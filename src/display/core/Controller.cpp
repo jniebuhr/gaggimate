@@ -767,11 +767,29 @@ void Controller::loopControl() {
 
 bool Controller::isUpdating() const { return updating; }
 
-bool Controller::isAutotuning() const { return autotuning; }
+bool Controller::isAutotuning() const {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    return autotuning;
+}
 
-bool Controller::isLocalOtaReserved() const { return localOtaReserved; }
+bool Controller::isLocalOtaReserved() const {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    return localOtaReserved;
+}
 
-void Controller::setLocalOtaReserved(bool reserved) { localOtaReserved = reserved; }
+void Controller::setLocalOtaReserved(bool reserved) {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    localOtaReserved = reserved;
+}
+
+bool Controller::tryReserveLocalOta() {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    if (isActiveLocked() || autotuning) {
+        return false;
+    }
+    localOtaReserved = true;
+    return true;
+}
 
 bool Controller::isReady() const {
     return !isUpdating() && !isLocalOtaReserved() && !isErrorState() && !isAutotuning() && isMachineHardwareReady();
@@ -825,13 +843,20 @@ bool Controller::isVolumetricAvailable() const {
 }
 
 void Controller::autotune(int testTime, int samples, int heaterWattage) {
-    if (isActive() || !isReady()) {
+    bool canStart = false;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        canStart = !isActiveLocked() && isReady();
+        if (canStart) {
+            autotuning = true;
+        }
+    }
+    if (!canStart) {
         return;
     }
     if (mode != MODE_STANDBY) {
         activateStandby();
     }
-    autotuning = true;
     comms.sendAutotune(testTime, samples, heaterWattage);
     pluginManager->trigger("controller:autotune:start");
 }
@@ -1286,6 +1311,10 @@ void Controller::activate(bool ignoreWarnings) {
 
 // A UI declined the brew confirmation; every UI showing it dismisses.
 void Controller::cancelBrewConfirm() { pluginManager->trigger("controller:brew:confirm:cancel"); }
+
+void Controller::confirmLocalOta() { pluginManager->trigger("ota:local:confirm"); }
+
+void Controller::cancelLocalOtaConfirm() { pluginManager->trigger("ota:local:confirm:cancel"); }
 
 void Controller::deactivate() {
     std::vector<const char *> events;

@@ -1,6 +1,7 @@
 #ifndef DEFAULTUI_H
 #define DEFAULTUI_H
 
+#include <Arduino.h>
 #include <atomic>
 #include <display/core/PluginManager.h>
 #include <display/core/ProfileManager.h>
@@ -73,6 +74,17 @@ class DefaultUI {
         rerender = true;
     }
     bool isBrewConfirmVisible() const { return brewConfirmVisible; }
+
+    // Local firmware confirmation overlay, shown when the device asks the operator to approve a local OTA action.
+    void setLocalOtaConfirmVisible(bool visible) {
+        localOtaConfirmVisible = visible;
+        rerender = true;
+    }
+    bool isLocalOtaConfirmVisible() const { return localOtaConfirmVisible; }
+    void setLocalOtaConfirmMessage(const String &message) {
+        localOtaConfirmMessage = message;
+        rerender = true;
+    }
 
     void markDirty() { rerender = true; }
     void markProfileDirty() { profileDirty = true; }
@@ -230,6 +242,9 @@ class DefaultUI {
     BrewProcessValue brewProcess;
     WarningsValue warnings;
     bool brewConfirmVisible = false;
+    bool localOtaConfirmVisible = false;
+    String localOtaConfirmMessage;
+    ScreensEnum localOtaConfirmPreviousScreen = SCREEN_ID_STANDBY_SCREEN;
     Value currentWeight = FloatValue(0.0);
     Value steamReady = BooleanValue(false);
     Value grindWeightTarget = FloatValue(18.0);

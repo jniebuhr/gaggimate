@@ -364,9 +364,19 @@ void action_on_screen_swipe(lv_event_t *e) {
 
 void action_on_info_screen(lv_event_t *e) { controller.getUI()->changeScreen(SCREEN_ID_INFO_SCREEN); }
 
-void action_on_warning_back(lv_event_t *e) { controller.cancelBrewConfirm(); }
+void action_on_warning_back(lv_event_t *e) {
+    if (controller.getUI()->isLocalOtaConfirmVisible())
+        controller.cancelLocalOtaConfirm();
+    else
+        controller.cancelBrewConfirm();
+}
 
 void action_on_warning_ignore(lv_event_t *e) {
+    if (controller.getUI()->isLocalOtaConfirmVisible()) {
+        controller.getUI()->setLocalOtaConfirmVisible(false);
+        controller.confirmLocalOta();
+        return;
+    }
     controller.getUI()->setBrewConfirmVisible(false);
     controller.activate(true);
 }

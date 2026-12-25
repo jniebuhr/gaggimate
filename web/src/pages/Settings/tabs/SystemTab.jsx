@@ -73,6 +73,7 @@ function OtaProgressView({ phase, progress, headless }) {
   const { t } = useLingui();
   const finished = phase === 4;
   const failed = phase === 5;
+  const unconfirmed = phase === 6;
   const getOtaPhaseText = p => {
     switch (p) {
       case 1:
@@ -83,6 +84,8 @@ function OtaProgressView({ phase, progress, headless }) {
         return t`Updating controller firmware`;
       case 5:
         return t`Update failed`;
+      case 6:
+        return t`Update result unconfirmed`;
       default:
         return t`Finished`;
     }
@@ -90,7 +93,7 @@ function OtaProgressView({ phase, progress, headless }) {
 
   return (
     <div className='flex flex-col items-center gap-4 py-12'>
-      {!failed && <Spinner size={8} />}
+      {!failed && !unconfirmed && <Spinner size={8} />}
       <span className='text-base-content text-xl font-medium'>{getOtaPhaseText(phase)}</span>
       {failed ? (
         <span role='alert' className='text-base-content/70 max-w-md text-center'>
@@ -99,10 +102,17 @@ function OtaProgressView({ phase, progress, headless }) {
             network connection and start the update again.
           </Trans>
         </span>
+      ) : unconfirmed ? (
+        <span role='alert' className='text-base-content/70 max-w-md text-center'>
+          <Trans>
+            The controller rebooted before the display received final confirmation. Reconnect and
+            check the controller version before retrying.
+          </Trans>
+        </span>
       ) : (
         <span className='text-base-content text-lg font-medium'>{finished ? 100 : progress}%</span>
       )}
-      {(finished || failed) && (
+      {(finished || failed || unconfirmed) && (
         <a href='/' className='btn btn-primary'>
           <Trans>Back</Trans>
         </a>
@@ -386,7 +396,28 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
     try {
       const body = new FormData();
       body.set('localOtaEnabled', next ? '1' : '0');
-      const data = await requestSettings({ method: 'POST', body });
+      let data = await requestSettings({ method: 'POST', body });
+      if (data.localOtaPendingConfirmation) {
+        setLocalOtaFeedback({
+          error: false,
+          message: t`Confirm enabling local firmware uploads on the device display.`,
+        });
+        const deadline = Date.now() + 60000;
+        let confirmed = null;
+        while (Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          const current = await requestSettings({ method: 'GET' });
+          if (current.localOtaEnabled) {
+            confirmed = current;
+            break;
+          }
+          if (!current.localOtaPendingConfirmation) break;
+        }
+        if (!confirmed) {
+          throw new Error(t`Local firmware upload enable confirmation was cancelled or timed out.`);
+        }
+        data = confirmed;
+      }
       if (!data.localOtaEnabled) {
         setLocalOtaFile(null);
         if (localOtaInputRef.current) localOtaInputRef.current.value = '';
@@ -397,7 +428,7 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
     } finally {
       setSavingLocalOta(false);
     }
-  }, [localOtaEnabled, localOtaUploading, onLocalOtaSaved, savingLocalOta]);
+  }, [localOtaEnabled, localOtaUploading, onLocalOtaSaved, savingLocalOta, t]);
 
   const onLocalOtaUpload = useCallback(
     async e => {
@@ -420,7 +451,17 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
         }
         setLocalOtaFile(null);
         if (localOtaInputRef.current) localOtaInputRef.current.value = '';
-        if (localOtaComponent === 'display') {
+        if (data.status === 'awaiting_confirmation') {
+          setLocalOtaFeedback({
+            error: false,
+            message:
+              localOtaComponent === 'display'
+                ? headless
+                  ? t`Headless firmware staged. Confirm on the device display to flash.`
+                  : t`Display firmware staged. Confirm on the device display to flash.`
+                : t`Controller firmware staged. Confirm on the device display to flash.`,
+          });
+        } else if (localOtaComponent === 'display') {
           setLocalOtaFeedback({
             error: false,
             message: headless

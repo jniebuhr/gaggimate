@@ -40,12 +40,17 @@ void GitHubOTA::init() {
 void GitHubOTA::checkForUpdates() {
     const char *TAG = "checkForUpdates";
 
-    _latest_url = get_updated_base_url_via_redirect(_wifi_client, _release_url);
-    if (_latest_url != "") {
-        ESP_LOGI(TAG, "base_url %s\n", _latest_url.c_str());
+    String releaseUrl;
+    {
+        std::lock_guard<std::mutex> guard(_state_mutex);
+        releaseUrl = _release_url;
+    }
+    String latestUrl = get_updated_base_url_via_redirect(_wifi_client, releaseUrl);
+    if (latestUrl != "") {
+        ESP_LOGI(TAG, "base_url %s\n", latestUrl.c_str());
 
-        auto last_slash = _latest_url.lastIndexOf('/', _latest_url.length() - 2);
-        auto semver_str = _latest_url.substring(last_slash + 1);
+        auto last_slash = latestUrl.lastIndexOf('/', latestUrl.length() - 2);
+        auto semver_str = latestUrl.substring(last_slash + 1);
         semver_str.replace("/", "");
         if (semver_str.substring(0, 1) != "v") {
             ESP_LOGW(TAG, "not a valid version URL");
@@ -53,15 +58,17 @@ void GitHubOTA::checkForUpdates() {
         }
         semver_str = semver_str.substring(1);
         ESP_LOGI(TAG, "semver_str %s\n", semver_str.c_str());
+        std::lock_guard<std::mutex> guard(_state_mutex);
+        _latest_url = latestUrl;
         _latest_version_string = semver_str;
         semver_free(&_latest_version);
         _latest_version = from_string(semver_str.c_str());
         _screen_update_required = update_required(_latest_version, _version);
         _controller_update_required = update_required(_latest_version, _controller_version);
     } else {
-        _latest_url = _release_url + "/";
-        _latest_url.replace("tag", "download");
-        String version = get_updated_version_via_txt_file(_wifi_client, _latest_url);
+        String fallbackUrl = releaseUrl + "/";
+        fallbackUrl.replace("tag", "download");
+        String version = get_updated_version_via_txt_file(_wifi_client, fallbackUrl);
 
         if (version.length() == 0) {
             ESP_LOGW(TAG, "version.txt did not return a valid version string");
@@ -69,6 +76,8 @@ void GitHubOTA::checkForUpdates() {
         }
 
         version = version.substring(1);
+        std::lock_guard<std::mutex> guard(_state_mutex);
+        _latest_url = fallbackUrl;
         _latest_version_string = version;
         semver_free(&_latest_version);
         _latest_version = from_string(version.c_str());
@@ -77,9 +86,13 @@ void GitHubOTA::checkForUpdates() {
     }
 }
 
-String GitHubOTA::getCurrentVersion() const { return _latest_version_string; }
+String GitHubOTA::getCurrentVersion() const {
+    std::lock_guard<std::mutex> guard(_state_mutex);
+    return _latest_version_string;
+}
 
 bool GitHubOTA::isUpdateAvailable(bool controller) const {
+    std::lock_guard<std::mutex> guard(_state_mutex);
     if (controller) {
         return _controller_update_required;
     }
@@ -96,30 +109,40 @@ void GitHubOTA::update(bool controller, bool display, OtaSender *controllerLink)
     OtaWatchdogRelax watchdogRelax;
 
     bool updateExecuted = false;
+    String latestUrl;
+    bool controllerRequired = false;
+    bool displayRequired = false;
+    {
+        std::lock_guard<std::mutex> guard(_state_mutex);
+        latestUrl = _latest_url;
+        controllerRequired = update_required(_latest_version, _controller_version);
+        displayRequired = update_required(_latest_version, _version);
+    }
 
     // checkForUpdates() stores a server-provided Location; never let a downgraded redirect reach the downloads.
-    if (!_latest_url.startsWith("https://")) {
-        ESP_LOGE(TAG, "Refusing non-HTTPS release URL: %s", _latest_url.c_str());
+    if (!latestUrl.startsWith("https://")) {
+        ESP_LOGE(TAG, "Refusing non-HTTPS release URL: %s", latestUrl.c_str());
         setPhase(PHASE_FAILED);
         return;
     }
 
-    if (controller && update_required(_latest_version, _controller_version)) {
+    if (controller && controllerRequired) {
         ESP_LOGI(TAG, "Controller update is required, running firmware update.");
         setPhase(PHASE_CONTROLLER_FW);
-        if (!_controller_ota.update(controllerLink, _latest_url + _controller_firmware_name)) {
+        const OtaResult outcome = _controller_ota.update(controllerLink, latestUrl + _controller_firmware_name);
+        if (outcome != OtaResult::SUCCESS) {
             ESP_LOGE(TAG, "Controller update failed");
-            setPhase(PHASE_FAILED);
+            setPhase(outcome == OtaResult::REJECTED ? PHASE_FAILED : PHASE_UNCONFIRMED);
             return;
         }
         ESP_LOGI(TAG, "Controller update successful.");
         updateExecuted = true;
     }
 
-    if (display && update_required(_latest_version, _version)) {
+    if (display && displayRequired) {
         ESP_LOGI(TAG, "Update is required, running firmware update.");
         setPhase(PHASE_DISPLAY_FW);
-        if (!flashDisplayFirmware(_latest_url + _firmware_name)) {
+        if (!flashDisplayFirmware(latestUrl + _firmware_name)) {
             ESP_LOGE(TAG, "Display update failed");
             setPhase(PHASE_FAILED);
             return;
@@ -142,9 +165,10 @@ bool GitHubOTA::flashLocalController(OtaSender *controllerLink) {
     const char *TAG = "flashLocalController";
     OtaWatchdogRelax watchdogRelax;
     setPhase(PHASE_CONTROLLER_FW);
-    if (!_controller_ota.flashLocalFile(controllerLink)) {
+    const OtaResult outcome = _controller_ota.flashLocalFile(controllerLink);
+    if (outcome != OtaResult::SUCCESS) {
         ESP_LOGE(TAG, "Local controller update failed");
-        setPhase(PHASE_FAILED);
+        setPhase(outcome == OtaResult::REJECTED ? PHASE_FAILED : PHASE_UNCONFIRMED);
         return false;
     }
     ESP_LOGI(TAG, "Local controller update successful");
@@ -152,7 +176,10 @@ bool GitHubOTA::flashLocalController(OtaSender *controllerLink) {
     return true;
 }
 
-void GitHubOTA::setReleaseUrl(const String &release_url) { this->_release_url = release_url; }
+void GitHubOTA::setReleaseUrl(const String &release_url) {
+    std::lock_guard<std::mutex> guard(_state_mutex);
+    this->_release_url = release_url;
+}
 
 bool GitHubOTA::flashDisplayFirmware(const String &url) {
     const char *TAG = "flashDisplayFirmware";
@@ -225,6 +252,7 @@ bool GitHubOTA::flashDisplayFirmware(const String &url) {
 }
 
 void GitHubOTA::setControllerVersion(const String &controller_version) {
+    std::lock_guard<std::mutex> guard(_state_mutex);
     semver_free(&_controller_version);
     _controller_version = from_string(controller_version.substring(1).c_str());
     _controller_update_required = update_required(_latest_version, _controller_version);

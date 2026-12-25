@@ -36,12 +36,12 @@ bool BleOtaSender::resolveCharacteristics() {
     return true;
 }
 
-bool BleOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) {
+OtaResult BleOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) {
     (void)md5; // the DFU service checks every part with its own CRC
     _client = _transport.getNativeClient();
     if (size == 0 || !resolveCharacteristics()) {
         ESP_LOGE(LOG_TAG, "Could not reach the controller OTA service, aborting");
-        return false;
+        return OtaResult::REJECTED;
     }
     // Below DEFAULT_MTU the one-byte packet index overflows a part (and 0 means the link is gone), so never go lower.
     const uint16_t attMtu = _client->getMTU();
@@ -49,14 +49,14 @@ bool BleOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &
     if (_currentMtu > MAX_MTU)
         _currentMtu = MAX_MTU;
     ESP_LOGI(LOG_TAG, "ATT MTU %u, sending %u byte packets", attMtu, _currentMtu);
-    const bool ok = transfer(size, read, progress);
+    const OtaResult outcome = transfer(size, read, progress);
     // Drop the pointers again; the next update re-resolves them against the live connection.
     _rxChar = nullptr;
     _txChar = nullptr;
-    return ok;
+    return outcome;
 }
 
-bool BleOtaSender::transfer(uint32_t size, const ReadFn &read, const ProgressFn &progress) {
+OtaResult BleOtaSender::transfer(uint32_t size, const ReadFn &read, const ProgressFn &progress) {
     ESP_LOGI(LOG_TAG, "Sending update instructions over BLE. File Size: %u", static_cast<unsigned>(size));
     _fileParts = (size + PART_SIZE - 1) / PART_SIZE;
     _currentPart = 0;
@@ -81,12 +81,12 @@ bool BleOtaSender::transfer(uint32_t size, const ReadFn &read, const ProgressFn 
     _fastMode = false;
     if (!sendData(fileLengthBytes, 5) || !sendData(partsAndMTU, 5) || !sendData(updateStart, 1)) {
         ESP_LOGE(LOG_TAG, "Failed to send update instructions, aborting");
-        return false;
+        return OtaResult::REJECTED;
     }
     ESP_LOGI(LOG_TAG, "Waiting for signal from controller");
     if (waitForSignal() != 0xAA) {
         ESP_LOGE(LOG_TAG, "Controller did not start the transfer, aborting");
-        return false;
+        return OtaResult::REJECTED;
     }
     ESP_LOGI(LOG_TAG, "Starting transfer in %s mode", _fastMode ? "fast" : "slow");
 
@@ -98,20 +98,20 @@ bool BleOtaSender::transfer(uint32_t size, const ReadFn &read, const ProgressFn 
         if (!sendPart(size, read)) {
             ESP_LOGE(LOG_TAG, "Transfer aborted at part %u / %u", static_cast<unsigned>(_currentPart + 1),
                      static_cast<unsigned>(_fileParts));
-            return false;
+            return OtaResult::REJECTED;
         }
         _currentPart++;
         progress(_offset, size);
         if (_lastSignal == 0x0F) {
             ESP_LOGE(LOG_TAG, "Controller rejected part %u / %u, aborting", static_cast<unsigned>(_currentPart),
                      static_cast<unsigned>(_fileParts));
-            return false;
+            return OtaResult::REJECTED;
         }
         // Fast mode streams on; the acknowledged 0xFC write already holds us back until the part is flashed.
         if (_currentPart < _fileParts && !_fastMode && waitForSignal() != 0xF1) {
             ESP_LOGE(LOG_TAG, "Controller did not request part %u / %u, aborting", static_cast<unsigned>(_currentPart + 1),
                      static_cast<unsigned>(_fileParts));
-            return false;
+            return OtaResult::REJECTED;
         }
     }
     ESP_LOGI(LOG_TAG, "Sent %u bytes in %u ms", static_cast<unsigned>(size), static_cast<unsigned>(millis() - startedAt));
@@ -119,10 +119,10 @@ bool BleOtaSender::transfer(uint32_t size, const ReadFn &read, const ProgressFn 
     const uint8_t signal = waitForSignal();
     if (signal == 0xF2 || signal == 0xFF) {
         ESP_LOGI(LOG_TAG, "Controller update finished");
-        return true;
+        return OtaResult::SUCCESS;
     }
     ESP_LOGE(LOG_TAG, "Controller did not confirm the update (signal 0x%x)", signal);
-    return false;
+    return signal == 0x00 ? OtaResult::UNCONFIRMED : OtaResult::REJECTED;
 }
 
 uint8_t BleOtaSender::waitForSignal() {

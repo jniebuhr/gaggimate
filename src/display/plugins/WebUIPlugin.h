@@ -54,7 +54,7 @@ class WebUIPlugin : public Plugin {
     // (catch-all for any path not claimed by an explicit route). [GM-106]
     void serveWebAsset(AsyncWebServerRequest *request);
     void handleMachineProfiles(AsyncWebServerRequest *request);
-    void handleSettings(AsyncWebServerRequest *request) const;
+    void handleSettings(AsyncWebServerRequest *request);
     void handleBLEScaleList(AsyncWebServerRequest *request);
     void handleBLEScaleScan(AsyncWebServerRequest *request);
     void handleBLEScaleConnect(AsyncWebServerRequest *request);
@@ -75,6 +75,8 @@ class WebUIPlugin : public Plugin {
     void handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
     void cleanupLocalOtaUpload(bool removeControllerStagingFile);
     void releaseLocalOtaReservation();
+    void handleLocalOtaConfirm();
+    void handleLocalOtaConfirmCancel();
 
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
@@ -110,6 +112,10 @@ class WebUIPlugin : public Plugin {
     int otaUploadStatus = 400;
     String otaUploadComponent;
     bool localControllerOtaPending = false;
+    bool localOtaEnablePending = false;
+    bool localOtaUploadPendingConfirm = false;
+    bool otaUploadReserved = false;
+    bool otaUploadPromotedControllerFile = false;
     unsigned long pendingRestartAt = 0;
 };
 

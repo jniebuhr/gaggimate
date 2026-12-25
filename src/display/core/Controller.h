@@ -75,6 +75,7 @@ class Controller {
     bool isAutotuning() const;
     bool isLocalOtaReserved() const;
     void setLocalOtaReserved(bool reserved);
+    bool tryReserveLocalOta();
     bool isReady() const;
     bool isVolumetricAvailable() const;
     bool isSDCard() const { return sdcard; }
@@ -130,6 +131,8 @@ class Controller {
     void lowerGrindTarget();
     void activate(bool ignoreWarnings = false);
     void cancelBrewConfirm();
+    void confirmLocalOta();
+    void cancelLocalOtaConfirm();
     void deactivate();
     void clear();
     void activateGrind();

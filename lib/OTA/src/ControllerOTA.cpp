@@ -10,11 +10,11 @@ void ControllerOTA::init(const ctr_progress_callback_t &progress_callback) {
     progressCallback = progress_callback;
 }
 
-bool ControllerOTA::update(OtaSender *sender, const String &release_url) {
+OtaResult ControllerOTA::update(OtaSender *sender, const String &release_url) {
     // Fail before the download
     if (sender == nullptr || !sender->isLinkUp()) {
         ESP_LOGE("ControllerOTA", "Controller not connected, skipping update");
-        return false;
+        return OtaResult::REJECTED;
     }
     if (LittleFS.exists(CONTROLLER_FIRMWARE_PATH)) {
         ESP_LOGI("ControllerOTA", "Removing previous update file");
@@ -22,27 +22,28 @@ bool ControllerOTA::update(OtaSender *sender, const String &release_url) {
     }
     if (!downloadFile(release_url)) {
         ESP_LOGE("ControllerOTA", "Download of firmware file failed");
-        return false;
+        return OtaResult::REJECTED;
     }
     return transfer(*sender);
 }
 
-bool ControllerOTA::flashLocalFile(OtaSender *sender) {
+OtaResult ControllerOTA::flashLocalFile(OtaSender *sender) {
     if (sender == nullptr || !sender->isLinkUp()) {
         ESP_LOGE("ControllerOTA", "Controller not connected, skipping local update");
-        return false;
+        LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
+        return OtaResult::REJECTED;
     }
     if (!LittleFS.exists(CONTROLLER_FIRMWARE_PATH)) {
         ESP_LOGE("ControllerOTA", "Local firmware file %s not found", CONTROLLER_FIRMWARE_PATH);
-        return false;
+        return OtaResult::REJECTED;
     }
     if (!progressCallback) {
         ESP_LOGE("ControllerOTA", "ControllerOTA is not initialized, skipping local update");
-        return false;
+        return OtaResult::REJECTED;
     }
-    const bool ok = transfer(*sender);
+    const OtaResult outcome = transfer(*sender);
     LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
-    return ok;
+    return outcome;
 }
 
 bool ControllerOTA::downloadFile(const String &release_url) {
@@ -101,21 +102,21 @@ bool ControllerOTA::computeMd5(File &file, uint8_t out[OtaSender::MD5_LEN]) {
     return total == file.size();
 }
 
-bool ControllerOTA::transfer(OtaSender &sender) {
+OtaResult ControllerOTA::transfer(OtaSender &sender) {
     File file = LittleFS.open(CONTROLLER_FIRMWARE_PATH, FILE_READ);
     if (!file) {
         ESP_LOGE("ControllerOTA", "Could not open the downloaded firmware file");
-        return false;
+        return OtaResult::REJECTED;
     }
     const uint32_t size = file.size();
     uint8_t md5[OtaSender::MD5_LEN];
     if (!computeMd5(file, md5)) {
         ESP_LOGE("ControllerOTA", "Could not read back the downloaded firmware file");
         file.close();
-        return false;
+        return OtaResult::REJECTED;
     }
     ESP_LOGI("ControllerOTA", "Sending %u byte image to the controller", static_cast<unsigned>(size));
-    const bool ok = sender.run(
+    const OtaResult outcome = sender.run(
         size, md5,
         [&file](uint32_t offset, uint8_t *buf, size_t len) -> size_t {
             if (file.position() != offset && !file.seek(offset))
@@ -126,5 +127,5 @@ bool ControllerOTA::transfer(OtaSender &sender) {
             progressCallback(50 + static_cast<int>((static_cast<uint64_t>(sent) * 50) / total));
         });
     file.close();
-    return ok;
+    return outcome;
 }

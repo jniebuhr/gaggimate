@@ -257,6 +257,25 @@ void DefaultUI::init() {
     // Answered elsewhere (web UI, other client): drop the overlay.
     pluginManager->on("controller:brew:confirm:cancel", [this](Event const &) { setBrewConfirmVisible(false); });
     pluginManager->on("controller:brew:start", [this](Event const &) { setBrewConfirmVisible(false); });
+    pluginManager->on("ota:local:confirm:request", [this](Event const &event) {
+        if (eez_flow_get_current_screen() != SCREEN_ID_BREW_SCREEN) {
+            localOtaConfirmPreviousScreen = currentScreen;
+            changeScreen(SCREEN_ID_BREW_SCREEN);
+        }
+        setBrewConfirmVisible(false);
+        setLocalOtaConfirmMessage(event.getString("message"));
+        setLocalOtaConfirmVisible(true);
+    });
+    pluginManager->on("ota:local:confirm", [this](Event const &) {
+        setLocalOtaConfirmVisible(false);
+        if (localOtaConfirmPreviousScreen != currentScreen)
+            changeScreen(localOtaConfirmPreviousScreen);
+    });
+    pluginManager->on("ota:local:confirm:cancel", [this](Event const &) {
+        setLocalOtaConfirmVisible(false);
+        if (localOtaConfirmPreviousScreen != currentScreen)
+            changeScreen(localOtaConfirmPreviousScreen);
+    });
     pluginManager->on("controller:bluetooth:connect", [this](Event const &) {
         waitingForController = false;
         if (eez_flow_get_current_screen() == SCREEN_ID_STANDBY_SCREEN && !controller->getSystemInfo().protocolMismatch &&
@@ -686,8 +705,13 @@ void DefaultUI::handleScreenChange() {
     if (lv_disp_get_default()->scr_to_load != nullptr)
         return;
     if (currentScreen != targetScreen) {
-        if (currentScreen == SCREEN_ID_BREW_SCREEN)
+        if (currentScreen == SCREEN_ID_BREW_SCREEN) {
             brewConfirmVisible = false; // leaving the brew screen dismisses the confirm overlay
+            if (localOtaConfirmVisible) {
+                localOtaConfirmVisible = false;
+                pluginManager->trigger("ota:local:confirm:cancel");
+            }
+        }
         if (targetScreen == SCREEN_ID_STANDBY_SCREEN) {
             standbyEnterTime = ::millis();
         } else if (currentScreen == SCREEN_ID_STANDBY_SCREEN) {
@@ -789,7 +813,7 @@ void DefaultUI::updateState() {
     uiFlags.heating_flash(heatingFlash);
     uiFlags.temperature_stable(controller->getWarnings().isTemperatureStable());
     uiFlags.has_prev_profile(currentProfileIdx > 0);
-    uiFlags.brew_confirm_visible(brewConfirmVisible);
+    uiFlags.brew_confirm_visible(brewConfirmVisible || localOtaConfirmVisible);
     uiFlags.profile_details_visible(profileDetailsVisible);
     const bool chartMode = settings.getStatusDisplayMode() == STATUS_DISPLAY_CHART && pressureAvailable && isChartShot();
     uiFlags.chart_mode(chartMode);
@@ -877,6 +901,11 @@ void DefaultUI::updateWarnings() {
     warnings.temperatureError(wm.isError(WARNING_TEMPERATURE));
     warnings.cleanWarn(wm.isWarn(WARNING_BACKFLUSH) || wm.isWarn(WARNING_DESCALING));
     warnings.cleanError(wm.isError(WARNING_BACKFLUSH) || wm.isError(WARNING_DESCALING));
+    if (localOtaConfirmVisible) {
+        if (stringChanged(warnings.labels(), localOtaConfirmMessage.c_str()))
+            warnings.labels(localOtaConfirmMessage.c_str());
+        return;
+    }
     const String labels = wm.getLabels();
     if (stringChanged(warnings.labels(), labels.c_str()))
         warnings.labels(labels.c_str());
