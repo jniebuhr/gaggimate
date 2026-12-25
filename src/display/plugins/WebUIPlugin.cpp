@@ -27,6 +27,7 @@
 #include <version.h>
 
 static WebUIPlugin *g_webUIPlugin = nullptr;
+constexpr unsigned long LOCAL_OTA_CONFIRM_TIMEOUT_MS = 60000;
 
 // Route mbedTLS allocations to PSRAM.
 static void *mbedtlsPsramCalloc(size_t n, size_t size) { // NOSONAR
@@ -88,6 +89,10 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 }
 
 void WebUIPlugin::loop() {
+    if (localOtaEnablePending && localOtaEnablePendingAt != 0 &&
+        millis() - localOtaEnablePendingAt > LOCAL_OTA_CONFIRM_TIMEOUT_MS) {
+        pluginManager->trigger("ota:local:confirm:cancel");
+    }
     if (pendingRestartAt != 0 && millis() >= pendingRestartAt) {
         pendingRestartAt = 0;
         ESP.restart();
@@ -428,6 +433,13 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                 return;
             }
         }
+#ifdef GAGGIMATE_HEADLESS
+        if (request->hasArg("localOtaEnabled") && parseBoolArg(request->arg("localOtaEnabled"))) {
+            request->send(403, "application/json",
+                          "{\"error\":\"Local firmware upload requires on-device confirmation, unavailable on headless builds\"}");
+            return;
+        }
+#endif
         String profileError;
         if (!validateMachineProfileRequest(request, controller->getSystemInfo(), hardwareSupported, profileError)) {
             JsonDocument failure;
@@ -587,14 +599,16 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                 if (requested && !current) {
                     if (!localOtaEnablePending) {
                         localOtaEnablePending = true;
+                        localOtaEnablePendingAt = millis();
                         pluginManager->trigger("ota:local:confirm:request", "message",
                                                "Enable local firmware uploads on this device?");
                     }
                 } else if (!requested) {
-                    localOtaEnablePending = false;
-                    if (localOtaUploadPendingConfirm) {
+                    if (localOtaEnablePending || localOtaUploadPendingConfirm) {
                         pluginManager->trigger("ota:local:confirm:cancel");
                     }
+                    localOtaEnablePending = false;
+                    localOtaEnablePendingAt = 0;
                     settings->setLocalOtaEnabled(false);
                 }
             }
@@ -1204,7 +1218,21 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
 #else
     const String cp = request->arg("cp");
     if (index == 0) {
+#ifdef GAGGIMATE_HEADLESS
+        return;
+#endif
         if (otaUploadRequest != nullptr && request != otaUploadRequest) {
+            otaUploadRejectedRequests.push_back(request);
+            request->onDisconnect([this, request]() {
+                auto it = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
+                if (it != otaUploadRejectedRequests.end()) {
+                    otaUploadRejectedRequests.erase(it);
+                }
+            });
+            return;
+        }
+        if (localOtaUploadPendingConfirm || pendingRestartAt != 0 || localControllerOtaPending || updating ||
+            controller->isLocalOtaReserved()) {
             otaUploadRejectedRequests.push_back(request);
             request->onDisconnect([this, request]() {
                 auto it = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
@@ -1300,12 +1328,6 @@ void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8
                 otaUploadError = String("Image verification failed: ") + esp_err_to_name(endErr);
                 return;
             }
-            const esp_err_t bootErr = esp_ota_set_boot_partition(otaUploadPartition);
-            if (bootErr != ESP_OK) {
-                otaUploadError = String("esp_ota_set_boot_partition failed: ") + esp_err_to_name(bootErr);
-                otaUploadStatus = 500;
-                return;
-            }
             ESP_LOGI("WebUIPlugin", "Local display OTA staged (%u bytes) on %s", static_cast<unsigned>(total),
                      otaUploadPartition->label);
         }
@@ -1345,6 +1367,11 @@ void WebUIPlugin::handleLocalOtaUpload(AsyncWebServerRequest *request) {
     request->send(501, "application/json", "{\"error\":\"Local firmware upload is not available in simulator\"}");
     return;
 #else
+#ifdef GAGGIMATE_HEADLESS
+    request->send(403, "application/json",
+                  "{\"error\":\"Local firmware upload requires on-device confirmation, unavailable on headless builds\"}");
+    return;
+#endif
     auto rejectedIt = std::find(otaUploadRejectedRequests.begin(), otaUploadRejectedRequests.end(), request);
     if (rejectedIt != otaUploadRejectedRequests.end()) {
         otaUploadRejectedRequests.erase(rejectedIt);
@@ -1400,7 +1427,6 @@ void WebUIPlugin::handleLocalOtaUpload(AsyncWebServerRequest *request) {
     if (otaUploadComponent == "display") {
         localOtaUploadPendingConfirm = true;
         pluginManager->trigger("ota:local:confirm:request", "message", "Flash display firmware and restart?");
-        otaUploadPartition = nullptr;
         otaUploadError = "";
         otaUploadStatus = 400;
         request->send(202, "application/json",
@@ -1459,6 +1485,7 @@ void WebUIPlugin::cleanupLocalOtaUpload(bool removeControllerStagingFile) {
 void WebUIPlugin::handleLocalOtaConfirm() {
     if (localOtaEnablePending) {
         localOtaEnablePending = false;
+        localOtaEnablePendingAt = 0;
         Settings &settings = controller->getSettings();
         settings.setLocalOtaEnabled(true);
         if (!settings.save(true)) {
@@ -1472,6 +1499,19 @@ void WebUIPlugin::handleLocalOtaConfirm() {
     if (localOtaUploadPendingConfirm) {
         localOtaUploadPendingConfirm = false;
         if (otaUploadComponent == "display") {
+#ifndef GAGGIMATE_SIM
+            if (otaUploadPartition == nullptr) {
+                ESP_LOGE("WebUIPlugin", "No display OTA partition available for confirmation");
+                cleanupLocalOtaUpload(true);
+                return;
+            }
+            const esp_err_t bootErr = esp_ota_set_boot_partition(otaUploadPartition);
+            if (bootErr != ESP_OK) {
+                ESP_LOGE("WebUIPlugin", "Could not select display boot partition: %s", esp_err_to_name(bootErr));
+                cleanupLocalOtaUpload(true);
+                return;
+            }
+#endif
             pendingRestartAt = millis() + 400;
         } else {
             localControllerOtaPending = true;
@@ -1482,6 +1522,7 @@ void WebUIPlugin::handleLocalOtaConfirm() {
 void WebUIPlugin::handleLocalOtaConfirmCancel() {
     if (localOtaEnablePending) {
         localOtaEnablePending = false;
+        localOtaEnablePendingAt = 0;
     }
     if (localOtaUploadPendingConfirm) {
         localOtaUploadPendingConfirm = false;

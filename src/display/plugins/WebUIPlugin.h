@@ -113,6 +113,7 @@ class WebUIPlugin : public Plugin {
     String otaUploadComponent;
     bool localControllerOtaPending = false;
     bool localOtaEnablePending = false;
+    unsigned long localOtaEnablePendingAt = 0;
     bool localOtaUploadPendingConfirm = false;
     bool otaUploadReserved = false;
     bool otaUploadPromotedControllerFile = false;

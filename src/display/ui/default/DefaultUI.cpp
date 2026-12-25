@@ -258,10 +258,9 @@ void DefaultUI::init() {
     pluginManager->on("controller:brew:confirm:cancel", [this](Event const &) { setBrewConfirmVisible(false); });
     pluginManager->on("controller:brew:start", [this](Event const &) { setBrewConfirmVisible(false); });
     pluginManager->on("ota:local:confirm:request", [this](Event const &event) {
-        if (eez_flow_get_current_screen() != SCREEN_ID_BREW_SCREEN) {
-            localOtaConfirmPreviousScreen = currentScreen;
+        localOtaConfirmPreviousScreen = currentScreen;
+        if (eez_flow_get_current_screen() != SCREEN_ID_BREW_SCREEN)
             changeScreen(SCREEN_ID_BREW_SCREEN);
-        }
         setBrewConfirmVisible(false);
         setLocalOtaConfirmMessage(event.getString("message"));
         setLocalOtaConfirmVisible(true);
@@ -273,7 +272,7 @@ void DefaultUI::init() {
     });
     pluginManager->on("ota:local:confirm:cancel", [this](Event const &) {
         setLocalOtaConfirmVisible(false);
-        if (localOtaConfirmPreviousScreen != currentScreen)
+        if (!localOtaConfirmCancelFromNavigation && localOtaConfirmPreviousScreen != currentScreen)
             changeScreen(localOtaConfirmPreviousScreen);
     });
     pluginManager->on("controller:bluetooth:connect", [this](Event const &) {
@@ -709,7 +708,9 @@ void DefaultUI::handleScreenChange() {
             brewConfirmVisible = false; // leaving the brew screen dismisses the confirm overlay
             if (localOtaConfirmVisible) {
                 localOtaConfirmVisible = false;
+                localOtaConfirmCancelFromNavigation = true;
                 pluginManager->trigger("ota:local:confirm:cancel");
+                localOtaConfirmCancelFromNavigation = false;
             }
         }
         if (targetScreen == SCREEN_ID_STANDBY_SCREEN) {

@@ -409,14 +409,34 @@ export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
           const current = await requestSettings({ method: 'GET' });
           if (current.localOtaEnabled) {
             confirmed = current;
+            setLocalOtaFeedback(null);
             break;
           }
           if (!current.localOtaPendingConfirmation) break;
         }
         if (!confirmed) {
-          throw new Error(t`Local firmware upload enable confirmation was cancelled or timed out.`);
+          const current = await requestSettings({ method: 'GET' });
+          if (current.localOtaEnabled) {
+            data = current;
+            setLocalOtaFeedback(null);
+          } else if (current.localOtaPendingConfirmation) {
+            const cancelBody = new FormData();
+            cancelBody.set('localOtaEnabled', '0');
+            const cancelled = await requestSettings({ method: 'POST', body: cancelBody });
+            if (cancelled.localOtaPendingConfirmation) {
+              throw new Error(t`Could not cancel pending local firmware upload confirmation.`);
+            }
+            data = cancelled;
+            setLocalOtaFeedback({
+              error: true,
+              message: t`Local firmware upload enable confirmation timed out and was cancelled.`,
+            });
+          } else {
+            throw new Error(t`Local firmware upload enable confirmation was cancelled or timed out.`);
+          }
+        } else {
+          data = confirmed;
         }
-        data = confirmed;
       }
       if (!data.localOtaEnabled) {
         setLocalOtaFile(null);

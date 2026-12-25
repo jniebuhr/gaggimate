@@ -1119,6 +1119,10 @@ msgstr "Convergence Gain"
 msgid "Convert to Pro"
 msgstr "Convert to Pro"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Could not cancel pending local firmware upload confirmation."
+msgstr "Could not cancel pending local firmware upload confirmation."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "Could not delete calibration profile: {message}"
@@ -2774,6 +2778,10 @@ msgstr "Local Browser Storage (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "Local browser time is used."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation timed out and was cancelled."
+msgstr "Local firmware upload enable confirmation timed out and was cancelled."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Local firmware upload enable confirmation was cancelled or timed out."

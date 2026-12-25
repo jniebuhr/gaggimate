@@ -1119,6 +1119,10 @@ msgstr "收敛增益"
 msgid "Convert to Pro"
 msgstr "转换为 Pro"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Could not cancel pending local firmware upload confirmation."
+msgstr "无法取消待处理的本地固件上传确认。"
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "无法删除校准曲线：{message}"
@@ -2774,6 +2778,10 @@ msgstr "本地浏览器存储 (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "使用本地浏览器时间。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation timed out and was cancelled."
+msgstr "启用本地固件上传的确认已超时并被取消。"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Local firmware upload enable confirmation was cancelled or timed out."

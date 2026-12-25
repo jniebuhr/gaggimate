@@ -1119,6 +1119,10 @@ msgstr "収束ゲイン"
 msgid "Convert to Pro"
 msgstr "Pro に変換"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Could not cancel pending local firmware upload confirmation."
+msgstr "保留中のローカルファームウェアアップロード確認をキャンセルできませんでした。"
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "キャリブレーションプロファイルを削除できませんでした: {message}"
@@ -2774,6 +2778,10 @@ msgstr "ローカルブラウザーストレージ (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "ローカルブラウザーの時刻を使用します。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation timed out and was cancelled."
+msgstr "ローカルファームウェアアップロードの有効化確認がタイムアウトし、キャンセルされました。"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Local firmware upload enable confirmation was cancelled or timed out."

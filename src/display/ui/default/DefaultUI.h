@@ -243,6 +243,7 @@ class DefaultUI {
     WarningsValue warnings;
     bool brewConfirmVisible = false;
     bool localOtaConfirmVisible = false;
+    bool localOtaConfirmCancelFromNavigation = false;
     String localOtaConfirmMessage;
     ScreensEnum localOtaConfirmPreviousScreen = SCREEN_ID_STANDBY_SCREEN;
     Value currentWeight = FloatValue(0.0);
