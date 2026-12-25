@@ -1119,10 +1119,6 @@ msgstr "Konvergenzverstärkung"
 msgid "Convert to Pro"
 msgstr "In Pro umwandeln"
 
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "Could not cancel pending local firmware upload confirmation."
-msgstr "Die ausstehende Bestätigung für lokale Firmware-Uploads konnte nicht abgebrochen werden."
-
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "Kalibrierprofil konnte nicht gelöscht werden: {message}"
@@ -2778,10 +2774,6 @@ msgstr "Lokaler Browserspeicher (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "Es wird die lokale Browserzeit verwendet."
-
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "Local firmware upload enable confirmation timed out and was cancelled."
-msgstr "Die Bestätigung zum Aktivieren lokaler Firmware-Uploads hat zu lange gedauert und wurde abgebrochen."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Local firmware upload enable confirmation was cancelled or timed out."

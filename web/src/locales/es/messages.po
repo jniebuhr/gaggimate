@@ -1119,10 +1119,6 @@ msgstr "Ganancia de convergencia"
 msgid "Convert to Pro"
 msgstr "Convertir a Pro"
 
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "Could not cancel pending local firmware upload confirmation."
-msgstr "No se pudo cancelar la confirmación pendiente de carga local de firmware."
-
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "No se pudo eliminar el perfil de calibración: {message}"
@@ -2778,10 +2774,6 @@ msgstr "Almacenamiento local del navegador (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "Se usa la hora local del navegador."
-
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "Local firmware upload enable confirmation timed out and was cancelled."
-msgstr "La confirmación para activar las cargas locales de firmware agotó el tiempo y se canceló."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Local firmware upload enable confirmation was cancelled or timed out."

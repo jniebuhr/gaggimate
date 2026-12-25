@@ -258,7 +258,8 @@ void DefaultUI::init() {
     pluginManager->on("controller:brew:confirm:cancel", [this](Event const &) { setBrewConfirmVisible(false); });
     pluginManager->on("controller:brew:start", [this](Event const &) { setBrewConfirmVisible(false); });
     pluginManager->on("ota:local:confirm:request", [this](Event const &event) {
-        localOtaConfirmPreviousScreen = currentScreen;
+        if (!localOtaConfirmVisible)
+            localOtaConfirmPreviousScreen = currentScreen;
         if (eez_flow_get_current_screen() != SCREEN_ID_BREW_SCREEN)
             changeScreen(SCREEN_ID_BREW_SCREEN);
         setBrewConfirmVisible(false);

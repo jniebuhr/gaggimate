@@ -607,6 +607,9 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                     if (localOtaEnablePending || localOtaUploadPendingConfirm) {
                         pluginManager->trigger("ota:local:confirm:cancel");
                     }
+                    if (otaUploadRequest != nullptr) {
+                        cleanupLocalOtaUpload(true);
+                    }
                     localOtaEnablePending = false;
                     localOtaEnablePendingAt = 0;
                     settings->setLocalOtaEnabled(false);
@@ -1503,12 +1506,14 @@ void WebUIPlugin::handleLocalOtaConfirm() {
             if (otaUploadPartition == nullptr) {
                 ESP_LOGE("WebUIPlugin", "No display OTA partition available for confirmation");
                 cleanupLocalOtaUpload(true);
+                updateOTAProgress(PHASE_FAILED, 0);
                 return;
             }
             const esp_err_t bootErr = esp_ota_set_boot_partition(otaUploadPartition);
             if (bootErr != ESP_OK) {
                 ESP_LOGE("WebUIPlugin", "Could not select display boot partition: %s", esp_err_to_name(bootErr));
                 cleanupLocalOtaUpload(true);
+                updateOTAProgress(PHASE_FAILED, 0);
                 return;
             }
 #endif
