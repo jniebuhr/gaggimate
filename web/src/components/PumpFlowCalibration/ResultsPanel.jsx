@@ -1,7 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 
-export default function ResultsPanel({ results, currentCoeffs }) {
-  const { oneBar, nineBar, newCoeffs } = results;
+export default function ResultsPanel({ results }) {
+  const { oneBar, nineBar, fromCoeffs, newCoeffs } = results;
   return (
     <div className='mt-4 space-y-3'>
       <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
@@ -13,7 +13,7 @@ export default function ResultsPanel({ results, currentCoeffs }) {
           <Trans>Coefficients</Trans>
         </div>
         <div className='mt-1 flex items-baseline gap-3'>
-          <span className='text-base-content/60 font-mono text-sm'>{currentCoeffs || '—'}</span>
+          <span className='text-base-content/60 font-mono text-sm'>{fromCoeffs || '—'}</span>
           <span className='text-base-content/60'>→</span>
           <span className='text-primary font-mono text-2xl'>{newCoeffs}</span>
         </div>
