@@ -36,6 +36,7 @@
 #include <display/plugins/mDNSPlugin.h>
 #endif
 #include <display/util/PsramAllocator.h>
+#include <display/util/PsramWsBuffer.h>
 #if defined(GAGGIMATE_HEADLESS)
 #include <display/drivers/HeadlessDriver.h>
 #elif defined(GAGGIMATE_SIM)
@@ -57,6 +58,10 @@ float normalizeWeightForDisplay(double measurement) {
 
 void Controller::setup() {
     mode = MODE_STANDBY;
+
+    // Leave internal RAM to the Wi-Fi driver; must run before Wi-Fi starts.
+    heap_caps_malloc_extmem_enable(INTERNAL_MALLOC_LIMIT);
+    WiFi.useStaticBuffers(true);
 
     // Web assets are served from this partition. LittleFS (not SPIFFS): SPIFFS
     // has no directory tree, so stat()/exists() is O(whole filesystem) and a

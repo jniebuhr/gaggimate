@@ -97,6 +97,7 @@ typedef std::function<void(WiFiEvent_t, WiFiEventInfo_t)> WiFiEventFuncCb;
 
 class WiFiClass {
   public:
+    void useStaticBuffers(bool) {}
     void setHostname(const char *) {}
     bool mode(wifi_mode_t m) {
         _mode = m;
