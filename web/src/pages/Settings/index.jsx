@@ -4,7 +4,14 @@ import { faFileExport } from '@fortawesome/free-solid-svg-icons/faFileExport';
 import { faFileImport } from '@fortawesome/free-solid-svg-icons/faFileImport';
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons/faEllipsisVertical';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'preact/hooks';
 import { useLocation, useRoute } from 'preact-iso';
 import { Plural, Trans, useLingui } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
@@ -250,7 +257,8 @@ export function Settings() {
   }, [fetchedSettings]);
 
   // The other pages show times in the format the form has, however it got there: loaded, edited, imported or saved.
-  useEffect(() => {
+  // Not in useEffect: Preact drops one that is still waiting when the page is left.
+  useLayoutEffect(() => {
     if (formData.clock24hFormat !== undefined) setClock24h(formData.clock24hFormat);
   }, [formData.clock24hFormat]);
 
@@ -392,6 +400,7 @@ export function Settings() {
         });
         if (!restart && data.machineHardwareApplyPending) data = await waitForMachineHardware();
         isSaved = true; // Also when the read below fails: the display has the values, so they are not sent again.
+        setImportNotice(current => (current === importNotice ? null : current));
 
         // An autotune finished while the save was out, and the response may be from before it or after it. Only a new read
         // says which gains the display holds now. If it fails, the response is not applied: the page keeps the result.
@@ -410,7 +419,6 @@ export function Settings() {
           current === submittedSchedules ? saved.schedules : current,
         );
         setLoadedData(saved.loaded);
-        setImportNotice(current => (current === importNotice ? null : current));
       } catch (error) {
         console.error('Failed to save settings:', error);
         window.alert(error.message);
