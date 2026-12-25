@@ -335,6 +335,14 @@ msgstr "Todos los cambios de Nightly"
 msgid "All Shots"
 msgstr "Todas las extracciones"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allow local firmware uploads"
+msgstr "Permitir subidas locales de firmware"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allows flashing custom firmware binaries over your local network via POST /api/ota/upload. Off by default."
+msgstr "Permite flashear binarios de firmware personalizados a través de tu red local mediante POST /api/ota/upload. Desactivado por defecto."
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "Función de relé alternativo / SSR2"
@@ -1013,6 +1021,10 @@ msgstr "Confirmar eliminación del perfil {label}"
 msgid "Confirm deletion of shot"
 msgstr "Confirmar eliminación de la extracción"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Confirm enabling local firmware uploads on the device display."
+msgstr "Confirma la activación de las cargas locales de firmware en la pantalla del dispositivo."
+
 #: src/app/MachineSetup.jsx
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Connect"
@@ -1068,12 +1080,24 @@ msgid "Control Column Style"
 msgstr "Estilo de la columna de control"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller (board-firmware.bin)"
+msgstr "Controlador (board-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Connection"
 msgstr "Conexión del controlador"
 
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "Errores del controlador y avisos de nivel error."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Confirm on the device display to flash."
+msgstr "Firmware del controlador preparado. Confirma el flasheo en la pantalla del dispositivo."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Flashing over controller link..."
+msgstr "Firmware del controlador preparado. Flasheando sobre el enlace del controlador..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Version"
@@ -1512,6 +1536,18 @@ msgstr "Desconectar"
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Dismiss"
 msgstr "Cerrar"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display (display-firmware.bin)"
+msgstr "Pantalla (display-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware staged. Confirm on the device display to flash."
+msgstr "Firmware de pantalla preparado. Confirma el flasheo en la pantalla del dispositivo."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware uploaded. Device is restarting..."
+msgstr "Firmware de pantalla subido. El dispositivo se reinicia..."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
@@ -2038,6 +2074,15 @@ msgstr "Color de finalizado"
 msgid "Firmware {version} – not all features may be available."
 msgstr "Firmware {version}: puede que no todas las funciones estén disponibles."
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware target"
+msgstr "Destino de firmware"
+
+#. placeholder {0}: response.status
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware upload failed ({0})"
+msgstr "Error al subir firmware ({0})"
+
 #: src/utils/panelDefinitions.js
 msgid "Flexible Space"
 msgstr "Espacio flexible"
@@ -2297,6 +2342,18 @@ msgstr "Báscula de hardware"
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Hardware scales"
 msgstr "Básculas de hardware"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless (firmware.bin)"
+msgstr "Headless (firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware staged. Confirm on the device display to flash."
+msgstr "Firmware Headless preparado. Confirma el flasheo en la pantalla del dispositivo."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware uploaded. Device is restarting..."
+msgstr "Firmware Headless subido. El dispositivo se reinicia..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Headless Version"
@@ -2717,6 +2774,10 @@ msgstr "Almacenamiento local del navegador (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "Se usa la hora local del navegador."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation was cancelled or timed out."
+msgstr "La confirmación para activar las cargas locales de firmware se canceló o agotó el tiempo."
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Longest Duration"
@@ -5739,6 +5800,10 @@ msgstr "El retardo de báscula configurado o deducido es inusualmente alto. Revi
 msgid "The controller is not connected yet."
 msgstr "El controlador aún no está conectado."
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The controller rebooted before the display received final confirmation. Reconnect and check the controller version before retrying."
+msgstr "El controlador se reinició antes de que la pantalla recibiera la confirmación final. Reconecta y comprueba la versión del controlador antes de reintentar."
+
 #: src/app/notifications.js
 msgid "The controller reported an error."
 msgstr "El controlador ha informado de un error."
@@ -6152,6 +6217,10 @@ msgstr "Error en la actualización"
 msgid "Update Headless"
 msgstr "Actualizar Headless"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Update result unconfirmed"
+msgstr "Resultado de la actualización sin confirmar"
+
 #: src/app/AppSettings.jsx
 msgid "Updates"
 msgstr "Actualizaciones"
@@ -6181,6 +6250,10 @@ msgctxt "date basis"
 msgid "Upload"
 msgstr "Subida"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Upload & Flash Firmware"
+msgstr "Subir y flashear firmware"
+
 #: src/utils/profileImage.js
 msgid "Upload failed"
 msgstr "Error al subir"
@@ -6207,6 +6280,7 @@ msgid "Upload to Visualizer.coffee"
 msgstr "Subir a Visualizer.coffee"
 
 #: src/components/VisualizerUploadModal.jsx
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Uploading..."
 msgstr "Subiendo..."
 

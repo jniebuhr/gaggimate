@@ -244,6 +244,8 @@ void Settings::setVolumetricTarget(bool volumetric_target) { volumetricTarget.se
 
 void Settings::setOTAChannel(const String &otaChannel) { this->otaChannel.set(otaChannel); }
 
+void Settings::setLocalOtaEnabled(const bool enabled) { localOtaEnabled.set(enabled); }
+
 void Settings::setSavedScale(const String &savedScale) { this->savedScale.set(savedScale); }
 
 void Settings::setSavedScaleName(const String &savedScaleName) { this->savedScaleName.set(savedScaleName); }

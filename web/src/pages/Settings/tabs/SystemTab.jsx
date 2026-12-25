@@ -8,6 +8,8 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { faCaretRight } from '@fortawesome/free-solid-svg-icons/faCaretRight';
 import { Spinner } from '../../../components/Spinner.jsx';
 import Section from '../../../components/Card.jsx';
+import { ToggleField } from '../../../components/SettingsFormField.jsx';
+import { requestSettings } from '../../../utils/settingsRequest.js';
 import { PatchNotes } from '../PatchNotes.jsx';
 
 const imageUrlToBase64 = async blob => {
@@ -71,6 +73,7 @@ function OtaProgressView({ phase, progress, headless }) {
   const { t } = useLingui();
   const finished = phase === 4;
   const failed = phase === 5;
+  const unconfirmed = phase === 6;
   const getOtaPhaseText = p => {
     switch (p) {
       case 1:
@@ -81,6 +84,8 @@ function OtaProgressView({ phase, progress, headless }) {
         return t`Updating controller firmware`;
       case 5:
         return t`Update failed`;
+      case 6:
+        return t`Update result unconfirmed`;
       default:
         return t`Finished`;
     }
@@ -88,7 +93,7 @@ function OtaProgressView({ phase, progress, headless }) {
 
   return (
     <div className='flex flex-col items-center gap-4 py-12'>
-      {!failed && <Spinner size={8} />}
+      {!failed && !unconfirmed && <Spinner size={8} />}
       <span className='text-base-content text-xl font-medium'>{getOtaPhaseText(phase)}</span>
       {failed ? (
         <span role='alert' className='text-base-content/70 max-w-md text-center'>
@@ -97,10 +102,17 @@ function OtaProgressView({ phase, progress, headless }) {
             network connection and start the update again.
           </Trans>
         </span>
+      ) : unconfirmed ? (
+        <span role='alert' className='text-base-content/70 max-w-md text-center'>
+          <Trans>
+            The controller rebooted before the display received final confirmation. Reconnect and
+            check the controller version before retrying.
+          </Trans>
+        </span>
       ) : (
         <span className='text-base-content text-lg font-medium'>{finished ? 100 : progress}%</span>
       )}
-      {(finished || failed) && (
+      {(finished || failed || unconfirmed) && (
         <a href='/' className='btn btn-primary'>
           <Trans>Back</Trans>
         </a>
@@ -258,11 +270,17 @@ function MaintenanceSection({
   );
 }
 
-export function SystemTab() {
+export function SystemTab({ localOtaEnabled = false, onLocalOtaSaved }) {
   const { t } = useLingui();
   const apiService = useContext(ApiServiceContext);
   const [isLoading, setIsLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [savingLocalOta, setSavingLocalOta] = useState(false);
+  const [localOtaComponent, setLocalOtaComponent] = useState('controller');
+  const [localOtaFile, setLocalOtaFile] = useState(null);
+  const [localOtaUploading, setLocalOtaUploading] = useState(false);
+  const [localOtaFeedback, setLocalOtaFeedback] = useState(null);
+  const localOtaInputRef = useRef(null);
   const [formData, setFormData] = useState({});
   const [phase, setPhase] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -343,6 +361,13 @@ export function SystemTab() {
     }, 500);
   }, [apiService]);
 
+  useEffect(() => {
+    if (!localOtaEnabled) {
+      setLocalOtaFile(null);
+      if (localOtaInputRef.current) localOtaInputRef.current.value = '';
+    }
+  }, [localOtaEnabled]);
+
   const formRef = useRef();
 
   const onSubmit = useCallback(
@@ -361,6 +386,109 @@ export function SystemTab() {
       apiService.send({ tp: 'req:ota-start', cp: component });
     },
     [apiService],
+  );
+
+  const onToggleLocalOta = useCallback(async () => {
+    if (savingLocalOta || localOtaUploading) return;
+    const next = !localOtaEnabled;
+    setSavingLocalOta(true);
+    setLocalOtaFeedback(null);
+    try {
+      const body = new FormData();
+      body.set('localOtaEnabled', next ? '1' : '0');
+      let data = await requestSettings({ method: 'POST', body });
+      if (data.localOtaPendingConfirmation) {
+        setLocalOtaFeedback({
+          error: false,
+          message: t`Confirm enabling local firmware uploads on the device display.`,
+        });
+        const deadline = Date.now() + 60000;
+        let confirmed = null;
+        while (Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          const current = await requestSettings({ method: 'GET' });
+          if (current.localOtaEnabled) {
+            confirmed = current;
+            setLocalOtaFeedback(null);
+            break;
+          }
+          if (!current.localOtaPendingConfirmation) break;
+        }
+        if (!confirmed) {
+          const current = await requestSettings({ method: 'GET' });
+          if (current.localOtaEnabled) {
+            data = current;
+            setLocalOtaFeedback(null);
+          } else {
+            throw new Error(t`Local firmware upload enable confirmation was cancelled or timed out.`);
+          }
+        } else {
+          data = confirmed;
+        }
+      }
+      if (!data.localOtaEnabled) {
+        setLocalOtaFile(null);
+        if (localOtaInputRef.current) localOtaInputRef.current.value = '';
+      }
+      onLocalOtaSaved?.('localOtaEnabled', !!data.localOtaEnabled, data);
+    } catch (error) {
+      setLocalOtaFeedback({ error: true, message: error.message });
+    } finally {
+      setSavingLocalOta(false);
+    }
+  }, [localOtaEnabled, localOtaUploading, onLocalOtaSaved, savingLocalOta, t]);
+
+  const onLocalOtaUpload = useCallback(
+    async e => {
+      e.preventDefault();
+      if (!localOtaFile || localOtaUploading) return;
+      setLocalOtaUploading(true);
+      setLocalOtaFeedback(null);
+      try {
+        const response = await fetch(
+          `/api/ota/upload?cp=${encodeURIComponent(localOtaComponent)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: localOtaFile,
+          },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || t`Firmware upload failed (${response.status})`);
+        }
+        setLocalOtaFile(null);
+        if (localOtaInputRef.current) localOtaInputRef.current.value = '';
+        if (data.status === 'awaiting_confirmation') {
+          setLocalOtaFeedback({
+            error: false,
+            message:
+              localOtaComponent === 'display'
+                ? headless
+                  ? t`Headless firmware staged. Confirm on the device display to flash.`
+                  : t`Display firmware staged. Confirm on the device display to flash.`
+                : t`Controller firmware staged. Confirm on the device display to flash.`,
+          });
+        } else if (localOtaComponent === 'display') {
+          setLocalOtaFeedback({
+            error: false,
+            message: headless
+              ? t`Headless firmware uploaded. Device is restarting...`
+              : t`Display firmware uploaded. Device is restarting...`,
+          });
+        } else {
+          setLocalOtaFeedback({
+            error: false,
+            message: t`Controller firmware staged. Flashing over controller link...`,
+          });
+        }
+      } catch (error) {
+        setLocalOtaFeedback({ error: true, message: error.message });
+      } finally {
+        setLocalOtaUploading(false);
+      }
+    },
+    [headless, localOtaComponent, localOtaFile, localOtaUploading, t],
   );
 
   const [rebuilding, setRebuilding] = useState(false);
@@ -533,6 +661,66 @@ export function SystemTab() {
               <Trans>Update both</Trans>
             </button>
           </div>
+        </div>
+
+        <div className='border-base-content/5 mt-6 space-y-4 border-t pt-6'>
+          <ToggleField
+            label={t`Allow local firmware uploads`}
+            htmlFor='localOtaEnabled'
+            checked={localOtaEnabled}
+            onChange={onToggleLocalOta}
+            helpText={t`Allows flashing custom firmware binaries over your local network via POST /api/ota/upload. Off by default.`}
+          />
+
+          {localOtaEnabled && (
+            <form onSubmit={onLocalOtaUpload} className='space-y-3'>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+                <select
+                  aria-label={t`Firmware target`}
+                  className='select select-bordered select-sm w-full'
+                  value={localOtaComponent}
+                  onChange={e => setLocalOtaComponent(e.currentTarget.value)}
+                  disabled={localOtaUploading}
+                >
+                  <option value='controller'>{t`Controller (board-firmware.bin)`}</option>
+                  <option value='display'>
+                    {headless ? t`Headless (firmware.bin)` : t`Display (display-firmware.bin)`}
+                  </option>
+                </select>
+                <input
+                  ref={localOtaInputRef}
+                  type='file'
+                  accept='.bin,application/octet-stream'
+                  className='file-input file-input-bordered file-input-sm w-full'
+                  onChange={e => setLocalOtaFile(e.currentTarget.files?.[0] ?? null)}
+                  disabled={localOtaUploading}
+                />
+              </div>
+              <button
+                type='submit'
+                className='btn btn-outline btn-sm'
+                disabled={!localOtaFile || localOtaUploading || submitting}
+              >
+                {localOtaUploading ? (
+                  <>
+                    <Spinner size={4} className='mr-2' />
+                    <Trans>Uploading...</Trans>
+                  </>
+                ) : (
+                  <Trans>Upload &amp; Flash Firmware</Trans>
+                )}
+              </button>
+            </form>
+          )}
+
+          {localOtaFeedback && (
+            <div
+              role='alert'
+              className={`alert text-sm ${localOtaFeedback.error ? 'alert-error' : 'alert-info'}`}
+            >
+              <span>{localOtaFeedback.message}</span>
+            </div>
+          )}
         </div>
 
         <div className='alert alert-warning mt-6'>

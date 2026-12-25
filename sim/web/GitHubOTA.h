@@ -22,6 +22,7 @@ class GitHubOTA {
     bool isUpdateAvailable(bool = false) const { return false; }
     String getCurrentVersion() const { return _version; }
     void update(bool = true, bool = true, OtaSender * = nullptr) {}
+    bool flashLocalController(OtaSender * = nullptr) { return false; }
     void setReleaseUrl(const String &) {}
     void setControllerVersion(const String &) {}
 

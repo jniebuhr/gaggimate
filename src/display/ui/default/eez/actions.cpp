@@ -364,9 +364,45 @@ void action_on_screen_swipe(lv_event_t *e) {
 
 void action_on_info_screen(lv_event_t *e) { controller.getUI()->changeScreen(SCREEN_ID_INFO_SCREEN); }
 
-void action_on_warning_back(lv_event_t *e) { controller.cancelBrewConfirm(); }
+enum class WarningOverlayKind { None, BrewConfirm, LocalOtaConfirm };
+
+static WarningOverlayKind currentWarningOverlayKind() {
+    DefaultUI *ui = controller.getUI();
+    if (ui == nullptr)
+        return WarningOverlayKind::None;
+    if (ui->isLocalOtaConfirmVisible())
+        return WarningOverlayKind::LocalOtaConfirm;
+    if (ui->isBrewConfirmVisible())
+        return WarningOverlayKind::BrewConfirm;
+    return WarningOverlayKind::None;
+}
+
+static WarningOverlayKind pressedWarningOverlayKind = WarningOverlayKind::None;
+
+void action_on_warning_pressed(lv_event_t *e) {
+    (void)e;
+    pressedWarningOverlayKind = currentWarningOverlayKind();
+}
+
+bool action_on_warning_click_matches(lv_event_t *e) {
+    (void)e;
+    const WarningOverlayKind current = currentWarningOverlayKind();
+    return pressedWarningOverlayKind != WarningOverlayKind::None && pressedWarningOverlayKind == current;
+}
+
+void action_on_warning_back(lv_event_t *e) {
+    if (controller.getUI()->isLocalOtaConfirmVisible())
+        controller.cancelLocalOtaConfirm();
+    else
+        controller.cancelBrewConfirm();
+}
 
 void action_on_warning_ignore(lv_event_t *e) {
+    if (controller.getUI()->isLocalOtaConfirmVisible()) {
+        controller.getUI()->setLocalOtaConfirmVisible(false);
+        controller.confirmLocalOta();
+        return;
+    }
     controller.getUI()->setBrewConfirmVisible(false);
     controller.activate(true);
 }

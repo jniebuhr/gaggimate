@@ -335,6 +335,14 @@ msgstr "Nightly 的全部更改"
 msgid "All Shots"
 msgstr "全部萃取"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allow local firmware uploads"
+msgstr "允许本地固件上传"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Allows flashing custom firmware binaries over your local network via POST /api/ota/upload. Off by default."
+msgstr "允许通过本地网络使用 POST /api/ota/upload 刷写自定义固件二进制文件。默认关闭。"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Alt Relay / SSR2 Function"
 msgstr "备用继电器 / SSR2 功能"
@@ -1013,6 +1021,10 @@ msgstr "确认删除 {label} 曲线"
 msgid "Confirm deletion of shot"
 msgstr "确认删除萃取记录"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Confirm enabling local firmware uploads on the device display."
+msgstr "请在设备显示屏上确认启用本地固件上传。"
+
 #: src/app/MachineSetup.jsx
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Connect"
@@ -1068,12 +1080,24 @@ msgid "Control Column Style"
 msgstr "控制列样式"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller (board-firmware.bin)"
+msgstr "控制器 (board-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Connection"
 msgstr "控制器连接"
 
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "控制器错误和错误级警告。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Confirm on the device display to flash."
+msgstr "控制器固件已暂存。请在设备显示屏上确认刷写。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller firmware staged. Flashing over controller link..."
+msgstr "控制器固件已暂存。正在通过控制器连接刷写..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Version"
@@ -1512,6 +1536,18 @@ msgstr "断开连接"
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Dismiss"
 msgstr "忽略"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display (display-firmware.bin)"
+msgstr "显示屏 (display-firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware staged. Confirm on the device display to flash."
+msgstr "显示屏固件已暂存。请在设备显示屏上确认刷写。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Display firmware uploaded. Device is restarting..."
+msgstr "显示屏固件已上传。设备正在重启..."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Display Settings"
@@ -2038,6 +2074,15 @@ msgstr "完成颜色"
 msgid "Firmware {version} – not all features may be available."
 msgstr "固件 {version} – 部分功能可能不可用。"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware target"
+msgstr "固件目标"
+
+#. placeholder {0}: response.status
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Firmware upload failed ({0})"
+msgstr "固件上传失败 ({0})"
+
 #: src/utils/panelDefinitions.js
 msgid "Flexible Space"
 msgstr "弹性空间"
@@ -2297,6 +2342,18 @@ msgstr "硬件秤"
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Hardware scales"
 msgstr "硬件秤"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless (firmware.bin)"
+msgstr "Headless (firmware.bin)"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware staged. Confirm on the device display to flash."
+msgstr "无头固件已暂存。请在设备显示屏上确认刷写。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless firmware uploaded. Device is restarting..."
+msgstr "Headless 固件已上传。设备正在重启..."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Headless Version"
@@ -2717,6 +2774,10 @@ msgstr "本地浏览器存储 (WEB)"
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Local browser time is used."
 msgstr "使用本地浏览器时间。"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Local firmware upload enable confirmation was cancelled or timed out."
+msgstr "启用本地固件上传的确认已取消或超时。"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Longest Duration"
@@ -5739,6 +5800,10 @@ msgstr "已配置或推算的秤延迟异常偏高。在依赖预测重量停止
 msgid "The controller is not connected yet."
 msgstr "控制器尚未连接。"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The controller rebooted before the display received final confirmation. Reconnect and check the controller version before retrying."
+msgstr "控制器在显示屏收到最终确认前重启了。请重新连接并在重试前检查控制器版本。"
+
 #: src/app/notifications.js
 msgid "The controller reported an error."
 msgstr "控制器报告了错误。"
@@ -6152,6 +6217,10 @@ msgstr "更新失败"
 msgid "Update Headless"
 msgstr "更新 Headless"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Update result unconfirmed"
+msgstr "更新结果未确认"
+
 #: src/app/AppSettings.jsx
 msgid "Updates"
 msgstr "更新"
@@ -6181,6 +6250,10 @@ msgctxt "date basis"
 msgid "Upload"
 msgstr "上传"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Upload & Flash Firmware"
+msgstr "上传并刷写固件"
+
 #: src/utils/profileImage.js
 msgid "Upload failed"
 msgstr "上传失败"
@@ -6207,6 +6280,7 @@ msgid "Upload to Visualizer.coffee"
 msgstr "上传到 Visualizer.coffee"
 
 #: src/components/VisualizerUploadModal.jsx
+#: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Uploading..."
 msgstr "上传中..."
 

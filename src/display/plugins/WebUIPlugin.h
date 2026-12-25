@@ -5,13 +5,18 @@
 
 #include <DNSServer.h>
 #include <memory>
+#include <vector>
 
 #include "GitHubOTA.h"
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
+#include <display/core/LocalOtaState.h>
 #include <display/core/Plugin.h>
 #include <display/plugins/WebSocketHandler.h>
 #include <display/util/PsramAllocator.h>
+#ifndef GAGGIMATE_SIM
+#include <esp_ota_ops.h>
+#endif
 
 constexpr size_t UPDATE_CHECK_INTERVAL = 30 * 60 * 1000;
 constexpr size_t DNS_PERIOD = 50;
@@ -50,7 +55,7 @@ class WebUIPlugin : public Plugin {
     // (catch-all for any path not claimed by an explicit route). [GM-106]
     void serveWebAsset(AsyncWebServerRequest *request);
     void handleMachineProfiles(AsyncWebServerRequest *request);
-    void handleSettings(AsyncWebServerRequest *request) const;
+    void handleSettings(AsyncWebServerRequest *request);
     void handleBLEScaleList(AsyncWebServerRequest *request);
     void handleBLEScaleScan(AsyncWebServerRequest *request);
     void handleBLEScaleConnect(AsyncWebServerRequest *request);
@@ -65,6 +70,14 @@ class WebUIPlugin : public Plugin {
     // Profile images on the SD card (pre-converted 300x300 RGB565 from the web UI)
     void handleProfileImage(AsyncWebServerRequest *request);
     void handleProfileImageBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
+
+    // Local wireless firmware upload (POST /api/ota/upload?cp=display|controller)
+    void handleLocalOtaUpload(AsyncWebServerRequest *request);
+    void handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
+    void cleanupLocalOtaUpload(bool removeControllerStagingFile);
+    void releaseLocalOtaReservation();
+    void handleLocalOtaConfirm();
+    void handleLocalOtaConfirmCancel();
 
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
@@ -87,6 +100,22 @@ class WebUIPlugin : public Plugin {
     AsyncWebServerRequest *imageUploadRequest = nullptr;
     File imageUploadFile;
     String imageUploadError;
+
+    // Local OTA upload state (display partition stream or LittleFS staging for BLE controller flash)
+    LocalOtaUploadState otaUploadState;
+#ifndef GAGGIMATE_SIM
+    esp_ota_handle_t otaUploadHandle = 0;
+    const esp_partition_t *otaUploadPartition = nullptr;
+#endif
+    File otaUploadFile;
+    String otaUploadError;
+    int otaUploadStatus = 400;
+    String otaUploadComponent;
+    bool localControllerOtaPending = false;
+    bool localOtaEnablePending = false;
+    unsigned long localOtaEnablePendingAt = 0;
+    bool localOtaUploadPendingConfirm = false;
+    unsigned long pendingRestartAt = 0;
 };
 
 #endif // WEBUIPLUGIN_H

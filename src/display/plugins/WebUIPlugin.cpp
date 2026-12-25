@@ -1,6 +1,4 @@
 #include "WebUIPlugin.h"
-#include <esp_system.h>
-#include <esp_timer.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <SD_MMC.h>
@@ -15,6 +13,11 @@
 #include <display/plugins/ShotHistoryPlugin.h>
 #include <display/webassets/web_ui_manifest.h>
 #include <esp32-hal-psram.h>
+#include <esp_system.h>
+#include <esp_timer.h>
+#ifndef GAGGIMATE_SIM
+#include <esp_app_format.h>
+#endif
 #include <esp_core_dump.h>
 #include <esp_err.h>
 #include <esp_heap_caps.h>
@@ -24,6 +27,7 @@
 #include <version.h>
 
 static WebUIPlugin *g_webUIPlugin = nullptr;
+constexpr unsigned long LOCAL_OTA_CONFIRM_TIMEOUT_MS = 60000;
 
 // Route mbedTLS allocations to PSRAM.
 static void *mbedtlsPsramCalloc(size_t n, size_t size) { // NOSONAR
@@ -71,6 +75,11 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
         ota->setControllerVersion(controller->getSystemInfo().version);
         ota->init();
     });
+    pluginManager->on("controller:bluetooth:connect", [this](Event const &) {
+        ota->setControllerVersion(controller->getSystemInfo().version);
+    });
+    pluginManager->on("ota:local:confirm", [this](Event const &) { handleLocalOtaConfirm(); });
+    pluginManager->on("ota:local:confirm:cancel", [this](Event const &) { handleLocalOtaConfirmCancel(); });
     wsHandler.setup(controller, pluginManager);
     wsHandler.onOtaSettings([this](JsonDocument &request) { handleOTASettings(request); });
     wsHandler.onOtaStart([this](JsonDocument &request) { handleOTAStart(request); });
@@ -80,6 +89,24 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 }
 
 void WebUIPlugin::loop() {
+    if (localOtaEnablePending && localOtaEnablePendingAt != 0 &&
+        millis() - localOtaEnablePendingAt > LOCAL_OTA_CONFIRM_TIMEOUT_MS) {
+        pluginManager->trigger("ota:local:confirm:cancel");
+    }
+    if (pendingRestartAt != 0 && millis() >= pendingRestartAt) {
+        pendingRestartAt = 0;
+        ESP.restart();
+        releaseLocalOtaReservation();
+    }
+    if (localControllerOtaPending) {
+        localControllerOtaPending = false;
+        updating = true;
+        pluginManager->trigger("ota:update:start", "component", String("controller"));
+        ota->flashLocalController(controller->getClientController()->getOtaSender());
+        pluginManager->trigger("ota:update:end");
+        updating = false;
+        cleanupLocalOtaUpload(false);
+    }
     if (updating) {
         // Pass which component is being flashed: a controller update streams the
         // firmware over the controller link (BLE wants low latency), a display update
@@ -240,6 +267,11 @@ void WebUIPlugin::setupServer() {
     });
     server.on("/api/core-dump", HTTP_GET, [this](AsyncWebServerRequest *request) { handleCoreDumpDownload(request); });
     server.on(
+        "/api/ota/upload", HTTP_POST, [this](AsyncWebServerRequest *request) { handleLocalOtaUpload(request); }, nullptr,
+        [this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            handleLocalOtaUploadBody(request, data, len, index, total);
+        });
+    server.on(
         "/api/profiles/image", HTTP_ANY, [this](AsyncWebServerRequest *request) { handleProfileImage(request); }, nullptr,
         [this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
             handleProfileImageBody(request, data, len, index, total);
@@ -308,6 +340,10 @@ void WebUIPlugin::handleOTASettings(JsonDocument &request) {
 }
 
 void WebUIPlugin::handleOTAStart(JsonDocument &request) {
+    if (updating || localControllerOtaPending || pendingRestartAt != 0 || controller->isLocalOtaReserved()) {
+        ESP_LOGW("WebUIPlugin", "OTA start refused while local firmware upload/flash is pending");
+        return;
+    }
     updating = true;
     if (request["cp"].is<String>()) {
         updateComponent = request["cp"].as<String>();
@@ -383,7 +419,7 @@ void WebUIPlugin::handleMachineProfiles(AsyncWebServerRequest *request) {
     request->send(response);
 }
 
-void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
+void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
     const uint32_t previousHardwareHash = machineHardwareHash(controller->getSettings().getMachineHardware());
     // Dual-boiler fields are only exposed when the POST validator will accept them back.
     const bool hardwareSupported =
@@ -397,6 +433,13 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 return;
             }
         }
+#ifdef GAGGIMATE_HEADLESS
+        if (request->hasArg("localOtaEnabled") && parseBoolArg(request->arg("localOtaEnabled"))) {
+            request->send(403, "application/json",
+                          "{\"error\":\"Local firmware upload requires on-device confirmation, unavailable on headless builds\"}");
+            return;
+        }
+#endif
         String profileError;
         if (!validateMachineProfileRequest(request, controller->getSystemInfo(), hardwareSupported, profileError)) {
             JsonDocument failure;
@@ -434,7 +477,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
         if (profileChanged || hardwareRequest || refillRequest)
             controller->activateStandby();
         bool saved = false;
-        controller->getSettings().batchUpdate([request, &saved, &profileError](Settings *settings) {
+        controller->getSettings().batchUpdate([this, request, &saved, &profileError](Settings *settings) {
             if (request->hasArg("machineProfileSelection") &&
                 !settings->setMachineProfileSelection(request->arg("machineProfileSelection"))) {
                 profileError = "Could not create machine profile reference; previous selection retained";
@@ -550,6 +593,28 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 settings->setSetupDone(parseBoolArg(request->arg("setupDone")));
             if (request->hasArg("homekit"))
                 settings->setHomekit(parseBoolArg(request->arg("homekit")));
+            if (request->hasArg("localOtaEnabled")) {
+                const bool requested = parseBoolArg(request->arg("localOtaEnabled"));
+                const bool current = settings->isLocalOtaEnabled();
+                if (requested && !current) {
+                    if (!localOtaEnablePending) {
+                        localOtaEnablePending = true;
+                        localOtaEnablePendingAt = millis();
+                        pluginManager->trigger("ota:local:confirm:request", "message",
+                                               "Enable local firmware uploads on this device?");
+                    }
+                } else if (!requested) {
+                    if (localOtaEnablePending || localOtaUploadPendingConfirm) {
+                        pluginManager->trigger("ota:local:confirm:cancel");
+                    }
+                    if (otaUploadState.hasActive()) {
+                        cleanupLocalOtaUpload(true);
+                    }
+                    localOtaEnablePending = false;
+                    localOtaEnablePendingAt = 0;
+                    settings->setLocalOtaEnabled(false);
+                }
+            }
             if (request->hasArg("boilerFillActive"))
                 settings->setBoilerFillActive(parseBoolArg(request->arg("boilerFillActive")));
             if (request->hasArg("startupFillTime"))
@@ -772,6 +837,8 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
     doc["hardwareScaleActiveAlpha"] = settings.getHardwareScaleActiveAlpha();
     doc["preferredScaleSource"] = settings.getPreferredScaleSource();
     doc["boilerFillActive"] = settings.isBoilerFillActive();
+    doc["localOtaEnabled"] = settings.isLocalOtaEnabled();
+    doc["localOtaPendingConfirmation"] = localOtaEnablePending || localOtaUploadPendingConfirm;
     doc["startupFillTime"] = settings.getStartupFillTime() / 1000;
     doc["steamFillTime"] = settings.getSteamFillTime() / 1000;
     doc["smartDoseActive"] = settings.isSmartDoseActive();
@@ -1139,4 +1206,317 @@ void WebUIPlugin::handleCoreDumpDownload(AsyncWebServerRequest *request) {
     response->addHeader("Cache-Control", "no-cache");
 
     request->send(response);
+}
+
+void WebUIPlugin::handleLocalOtaUploadBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index,
+                                           size_t total) {
+    if (request->method() != HTTP_POST || !controller->getSettings().isLocalOtaEnabled())
+        return;
+#ifdef GAGGIMATE_SIM
+    (void)data;
+    (void)len;
+    (void)index;
+    (void)total;
+    return;
+#else
+    const String cp = request->arg("cp");
+    const LocalOtaUploadState::RequestId requestId = reinterpret_cast<uintptr_t>(request);
+    if (index == 0) {
+#ifdef GAGGIMATE_HEADLESS
+        return;
+#endif
+        if (!otaUploadState.canAccept(requestId, updating, pendingRestartAt != 0, localControllerOtaPending) ||
+            localOtaUploadPendingConfirm || controller->isLocalOtaReserved()) {
+            otaUploadState.reject(requestId);
+            request->onDisconnect([this, requestId]() { otaUploadState.clearRejected(requestId); });
+            return;
+        }
+        if (otaUploadHandle != 0) {
+            esp_ota_abort(otaUploadHandle);
+            otaUploadHandle = 0;
+        }
+        otaUploadPartition = nullptr;
+        if (otaUploadFile) {
+            otaUploadFile.close();
+        }
+        otaUploadState.accept(requestId);
+        request->onDisconnect([this, requestId]() {
+            if (otaUploadState.isActive(requestId)) {
+                cleanupLocalOtaUpload(true);
+            }
+        });
+        otaUploadError = "";
+        otaUploadStatus = 400;
+        otaUploadComponent = cp;
+
+        if (controller->isActive()) {
+            otaUploadError = "Stop active process before flashing";
+            otaUploadStatus = 409;
+        } else if (updating || localControllerOtaPending || pendingRestartAt != 0 || controller->isLocalOtaReserved() ||
+                   localOtaUploadPendingConfirm) {
+            otaUploadError = "Update already in progress";
+            otaUploadStatus = 409;
+        } else if (controller->isAutotuning()) {
+            otaUploadError = "Stop autotune before flashing";
+            otaUploadStatus = 409;
+        } else if (cp != "display" && cp != "controller") {
+            otaUploadError = "Query parameter cp must be 'display' or 'controller'";
+        } else if (cp == "controller" &&
+                   !controller->getClientController()->getOtaSender()->isLinkUp()) {
+            otaUploadError = "Controller link is down; connect controller before staging firmware";
+            otaUploadStatus = 409;
+        } else if (total == 0 || len == 0 || data[0] != ESP_IMAGE_HEADER_MAGIC) {
+            otaUploadError = "Invalid ESP32 firmware image (missing 0xE9 magic)";
+        } else if (!controller->tryReserveLocalOta()) {
+            otaUploadError = "Process or autotune active; cannot reserve local OTA";
+            otaUploadStatus = 409;
+        } else {
+            otaUploadState.markReserved();
+            if (cp == "display") {
+                otaUploadPartition = esp_ota_get_next_update_partition(nullptr);
+                if (otaUploadPartition == nullptr) {
+                    otaUploadError = "No OTA partition available";
+                    otaUploadStatus = 500;
+                } else {
+                    const esp_err_t err = esp_ota_begin(otaUploadPartition, OTA_WITH_SEQUENTIAL_WRITES, &otaUploadHandle);
+                    if (err != ESP_OK) {
+                        otaUploadError = String("esp_ota_begin failed: ") + esp_err_to_name(err);
+                        otaUploadStatus = 500;
+                        otaUploadHandle = 0;
+                    }
+                }
+            } else {
+                LittleFS.remove("/board-firmware.bin.tmp");
+                otaUploadFile = LittleFS.open("/board-firmware.bin.tmp", FILE_WRITE, true);
+                if (!otaUploadFile) {
+                    otaUploadError = "Could not open LittleFS staging file";
+                    otaUploadStatus = 500;
+                }
+            }
+        }
+    }
+
+    if (!otaUploadState.isActive(requestId) || !otaUploadError.isEmpty())
+        return;
+
+    if (otaUploadComponent == "display") {
+        if (otaUploadHandle == 0)
+            return;
+        const esp_err_t err = esp_ota_write(otaUploadHandle, data, len);
+        if (err != ESP_OK) {
+            otaUploadError = String("esp_ota_write failed: ") + esp_err_to_name(err);
+            otaUploadStatus = 500;
+            esp_ota_abort(otaUploadHandle);
+            otaUploadHandle = 0;
+            return;
+        }
+        if (index + len == total) {
+            const esp_err_t endErr = esp_ota_end(otaUploadHandle);
+            otaUploadHandle = 0;
+            if (endErr != ESP_OK) {
+                otaUploadError = String("Image verification failed: ") + esp_err_to_name(endErr);
+                return;
+            }
+            ESP_LOGI("WebUIPlugin", "Local display OTA staged (%u bytes) on %s", static_cast<unsigned>(total),
+                     otaUploadPartition->label);
+        }
+    } else {
+        if (!otaUploadFile)
+            return;
+        if (otaUploadFile.write(data, len) != len) {
+            otaUploadError = "LittleFS write failed";
+            otaUploadStatus = 500;
+            otaUploadFile.close();
+            LittleFS.remove("/board-firmware.bin.tmp");
+            return;
+        }
+        if (index + len == total) {
+            otaUploadFile.close();
+            LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
+            if (!LittleFS.rename("/board-firmware.bin.tmp", CONTROLLER_FIRMWARE_PATH)) {
+                otaUploadError = "Could not finalize staged controller image";
+                otaUploadStatus = 500;
+                LittleFS.remove("/board-firmware.bin.tmp");
+                return;
+            }
+            otaUploadState.markPromoted();
+            ESP_LOGI("WebUIPlugin", "Local controller OTA staged (%u bytes) at %s", static_cast<unsigned>(total),
+                     CONTROLLER_FIRMWARE_PATH);
+        }
+    }
+#endif
+}
+
+void WebUIPlugin::handleLocalOtaUpload(AsyncWebServerRequest *request) {
+#ifdef GAGGIMATE_SIM
+    if (!controller->getSettings().isLocalOtaEnabled()) {
+        request->send(403, "application/json", "{\"error\":\"Local firmware upload is disabled\"}");
+        return;
+    }
+    request->send(501, "application/json", "{\"error\":\"Local firmware upload is not available in simulator\"}");
+    return;
+#else
+#ifdef GAGGIMATE_HEADLESS
+    request->send(403, "application/json",
+                  "{\"error\":\"Local firmware upload requires on-device confirmation, unavailable on headless builds\"}");
+    return;
+#endif
+    const LocalOtaUploadState::RequestId requestId = reinterpret_cast<uintptr_t>(request);
+    if (otaUploadState.isRejected(requestId)) {
+        otaUploadState.clearRejected(requestId);
+        request->send(409, "application/json", "{\"error\":\"Upload already in progress\"}");
+        return;
+    }
+    if (otaUploadState.hasActive() && !otaUploadState.isActive(requestId)) {
+        request->send(409, "application/json", "{\"error\":\"Upload already in progress\"}");
+        return;
+    }
+    if (!controller->getSettings().isLocalOtaEnabled()) {
+        if (otaUploadState.isActive(requestId)) {
+            cleanupLocalOtaUpload(true);
+        }
+        request->send(403, "application/json", "{\"error\":\"Local firmware upload is disabled\"}");
+        return;
+    }
+    if (!otaUploadState.isActive(requestId)) {
+        request->send(400, "application/json", "{\"error\":\"Empty or missing firmware body\"}");
+        return;
+    }
+    otaUploadState.completeActive();
+    if (otaUploadHandle != 0) {
+        esp_ota_abort(otaUploadHandle);
+        otaUploadHandle = 0;
+        otaUploadError = "Incomplete display firmware upload";
+        otaUploadStatus = 400;
+    }
+    if (otaUploadFile) {
+        otaUploadFile.close();
+        LittleFS.remove("/board-firmware.bin.tmp");
+        otaUploadError = "Incomplete controller firmware upload";
+        otaUploadStatus = 400;
+    }
+    if (!otaUploadError.isEmpty()) {
+        releaseLocalOtaReservation();
+        otaUploadPartition = nullptr;
+        otaUploadComponent = "";
+        JsonDocument errDoc(&psramAllocator);
+        errDoc["error"] = otaUploadError;
+        String body;
+        serializeJson(errDoc, body);
+        request->send(otaUploadStatus, "application/json", body);
+        otaUploadError = "";
+        otaUploadStatus = 400;
+        return;
+    }
+    if (!controller->getSettings().isLocalOtaEnabled()) {
+        cleanupLocalOtaUpload(true);
+        request->send(403, "application/json", "{\"error\":\"Local firmware upload is disabled\"}");
+        return;
+    }
+    if (otaUploadComponent == "display") {
+        localOtaUploadPendingConfirm = true;
+        pluginManager->trigger("ota:local:confirm:request", "message", "Flash display firmware and restart?");
+        otaUploadError = "";
+        otaUploadStatus = 400;
+        request->send(202, "application/json",
+                       "{\"ok\":true,\"component\":\"display\",\"status\":\"awaiting_confirmation\"}");
+    } else {
+        localOtaUploadPendingConfirm = true;
+        pluginManager->trigger("ota:local:confirm:request", "message", "Flash controller firmware over the controller link?");
+        otaUploadError = "";
+        otaUploadStatus = 400;
+        request->send(202, "application/json",
+                       "{\"ok\":true,\"component\":\"controller\",\"status\":\"awaiting_confirmation\"}");
+    }
+#endif
+}
+
+void WebUIPlugin::releaseLocalOtaReservation() {
+    if (otaUploadState.isReserved()) {
+        controller->setLocalOtaReserved(false);
+        otaUploadState.releaseReservation();
+    }
+}
+
+void WebUIPlugin::cleanupLocalOtaUpload(bool removeControllerStagingFile) {
+#ifndef GAGGIMATE_SIM
+    if (otaUploadHandle != 0) {
+        esp_ota_abort(otaUploadHandle);
+        otaUploadHandle = 0;
+    }
+    if (otaUploadComponent == "display") {
+        const esp_partition_t *running = esp_ota_get_running_partition();
+        if (running != nullptr) {
+            esp_ota_set_boot_partition(running);
+        }
+    }
+    otaUploadPartition = nullptr;
+#endif
+    if (otaUploadFile) {
+        otaUploadFile.close();
+    }
+    const bool promotedControllerFile = otaUploadState.isPromoted();
+    if (removeControllerStagingFile) {
+        LittleFS.remove("/board-firmware.bin.tmp");
+#ifndef GAGGIMATE_SIM
+        if (promotedControllerFile) {
+            LittleFS.remove(CONTROLLER_FIRMWARE_PATH);
+        }
+#endif
+    }
+    otaUploadState.cleanupActive();
+    otaUploadError = "";
+    otaUploadStatus = 400;
+    otaUploadComponent = "";
+    releaseLocalOtaReservation();
+}
+
+void WebUIPlugin::handleLocalOtaConfirm() {
+    if (localOtaEnablePending) {
+        localOtaEnablePending = false;
+        localOtaEnablePendingAt = 0;
+        Settings &settings = controller->getSettings();
+        settings.setLocalOtaEnabled(true);
+        if (!settings.save(true)) {
+            settings.setLocalOtaEnabled(false);
+            ESP_LOGE("WebUIPlugin", "Could not save local firmware upload enable setting");
+            pluginManager->trigger("ota:local:confirm:cancel");
+            return;
+        }
+        pluginManager->trigger("settings:changed");
+    }
+    if (localOtaUploadPendingConfirm) {
+        localOtaUploadPendingConfirm = false;
+        if (otaUploadComponent == "display") {
+#ifndef GAGGIMATE_SIM
+            if (otaUploadPartition == nullptr) {
+                ESP_LOGE("WebUIPlugin", "No display OTA partition available for confirmation");
+                cleanupLocalOtaUpload(true);
+                updateOTAProgress(PHASE_FAILED, 0);
+                return;
+            }
+            const esp_err_t bootErr = esp_ota_set_boot_partition(otaUploadPartition);
+            if (bootErr != ESP_OK) {
+                ESP_LOGE("WebUIPlugin", "Could not select display boot partition: %s", esp_err_to_name(bootErr));
+                cleanupLocalOtaUpload(true);
+                updateOTAProgress(PHASE_FAILED, 0);
+                return;
+            }
+#endif
+            pendingRestartAt = millis() + 400;
+        } else {
+            localControllerOtaPending = true;
+        }
+    }
+}
+
+void WebUIPlugin::handleLocalOtaConfirmCancel() {
+    if (localOtaEnablePending) {
+        localOtaEnablePending = false;
+        localOtaEnablePendingAt = 0;
+    }
+    if (localOtaUploadPendingConfirm) {
+        localOtaUploadPendingConfirm = false;
+        cleanupLocalOtaUpload(true);
+    }
 }
