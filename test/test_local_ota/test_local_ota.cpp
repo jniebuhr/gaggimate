@@ -5,26 +5,47 @@
 
 #include <display/core/LocalOtaState.h>
 
-static void test_reservation_blocks_process_start() {
-    LocalOtaReservationGate gate;
-    TEST_ASSERT_TRUE_MESSAGE(gate.tryReserve(false, false),
+static void test_reservation_first_blocks_process_start() {
+    LocalOtaAdmission admission;
+    TEST_ASSERT_TRUE_MESSAGE(admission.tryReserve(false, false),
                              "reservation should succeed when no process/autotune is active");
-    TEST_ASSERT_TRUE(gate.isReserved());
-    TEST_ASSERT_FALSE_MESSAGE(gate.canStartProcess(false, false, false),
+    TEST_ASSERT_TRUE(admission.isReserved());
+    TEST_ASSERT_FALSE_MESSAGE(admission.canStartProcess(false, false, false, false, true),
                               "process start must be blocked while local OTA is reserved");
 
-    gate.release();
-    TEST_ASSERT_TRUE_MESSAGE(gate.canStartProcess(false, false, false),
+    admission.release();
+    TEST_ASSERT_TRUE_MESSAGE(admission.canStartProcess(false, false, false, false, true),
                              "process start should resume after reservation release");
 }
 
-static void test_active_process_or_autotune_blocks_reservation() {
-    LocalOtaReservationGate gate;
-    TEST_ASSERT_FALSE_MESSAGE(gate.tryReserve(true, false),
+static void test_process_start_first_blocks_reservation() {
+    LocalOtaAdmission admission;
+    TEST_ASSERT_TRUE_MESSAGE(admission.canStartProcess(false, false, false, false, true),
+                             "process start should be allowed before reservation acquisition");
+    TEST_ASSERT_FALSE_MESSAGE(admission.tryReserve(true, false),
                               "active process must prevent local OTA reservation");
-    TEST_ASSERT_FALSE_MESSAGE(gate.tryReserve(false, true),
+    TEST_ASSERT_FALSE(admission.isReserved());
+}
+
+static void test_active_process_or_autotune_blocks_reservation() {
+    LocalOtaAdmission admission;
+    TEST_ASSERT_FALSE_MESSAGE(admission.tryReserve(true, false),
+                              "active process must prevent local OTA reservation");
+    TEST_ASSERT_FALSE_MESSAGE(admission.tryReserve(false, true),
                               "autotune must prevent local OTA reservation");
-    TEST_ASSERT_FALSE(gate.isReserved());
+    TEST_ASSERT_FALSE(admission.isReserved());
+}
+
+static void test_process_start_requires_ready_state() {
+    LocalOtaAdmission admission;
+    TEST_ASSERT_FALSE_MESSAGE(admission.canStartProcess(false, true, false, false, true),
+                              "updating must block process start");
+    TEST_ASSERT_FALSE_MESSAGE(admission.canStartProcess(false, false, true, false, true),
+                              "autotune must block process start");
+    TEST_ASSERT_FALSE_MESSAGE(admission.canStartProcess(false, false, false, true, true),
+                              "error state must block process start");
+    TEST_ASSERT_FALSE_MESSAGE(admission.canStartProcess(false, false, false, false, false),
+                              "hardware readiness must block process start");
 }
 
 static void test_second_upload_rejected_during_pending_flash_or_restart() {
@@ -86,8 +107,10 @@ void tearDown(void) { /* No shared fixture state. */ }
 
 int main(int argc, char **argv) {
     UNITY_BEGIN();
-    RUN_TEST(test_reservation_blocks_process_start);
+    RUN_TEST(test_reservation_first_blocks_process_start);
+    RUN_TEST(test_process_start_first_blocks_reservation);
     RUN_TEST(test_active_process_or_autotune_blocks_reservation);
+    RUN_TEST(test_process_start_requires_ready_state);
     RUN_TEST(test_second_upload_rejected_during_pending_flash_or_restart);
     RUN_TEST(test_completion_and_disconnect_of_rejected_upload_keep_reservation);
     RUN_TEST(test_active_disconnect_releases_reservation_and_promoted_file);

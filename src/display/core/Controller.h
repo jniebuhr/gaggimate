@@ -318,7 +318,7 @@ class Controller {
     unsigned long lastAction = 0;
     bool loaded = false;
     bool updating = false;
-    LocalOtaReservationGate localOtaGate;
+    LocalOtaAdmission localOtaAdmission;
     bool autotuning = false;
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and

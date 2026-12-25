@@ -774,21 +774,21 @@ bool Controller::isAutotuning() const {
 
 bool Controller::isLocalOtaReserved() const {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    return localOtaGate.isReserved();
+    return localOtaAdmission.isReserved();
 }
 
 void Controller::setLocalOtaReserved(bool reserved) {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    localOtaGate.setReserved(reserved);
+    localOtaAdmission.setReserved(reserved);
 }
 
 bool Controller::tryReserveLocalOta() {
     std::lock_guard<std::recursive_mutex> guard(processMutex);
-    return localOtaGate.tryReserve(isActiveLocked(), autotuning);
+    return localOtaAdmission.tryReserve(isActiveLocked(), autotuning);
 }
 
 bool Controller::isReady() const {
-    return !isUpdating() && !isLocalOtaReserved() && !isErrorState() && !isAutotuning() && isMachineHardwareReady();
+    return localOtaAdmission.canStartProcess(false, updating, isAutotuning(), isErrorState(), isMachineHardwareReady());
 }
 
 const char *systemStateKey(SystemState state) {
@@ -872,7 +872,7 @@ void Controller::startProcess(Process *process) {
 }
 
 void Controller::startProcessLocked(std::unique_ptr<Process> process, std::vector<const char *> &events) {
-    if (isActiveLocked() || !isReady()) {
+    if (!localOtaAdmission.canStartProcess(isActiveLocked(), updating, autotuning, isErrorState(), isMachineHardwareReady())) {
         return;
     }
     processCompleted = false;

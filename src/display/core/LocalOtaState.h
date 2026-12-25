@@ -3,30 +3,44 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <mutex>
 #include <vector>
 
-// Reservation gate shared by Controller process-start checks and local OTA staging.
-// Kept independent so native tests can exercise the admission rules directly.
-class LocalOtaReservationGate {
+// Reservation admission shared by Controller process-start checks and local OTA staging.
+// The mutex serializes reservation acquisition and process-start admission; Controller
+// calls these methods directly so native tests exercise the production admission logic.
+class LocalOtaAdmission {
   public:
     bool tryReserve(bool activeProcess, bool autotuning) {
+        std::lock_guard<std::mutex> guard(mutex);
         if (activeProcess || autotuning || reserved)
             return false;
         reserved = true;
         return true;
     }
 
-    bool isReserved() const { return reserved; }
+    bool isReserved() const {
+        std::lock_guard<std::mutex> guard(mutex);
+        return reserved;
+    }
 
-    void setReserved(bool value) { reserved = value; }
+    void setReserved(bool value) {
+        std::lock_guard<std::mutex> guard(mutex);
+        reserved = value;
+    }
 
-    void release() { reserved = false; }
+    void release() {
+        std::lock_guard<std::mutex> guard(mutex);
+        reserved = false;
+    }
 
-    bool canStartProcess(bool activeProcess, bool updating, bool autotuning) const {
-        return !activeProcess && !reserved && !updating && !autotuning;
+    bool canStartProcess(bool activeProcess, bool updating, bool autotuning, bool errorState, bool hardwareReady) const {
+        std::lock_guard<std::mutex> guard(mutex);
+        return !activeProcess && !reserved && !updating && !autotuning && !errorState && hardwareReady;
     }
 
   private:
+    mutable std::mutex mutex;
     bool reserved = false;
 };
 
