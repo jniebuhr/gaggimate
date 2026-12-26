@@ -90,6 +90,7 @@ ShotHistoryPlugin ShotHistory;
 void ShotHistoryPlugin::setup(Controller *c, PluginManager *pm) {
     controller = c;
     pluginManager = pm;
+    ioBuffer.resize(IO_BUFFER_SIZE);
     if (controller->isSDCard()) {
         fs = &SD_MMC;
         ESP_LOGI("ShotHistoryPlugin", "Logging shot history to SD card");
@@ -218,10 +219,10 @@ void ShotHistoryPlugin::record() {
         }
 
         if (isFileOpen) {
-            if (ioBufferPos + sizeof(sample) > sizeof(ioBuffer)) {
+            if (ioBufferPos + sizeof(sample) > ioBuffer.size()) {
                 flushBuffer();
             }
-            memcpy(ioBuffer + ioBufferPos, &sample, sizeof(sample));
+            memcpy(ioBuffer.data() + ioBufferPos, &sample, sizeof(sample));
             ioBufferPos += sizeof(sample);
             sampleCount++;
 
@@ -713,7 +714,7 @@ void ShotHistoryPlugin::loopTask(void *arg) {
 
 void ShotHistoryPlugin::flushBuffer() {
     if (isFileOpen && ioBufferPos > 0) {
-        currentFile.write(ioBuffer, ioBufferPos);
+        currentFile.write(ioBuffer.data(), ioBufferPos);
         ioBufferPos = 0;
     }
 }
