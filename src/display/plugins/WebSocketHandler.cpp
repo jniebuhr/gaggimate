@@ -1,4 +1,5 @@
 #include "WebSocketHandler.h"
+#include <esp_timer.h>
 #include <algorithm>
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
@@ -7,10 +8,19 @@
 #include <display/models/profile.h>
 #include <display/plugins/BLEScalePlugin.h>
 #include <display/plugins/ShotHistoryPlugin.h>
+#include <display/util/PsramStlAllocator.h>
 #include <display/util/PsramWsBuffer.h>
 #include <display/util/mathutils.h>
-#include <esp_timer.h>
+#include <string>
+#include <unordered_map>
 #include <vector>
+
+// Incoming WebSocket payloads (profile uploads reserve up to 64 KB) are
+// reassembled here. Back the character storage with PSRAM so these large,
+// transient buffers don't spike the scarce internal SRAM. The map nodes
+// themselves stay on the default heap (tiny: an id + a string handle).
+using PsramString = std::basic_string<char, std::char_traits<char>, PsramStlAllocator<char>>;
+static std::unordered_map<uint32_t, PsramString> rxBuffers;
 
 // Serialize a JsonDocument straight into a PSRAM-backed WebSocket message
 // buffer — one exact-sized allocation, off the internal heap. [GM-139]
@@ -128,12 +138,10 @@ void WebSocketHandler::setup(Controller *_controller, PluginManager *_pluginMana
     });
 
     // Subscribe to the selected scale (hardware, Bluetooth, or estimation).
-    pluginManager->on("controller:volumetric-measurement:active:change", [this](Event const &event) {
-        currentActiveWeight.store(event.getFloat("value"), std::memory_order_relaxed);
-    });
-    pluginManager->on("controller:volumetric-measurement:bluetooth:change", [this](Event const &event) {
-        currentBluetoothWeight.store(event.getFloat("value"), std::memory_order_relaxed);
-    });
+    pluginManager->on("controller:volumetric-measurement:active:change",
+                      [this](Event const &event) { this->currentActiveWeight = event.getFloat("value"); });
+    pluginManager->on("controller:volumetric-measurement:bluetooth:change",
+                      [this](Event const &event) { this->currentBluetoothWeight = event.getFloat("value"); });
 }
 
 void WebSocketHandler::attach(AsyncWebServer &server) {
@@ -148,23 +156,16 @@ void WebSocketHandler::attach(AsyncWebServer &server) {
                 // in internal DRAM until the whole IP stack starves (web + ICMP
                 // die, no recovery). Reclaiming via close is the safer failure
                 // mode. (Was the v1.8.1 behaviour.)
-                const auto cid = client->id();
-                {
-                    std::lock_guard<std::mutex> lock(rxMutex);
-                    rxBuffers.try_emplace(cid);
-                }
                 client->setCloseClientOnQueueFull(true);
                 // Full slow-state snapshot first, so the client never merges telemetry onto an empty state.
-                if (auto snapshot = std::atomic_load(&lastStateBuffer))
-                    server->text(cid, snapshot);
-                ESP_LOGI("WebSocketHandler", "WebSocket client %u connected", static_cast<unsigned>(cid));
+                if (lastStateBuffer)
+                    client->text(lastStateBuffer);
+                ESP_LOGI("WebSocketHandler", "WebSocket client connected (%d open connections)", server->getClients().size());
             } else if (type == WS_EVT_DISCONNECT) {
-                const auto cid = client->id();
-                ESP_LOGI("WebSocketHandler", "WebSocket client %u disconnected", static_cast<unsigned>(cid));
-                std::lock_guard<std::mutex> lock(rxMutex);
-                rxBuffers.erase(cid);
+                ESP_LOGI("WebSocketHandler", "WebSocket client disconnected (%d open connections)", server->getClients().size());
+                rxBuffers.erase(client->id());
             } else if (type == WS_EVT_DATA) {
-                handleWebSocketData(client->id(), *static_cast<AwsFrameInfo *>(arg), data, len);
+                handleWebSocketData(server, client, type, arg, data, len);
             }
         });
     server.addHandler(&ws);
@@ -192,118 +193,123 @@ void WebSocketHandler::loop(unsigned long now) {
     }
 }
 
-void WebSocketHandler::handleWebSocketData(uint32_t cid, const AwsFrameInfo &info, const uint8_t *data, size_t len) {
-    if (info.message_opcode == WS_BINARY)
-        return;
-    PsramString buf;
-    Message::Result result;
-    {
-        std::lock_guard<std::mutex> lock(rxMutex);
-        auto it = rxBuffers.find(cid);
-        if (it == rxBuffers.end())
-            return; // Cleanup already disconnected this client.
-        result = it->second.append(info.opcode == WS_CONTINUATION, info.final, info.index, info.len, data, len, buf);
-    }
-    // Sending or closing may re-enter disconnect. Never hold rxMutex across either.
-    if (result == Message::Result::Pending)
-        return;
-    if (result != Message::Result::Complete) {
-        ws.close(cid, result == Message::Result::TooLarge ? 1009 : 1002);
-        return;
+void WebSocketHandler::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg,
+                                           uint8_t *data, size_t len) {
+
+    auto *info = static_cast<AwsFrameInfo *>(arg);
+    const uint32_t cid = client->id();
+
+    if (info->index == 0) {
+        auto &buf = rxBuffers[cid];
+        buf.clear();
+        if (info->len <= 64 * 1024) {
+            buf.reserve(info->len);
+        }
     }
 
-    ESP_LOGV("WebSocketHandler", "Received request: %.*s", (int)buf.size(), buf.c_str());
-    JsonDocument doc(&psramAllocator);
-    DeserializationError err = deserializeJson(doc, buf.c_str());
-    if (!err) {
-        String msgType = doc["tp"].as<String>();
-        // Storage-backed requests run on the AsyncTCP task, which the task watchdog polices; while an update
-        // hammers flash, SD I/O crawls and has blown that deadline (field coredumps). Refuse them meanwhile.
-        if (controller->isUpdating() && (msgType.startsWith("req:profiles:") || msgType.startsWith("req:history"))) {
-            JsonDocument resp(&psramAllocator);
-            resp["tp"] = String("res:") + msgType.substring(4);
-            resp["rid"] = doc["rid"].as<String>();
-            resp["error"] = F("Update in progress");
-            sendJson(cid, resp);
-        } else if (msgType.startsWith("req:profiles:")) {
-            handleProfileRequest(cid, doc);
-        } else if (msgType == "req:ota-settings") {
-            if (otaSettingsHandler)
-                otaSettingsHandler(doc);
-        } else if (msgType == "req:ota-start") {
-            if (otaStartHandler)
-                otaStartHandler(doc);
-        } else if (msgType == "req:autotune-start") {
-            handleAutotuneStart(cid, doc);
-        } else if (msgType == "req:process:activate") {
-            controller->activate(doc["ignoreWarnings"].as<bool>());
-        } else if (msgType == "req:brew:confirm:cancel") {
-            controller->cancelBrewConfirm();
-        } else if (msgType == "req:process:deactivate") {
-            controller->deactivate();
-            controller->clear();
-        } else if (msgType == "req:process:clear") {
-            controller->clear();
-        } else if (msgType == "req:grind:activate") {
-            controller->activateGrind();
-        } else if (msgType == "req:grind:deactivate") {
-            controller->deactivateGrind();
-        } else if (msgType == "req:change-grind-target") {
-            if (doc["target"].is<uint8_t>()) {
-                auto target = doc["target"].as<uint8_t>();
-                controller->getSettings().setVolumetricTarget(target);
+    auto &buf = rxBuffers[cid];
+    buf.append(reinterpret_cast<const char *>(data), len);
+    const bool isFinal = info->final && (info->index + len) == info->len;
+
+    // If this is the final frame of the message, process and clear
+    if (isFinal) {
+        if (info->opcode == WS_TEXT) {
+            ESP_LOGV("WebSocketHandler", "Received request: %.*s", (int)buf.size(), buf.c_str());
+            JsonDocument doc(&psramAllocator);
+            DeserializationError err = deserializeJson(doc, buf.c_str());
+            if (!err) {
+                String msgType = doc["tp"].as<String>();
+                // Storage-backed requests run on the AsyncTCP task, which the task watchdog polices; while an update
+                // hammers flash, SD I/O crawls and has blown that deadline (field coredumps). Refuse them meanwhile.
+                if (controller->isUpdating() && (msgType.startsWith("req:profiles:") || msgType.startsWith("req:history"))) {
+                    JsonDocument resp(&psramAllocator);
+                    resp["tp"] = String("res:") + msgType.substring(4);
+                    resp["rid"] = doc["rid"].as<String>();
+                    resp["error"] = F("Update in progress");
+                    client->text(toWsBuffer(resp));
+                } else if (msgType.startsWith("req:profiles:")) {
+                    handleProfileRequest(client->id(), doc);
+                } else if (msgType == "req:ota-settings") {
+                    if (otaSettingsHandler)
+                        otaSettingsHandler(doc);
+                } else if (msgType == "req:ota-start") {
+                    if (otaStartHandler)
+                        otaStartHandler(doc);
+                } else if (msgType == "req:autotune-start") {
+                    handleAutotuneStart(client->id(), doc);
+                } else if (msgType == "req:process:activate") {
+                    controller->activate(doc["ignoreWarnings"].as<bool>());
+                } else if (msgType == "req:brew:confirm:cancel") {
+                    controller->cancelBrewConfirm();
+                } else if (msgType == "req:process:deactivate") {
+                    controller->deactivate();
+                    controller->clear();
+                } else if (msgType == "req:process:clear") {
+                    controller->clear();
+                } else if (msgType == "req:grind:activate") {
+                    controller->activateGrind();
+                } else if (msgType == "req:grind:deactivate") {
+                    controller->deactivateGrind();
+                } else if (msgType == "req:change-grind-target") {
+                    if (doc["target"].is<uint8_t>()) {
+                        auto target = doc["target"].as<uint8_t>();
+                        controller->getSettings().setVolumetricTarget(target);
+                    }
+                } else if (msgType == "req:raise-temp") {
+                    controller->raiseTemp();
+                } else if (msgType == "req:lower-temp") {
+                    controller->lowerTemp();
+                } else if (msgType == "req:raise-grind-target") {
+                    controller->raiseGrindTarget();
+                } else if (msgType == "req:lower-grind-target") {
+                    controller->lowerGrindTarget();
+                } else if (msgType == "req:raise-brew-target") {
+                    controller->raiseBrewTarget();
+                } else if (msgType == "req:lower-brew-target") {
+                    controller->lowerBrewTarget();
+                } else if (msgType == "req:change-mode") {
+                    // Locked in standby while the controller is not ready, like the touch UI's wake gate.
+                    if (doc["mode"].is<uint8_t>() && controller->getSystemState() == SYSTEM_READY) {
+                        auto mode = doc["mode"].as<uint8_t>();
+                        controller->deactivate();
+                        controller->clear();
+                        controller->setMode(mode);
+                    }
+                } else if (msgType == "req:change-brew-target") {
+                    if (doc["target"].is<uint8_t>()) {
+                        auto target = doc["target"].as<uint8_t>();
+                        controller->getSettings().setVolumetricTarget(target);
+                    }
+                } else if (msgType == "req:history:rebuild") {
+                    // Handle rebuild asynchronously - send immediate ack, progress comes via events
+                    JsonDocument resp(&psramAllocator);
+                    resp["tp"] = "res:history:rebuild";
+                    if (doc["rid"].is<const char *>()) {
+                        resp["rid"] = doc["rid"];
+                    }
+                    resp["msg"] = "Rebuild started";
+                    client->text(toWsBuffer(resp));
+                    ShotHistory.startAsyncRebuild();
+                } else if (msgType.startsWith("req:history")) {
+                    JsonDocument resp(&psramAllocator);
+                    ShotHistory.handleRequest(doc, resp);
+                    client->text(toWsBuffer(resp));
+                } else if (msgType == "req:flush:start") {
+                    handleFlushStart(client->id(), doc);
+                } else if (msgType == "req:steam:toggle") {
+                    controller->toggleSteamHeater();
+                } else if (msgType == "req:scale:tare") {
+                    controller->getClientController()->tareHardwareScale();
+                    pluginManager->trigger("webui:scale:tare");
+                } else if (msgType == "req:flush:stop") {
+                    handleFlushStop(client->id(), doc);
+                } else if (auto it = pluginRequestHandlers.find(msgType); it != pluginRequestHandlers.end()) {
+                    it->second(cid, doc);
+                }
             }
-        } else if (msgType == "req:raise-temp") {
-            controller->raiseTemp();
-        } else if (msgType == "req:lower-temp") {
-            controller->lowerTemp();
-        } else if (msgType == "req:raise-grind-target") {
-            controller->raiseGrindTarget();
-        } else if (msgType == "req:lower-grind-target") {
-            controller->lowerGrindTarget();
-        } else if (msgType == "req:raise-brew-target") {
-            controller->raiseBrewTarget();
-        } else if (msgType == "req:lower-brew-target") {
-            controller->lowerBrewTarget();
-        } else if (msgType == "req:change-mode") {
-            // Locked in standby while the controller is not ready, like the touch UI's wake gate.
-            if (doc["mode"].is<uint8_t>() && controller->getSystemState() == SYSTEM_READY) {
-                auto mode = doc["mode"].as<uint8_t>();
-                controller->deactivate();
-                controller->clear();
-                controller->setMode(mode);
-            }
-        } else if (msgType == "req:change-brew-target") {
-            if (doc["target"].is<uint8_t>()) {
-                auto target = doc["target"].as<uint8_t>();
-                controller->getSettings().setVolumetricTarget(target);
-            }
-        } else if (msgType == "req:history:rebuild") {
-            // Handle rebuild asynchronously - send immediate ack, progress comes via events
-            JsonDocument resp(&psramAllocator);
-            resp["tp"] = "res:history:rebuild";
-            if (doc["rid"].is<const char *>()) {
-                resp["rid"] = doc["rid"];
-            }
-            resp["msg"] = "Rebuild started";
-            sendJson(cid, resp);
-            ShotHistory.startAsyncRebuild();
-        } else if (msgType.startsWith("req:history")) {
-            JsonDocument resp(&psramAllocator);
-            ShotHistory.handleRequest(doc, resp);
-            sendJson(cid, resp);
-        } else if (msgType == "req:flush:start") {
-            handleFlushStart(cid, doc);
-        } else if (msgType == "req:steam:toggle") {
-            controller->toggleSteamHeater();
-        } else if (msgType == "req:scale:tare") {
-            controller->getClientController()->tareHardwareScale();
-            pluginManager->trigger("webui:scale:tare");
-        } else if (msgType == "req:flush:stop") {
-            handleFlushStop(cid, doc);
-        } else if (auto it = pluginRequestHandlers.find(msgType); it != pluginRequestHandlers.end()) {
-            it->second(cid, doc);
         }
+        // Done with this message
+        rxBuffers.erase(cid);
     }
 }
 
@@ -468,14 +474,13 @@ void WebSocketHandler::publishState(unsigned long now) {
     addWarnings(doc["warn"].to<JsonArray>(), controller->getWarnings(), false);
 
     auto buffer = toWsBuffer(doc);
-    const auto previous = std::atomic_load(&lastStateBuffer);
-    const bool unchanged =
-        previous && previous->size() == buffer->size() && memcmp(previous->data(), buffer->data(), buffer->size()) == 0;
+    const bool unchanged = lastStateBuffer && lastStateBuffer->size() == buffer->size() &&
+                           memcmp(lastStateBuffer->data(), buffer->data(), buffer->size()) == 0;
     if (unchanged && now - lastStateSent < STATE_RESEND_PERIOD)
         return;
-    std::atomic_store(&lastStateBuffer, buffer);
+    lastStateBuffer = buffer;
     lastStateSent = now;
-    broadcastBuffer(buffer);
+    ws.textAll(buffer);
 }
 
 // Fast part of evt:status, every STATUS_PERIOD: live readings plus the process progress.
@@ -505,8 +510,8 @@ void WebSocketHandler::publishTelemetry() {
     }
     statusDoc["rtx"] = controller->getClientController()->getRetransmits(); // comms frames resent since boot
     const bool bleConnected = BLEScales.isConnected();
-    statusDoc["bw"] = bleConnected ? currentBluetoothWeight.load(std::memory_order_relaxed) : 0.0f;
-    statusDoc["cw"] = currentActiveWeight.load(std::memory_order_relaxed);
+    statusDoc["bw"] = bleConnected ? this->currentBluetoothWeight : 0; // current bluetooth weight
+    statusDoc["cw"] = this->currentActiveWeight;
     for (auto &provider : statusProviders)
         provider(statusDoc);
     // Explicit null/zero so merging clients drop a finished process instead of keeping the last one.
@@ -572,24 +577,10 @@ void WebSocketHandler::publishTelemetry() {
 void WebSocketHandler::sendJson(uint32_t clientId, JsonDocument &doc) { ws.text(clientId, toWsBuffer(doc)); }
 
 void WebSocketHandler::broadcastJson(JsonDocument &doc) {
-    if (!hasClients()) {
+    if (ws.getClients().empty()) {
         return;
     }
-    broadcastBuffer(toWsBuffer(doc));
-}
-
-void WebSocketHandler::broadcastBuffer(const AsyncWebSocketSharedBuffer &buffer) {
-    // A full queue can synchronously remove the current client during textAll's list traversal.
-    // Snapshot IDs only; text(id, ...) looks up each still-connected client under the server lock.
-    std::vector<uint32_t> ids;
-    {
-        std::lock_guard<std::mutex> lock(rxMutex);
-        ids.reserve(rxBuffers.size());
-        for (const auto &entry : rxBuffers)
-            ids.push_back(entry.first);
-    }
-    for (auto id : ids)
-        ws.text(id, buffer);
+    ws.textAll(toWsBuffer(doc));
 }
 
 void WebSocketHandler::sendAutotuneResult() {

@@ -3,9 +3,7 @@
 
 #define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
 
-#include "OtaRequests.h"
 #include <DNSServer.h>
-#include <atomic>
 #include <memory>
 
 #include "GitHubOTA.h"
@@ -58,7 +56,7 @@ class WebUIPlugin : public Plugin {
     void handleBLEScaleConnect(AsyncWebServerRequest *request);
     void handleBLEScaleInfo(AsyncWebServerRequest *request);
     void handleBLEScaleForget(AsyncWebServerRequest *request);
-    void updateOTAStatus();
+    void updateOTAStatus(const String &version);
     void updateOTAProgress(uint8_t phase, int progress);
 
     // Core dump download
@@ -77,13 +75,13 @@ class WebUIPlugin : public Plugin {
     ProfileManager *profileManager = nullptr;
     MachineProfileStore *machineProfiles = nullptr;
 
-    unsigned long lastUpdateCheck = 0;
+    long lastUpdateCheck = 0;
     long lastDns = 0;
-    OtaRequests otaRequests;
-    std::atomic<bool> controllerReadyPending{false};
+    bool updating = false;
     bool apMode = false;
     bool serverRunning = false;
     bool pluginHooksRegistered = false;
+    String updateComponent = "";
 
     // One upload at a time; a new upload takes over a stale one whose client went away.
     AsyncWebServerRequest *imageUploadRequest = nullptr;

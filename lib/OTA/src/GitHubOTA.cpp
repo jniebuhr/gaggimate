@@ -40,30 +40,41 @@ void GitHubOTA::init() {
 void GitHubOTA::checkForUpdates() {
     const char *TAG = "checkForUpdates";
 
-    // Publish the URL and version together only after a successful lookup.
-    String url = get_updated_base_url_via_redirect(_wifi_client, _release_url);
-    String version;
-    if (url.length()) {
-        version = url.substring(url.lastIndexOf('/', url.length() - 2) + 1);
-        version.replace("/", "");
+    _latest_url = get_updated_base_url_via_redirect(_wifi_client, _release_url);
+    if (_latest_url != "") {
+        ESP_LOGI(TAG, "base_url %s\n", _latest_url.c_str());
+
+        auto last_slash = _latest_url.lastIndexOf('/', _latest_url.length() - 2);
+        auto semver_str = _latest_url.substring(last_slash + 1);
+        semver_str.replace("/", "");
+        if (semver_str.substring(0, 1) != "v") {
+            ESP_LOGW(TAG, "not a valid version URL");
+            return;
+        }
+        semver_str = semver_str.substring(1);
+        ESP_LOGI(TAG, "semver_str %s\n", semver_str.c_str());
+        _latest_version_string = semver_str;
+        semver_free(&_latest_version);
+        _latest_version = from_string(semver_str.c_str());
+        _screen_update_required = update_required(_latest_version, _version);
+        _controller_update_required = update_required(_latest_version, _controller_version);
     } else {
-        url = _release_url + "/";
-        url.replace("tag", "download");
-        version = get_updated_version_via_txt_file(_wifi_client, url);
+        _latest_url = _release_url + "/";
+        _latest_url.replace("tag", "download");
+        String version = get_updated_version_via_txt_file(_wifi_client, _latest_url);
+
+        if (version.length() == 0) {
+            ESP_LOGW(TAG, "version.txt did not return a valid version string");
+            return;
+        }
+
+        version = version.substring(1);
+        _latest_version_string = version;
+        semver_free(&_latest_version);
+        _latest_version = from_string(version.c_str());
+        _screen_update_required = update_required(_latest_version, _version);
+        _controller_update_required = update_required(_latest_version, _controller_version);
     }
-    const int first = version.indexOf('.');
-    const int second = version.indexOf('.', first + 1);
-    if (!url.startsWith("https://") || !version.startsWith("v") || first < 2 || second <= first + 1 ||
-        second + 1 >= static_cast<int>(version.length())) {
-        ESP_LOGW(TAG, "No valid HTTPS release and version found");
-        return;
-    }
-    _latest_url = url;
-    _latest_version_string = version.substring(1);
-    semver_free(&_latest_version);
-    _latest_version = from_string(_latest_version_string.c_str());
-    _screen_update_required = update_required(_latest_version, _version);
-    _controller_update_required = update_required(_latest_version, _controller_version);
 }
 
 String GitHubOTA::getCurrentVersion() const { return _latest_version_string; }
@@ -127,17 +138,7 @@ void GitHubOTA::update(bool controller, bool display, OtaSender *controllerLink)
     ESP_LOGI(TAG, "No updates found\n");
 }
 
-void GitHubOTA::setReleaseUrl(const String &release_url) {
-    if (release_url == _release_url)
-        return;
-    _release_url = release_url;
-    _latest_url = "";
-    _latest_version_string = "";
-    semver_free(&_latest_version);
-    _latest_version = {};
-    _screen_update_required = false;
-    _controller_update_required = false;
-}
+void GitHubOTA::setReleaseUrl(const String &release_url) { this->_release_url = release_url; }
 
 bool GitHubOTA::flashDisplayFirmware(const String &url) {
     const char *TAG = "flashDisplayFirmware";

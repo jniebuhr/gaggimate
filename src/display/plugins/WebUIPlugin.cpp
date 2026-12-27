@@ -1,4 +1,6 @@
 #include "WebUIPlugin.h"
+#include <esp_system.h>
+#include <esp_timer.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <SD_MMC.h>
@@ -17,8 +19,6 @@
 #include <esp_err.h>
 #include <esp_heap_caps.h>
 #include <esp_partition.h>
-#include <esp_system.h>
-#include <esp_timer.h>
 #include <mbedtls/platform.h>
 #include <vector>
 #include <version.h>
@@ -67,7 +67,10 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
     pluginManager->on("controller:wifi:disconnect", [this](Event const &) {
         wsHandler.cleanupClients(); // drop dead websocket clients; keep the listener up
     });
-    pluginManager->on("controller:ready", [this](Event const &) { controllerReadyPending.store(true); });
+    pluginManager->on("controller:ready", [this](Event const &) {
+        ota->setControllerVersion(controller->getSystemInfo().version);
+        ota->init();
+    });
     wsHandler.setup(controller, pluginManager);
     wsHandler.registerRequestHandler("req:identity", [this](uint32_t clientId, JsonDocument &request) {
         JsonDocument response(&psramAllocator);
@@ -88,44 +91,29 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 }
 
 void WebUIPlugin::loop() {
-    if (controllerReadyPending.exchange(false)) {
-        ota->setControllerVersion(controller->getSystemInfo().version);
-        ota->init();
-    }
-    if (!serverRunning)
-        return;
-
-    const bool idle = !controller->isActive();
-    const auto requests = otaRequests.take(idle);
-    using Target = OtaRequests::Target;
-    if (requests.target != Target::None) {
-        const bool display = requests.target != Target::Controller;
-        const bool board = requests.target != Target::Display;
-        // The controller uses the component name to prioritize BLE vs Wi-Fi. Empty means both.
-        const String component = !display ? "controller" : !board ? "display" : "";
-        pluginManager->trigger("ota:update:start", "component", component);
-        ota->update(board, display, controller->getClientController()->getOtaSender());
+    if (updating) {
+        // Pass which component is being flashed: a controller update streams the
+        // firmware over the controller link (BLE wants low latency), a display update
+        // is over Wi-Fi (wants BLE to stay out of the radio's way). "" = both.
+        pluginManager->trigger("ota:update:start", "component", updateComponent);
+        ota->update(updateComponent != "display", updateComponent != "controller",
+                    controller->getClientController()->getOtaSender());
         pluginManager->trigger("ota:update:end");
-        otaRequests.finish();
+        updating = false;
     }
-
-    const bool changeChannel = requests.channel != OtaRequests::Channel::Unchanged;
-    if (changeChannel) {
-        const bool latest = requests.channel == OtaRequests::Channel::Latest;
-        controller->getSettings().setOTAChannel(latest ? "latest" : "nightly");
-        ota->setReleaseUrl(RELEASE_URL + (latest ? "latest" : "tag/nightly"));
+    if (!serverRunning) {
+        return;
     }
     const unsigned long now = millis();
-    // Never block a running brew/steam/grind with a TLS handshake.
-    if (idle && (changeChannel || lastUpdateCheck == 0 || now - lastUpdateCheck > UPDATE_CHECK_INTERVAL)) {
+    // Skip the (blocking, TLS) update check while a process is active: a brew/steam/grind
+    // must not have the control loop stalled for the duration of the handshake, nor compete
+    // with it for memory. isActive() is the reliable "a process is running" signal. Subtraction
+    // (not now > last + interval) keeps the interval check millis()-rollover-safe.
+    if (!controller->isActive() && (lastUpdateCheck == 0 || now - lastUpdateCheck > UPDATE_CHECK_INTERVAL)) {
         ota->checkForUpdates();
-        if (changeChannel)
-            otaRequests.finish();
         pluginManager->trigger("ota:update:status", "value", ota->isUpdateAvailable() || ota->isUpdateAvailable(true));
         lastUpdateCheck = now;
-        updateOTAStatus();
-    } else if (requests.status) {
-        updateOTAStatus();
+        updateOTAStatus(ota->getCurrentVersion());
     }
     wsHandler.loop(now);
     if (now > lastDns + DNS_PERIOD && dnsServer != nullptr) {
@@ -320,28 +308,23 @@ void WebUIPlugin::stop() {
 }
 
 void WebUIPlugin::handleOTASettings(JsonDocument &request) {
-    using Channel = OtaRequests::Channel;
-    Channel channel = Channel::Unchanged;
     if (request["update"].as<bool>()) {
-        if (request["channel"] == "latest")
-            channel = Channel::Latest;
-        else if (request["channel"] == "nightly")
-            channel = Channel::Nightly;
+        if (!request["channel"].isNull()) {
+            controller->getSettings().setOTAChannel(request["channel"].as<String>() == "latest" ? "latest" : "nightly");
+            ota->setReleaseUrl(RELEASE_URL + (controller->getSettings().getOTAChannel() == "latest" ? "latest" : "tag/nightly"));
+            lastUpdateCheck = 0;
+        }
     }
-    otaRequests.settings(channel);
+    updateOTAStatus("Checking...");
 }
 
 void WebUIPlugin::handleOTAStart(JsonDocument &request) {
-    using Target = OtaRequests::Target;
-    Target target = Target::None;
-    if (request["cp"] == "controller")
-        target = Target::Controller;
-    else if (request["cp"] == "display")
-        target = Target::Display;
-    else if (request["cp"].isNull() || request["cp"] == "" || request["cp"] == "both")
-        target = Target::Both;
-    if (!otaRequests.start(target))
-        ESP_LOGW("WebUIPlugin", "Ignoring invalid or conflicting OTA start request");
+    updating = true;
+    if (request["cp"].is<String>()) {
+        updateComponent = request["cp"].as<String>();
+    } else {
+        updateComponent = "";
+    }
 }
 
 // Booleans are only touched when present, so a partial POST keeps the rest (GM-214).
@@ -957,11 +940,12 @@ void WebUIPlugin::handleBLEScaleInfo(AsyncWebServerRequest *request) {
     request->send(response);
 }
 
-void WebUIPlugin::updateOTAStatus() {
+void WebUIPlugin::updateOTAStatus(const String &version) {
     if (!wsHandler.hasClients())
         return;
     Settings const &settings = controller->getSettings();
     JsonDocument doc(&psramAllocator);
+    doc["latestVersion"] = ota->getCurrentVersion();
     doc["tp"] = "res:ota-settings";
     doc["displayUpdateAvailable"] = ota->isUpdateAvailable(false);
     doc["controllerUpdateAvailable"] = ota->isUpdateAvailable(true);
@@ -974,7 +958,7 @@ void WebUIPlugin::updateOTAStatus() {
     doc["displayAPAddress"] = apMode ? WiFi.softAPIP().toString() : "";
     doc["latestVersion"] = ota->getCurrentVersion();
     doc["channel"] = settings.getOTAChannel();
-    doc["updating"] = controller->isUpdating();
+    doc["updating"] = updating;
     // LittleFS usage metrics
     {
         size_t total = LittleFS.totalBytes();

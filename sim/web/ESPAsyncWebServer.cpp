@@ -188,21 +188,11 @@ void AsyncWebSocket::textAll(AsyncWebSocketSharedBuffer buffer) {
     for (auto *c : _clients)
         sendWsFrame(c->fd(), WS_TEXT, buffer->data(), buffer->size());
 }
-void AsyncWebSocket::close(uint32_t id, uint16_t code) {
-    for (auto *c : _clients) {
-        if (c->id() == id && !c->_closing) {
-            const uint8_t payload[] = {static_cast<uint8_t>(code >> 8), static_cast<uint8_t>(code)};
-            sendWsFrame(c->fd(), 0x8, payload, sizeof(payload));
-            c->_closing = true;
-            return;
-        }
-    }
-}
 void AsyncWebSocket::closeAll() {
     for (auto *c : _clients) {
         uint8_t close[] = {0x03, 0xe9};
         sendWsFrame(c->fd(), 0x8, close, 2);
-        c->_closing = true;
+        delete c;
     }
     _clients.clear();
 }
@@ -299,10 +289,7 @@ void AsyncWebServerRequest::redirect(const String &url) {
 }
 
 // ---- server ----------------------------------------------------------------
-AsyncWebServer::~AsyncWebServer() {
-    _ws = nullptr; // The externally owned handler may already be destroyed.
-    end();
-}
+AsyncWebServer::~AsyncWebServer() { end(); }
 
 AsyncStaticWebHandler &AsyncWebServer::serveStatic(const char *uri, FS &fs, const char *path) {
     _static.push_back({uri, &fs, path});
@@ -336,7 +323,7 @@ void AsyncWebServer::end() {
     if (_listenFd < 0)
         return;
     for (auto &c : _conns)
-        closeConn(c);
+        close(c.fd);
     _conns.clear();
     close(_listenFd);
     _listenFd = -1;
@@ -355,16 +342,6 @@ void AsyncWebServer::acceptNew() {
     }
 }
 
-void AsyncWebServer::closeConn(Conn &c) {
-    if (c.client && _ws) {
-        auto &clients = _ws->_clients;
-        clients.erase(std::remove(clients.begin(), clients.end(), c.client), clients.end());
-        _ws->_handler(_ws, c.client, WS_EVT_DISCONNECT, nullptr, nullptr, 0);
-    }
-    delete c.client;
-    close(c.fd);
-}
-
 void AsyncWebServer::pump() {
     if (_listenFd < 0)
         return;
@@ -372,8 +349,8 @@ void AsyncWebServer::pump() {
     for (size_t i = 0; i < _conns.size();) {
         Conn &c = _conns[i];
         char tmp[8192];
-        bool dead = c.client && c.client->_closing;
-        while (!dead) {
+        bool dead = false;
+        while (true) {
             ssize_t n = recv(c.fd, tmp, sizeof(tmp), 0);
             if (n > 0) {
                 c.inbuf.append(tmp, n);
@@ -393,8 +370,13 @@ void AsyncWebServer::pump() {
             else
                 dead = handleHttp(c); // returns true => response sent, close
         }
-        if (dead || (c.client && c.client->_closing)) {
-            closeConn(c);
+        if (dead) {
+            if (c.isWs && c.client && _ws) {
+                _ws->_handler(_ws, c.client, WS_EVT_DISCONNECT, nullptr, nullptr, 0);
+                _ws->_clients.erase(std::remove(_ws->_clients.begin(), _ws->_clients.end(), c.client), _ws->_clients.end());
+                delete c.client;
+            }
+            close(c.fd);
             _conns.erase(_conns.begin() + i);
         } else {
             i++;
@@ -585,7 +567,7 @@ void AsyncWebServer::dispatch(Conn &c, AsyncWebServerRequest &req) {
 }
 
 void AsyncWebServer::handleWsFrames(Conn &c) {
-    while (!c.client->_closing) {
+    while (true) {
         std::string &b = c.inbuf;
         if (b.size() < 2)
             return;
@@ -624,19 +606,14 @@ void AsyncWebServer::handleWsFrames(Conn &c) {
         b.erase(0, off + (size_t)len);
 
         if (opcode == 0x8) { // close
-            sendWsFrame(c.fd, 0x8, payload.data(), payload.size());
-            c.client->_closing = true;
+            uint8_t close[] = {0x03, 0xe9};
+            sendWsFrame(c.fd, 0x8, close, 2);
             return;
         } else if (opcode == 0x9) { // ping -> pong
             sendWsFrame(c.fd, 0xA, payload.data(), payload.size());
-        } else if (opcode == WS_TEXT || opcode == WS_BINARY || opcode == WS_CONTINUATION) {
-            if (opcode != WS_CONTINUATION)
-                c.messageOpcode = opcode;
+        } else if (opcode == 0x1 || opcode == 0x2 || opcode == 0x0) {
             AwsFrameInfo info;
-            info.opcode = opcode;
-            info.message_opcode = c.messageOpcode;
-            if (fin)
-                c.messageOpcode = WS_CONTINUATION;
+            info.opcode = opcode == 0x2 ? WS_BINARY : WS_TEXT;
             info.final = fin;
             info.index = 0;
             info.len = len;

@@ -32,7 +32,6 @@ enum { WS_CONTINUATION = 0x0, WS_TEXT = 0x1, WS_BINARY = 0x2 };
 
 struct AwsFrameInfo {
     uint8_t opcode = WS_TEXT;
-    uint8_t message_opcode = WS_CONTINUATION;
     bool final = true;
     uint64_t index = 0;
     uint64_t len = 0;
@@ -119,11 +118,8 @@ class AsyncWebSocketClient {
     void text(const String &message);
 
   private:
-    friend class AsyncWebSocket;
-    friend class AsyncWebServer;
     uint32_t _id;
     int _fd;
-    bool _closing = false;
 };
 
 using AwsEventHandler =
@@ -138,9 +134,8 @@ class AsyncWebSocket {
     void text(uint32_t id, AsyncWebSocketSharedBuffer buffer);
     void textAll(AsyncWebSocketSharedBuffer buffer);
     void cleanupClients() {}
-    void close(uint32_t id, uint16_t code);
     void closeAll();
-    size_t count() const { return _clients.size(); }
+    const std::vector<AsyncWebSocketClient *> &getClients() const { return _clients; }
 
     // Used by the server implementation.
     AwsEventHandler _handler;
@@ -225,12 +220,11 @@ class AsyncWebServer {
         std::string inbuf;
         bool isWs = false;
         AsyncWebSocketClient *client = nullptr;
-        uint8_t messageOpcode = WS_CONTINUATION;
     };
     std::vector<Conn> _conns;
 
     void acceptNew();
-    void closeConn(Conn &c);
+    void serviceConn(Conn &c);
     bool handleHttp(Conn &c); // returns true if a full request was handled
     void handleWsFrames(Conn &c);
     void dispatch(Conn &c, AsyncWebServerRequest &req);
