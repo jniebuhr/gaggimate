@@ -44,7 +44,7 @@ class WebUIPlugin : public Plugin {
     void stop();
 
     // OTA requests arrive over the WebSocket but are executed here, where GitHubOTA lives
-    void handleOTASettings(JsonDocument &request);
+    void handleOTASettings(uint32_t clientId, JsonDocument &request);
     void handleOTAStart(JsonDocument &request);
 
     // HTTP handlers

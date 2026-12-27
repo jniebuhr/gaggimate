@@ -173,6 +173,10 @@ components:
         tp:
           type: string
           enum: ['res:ota-settings']
+        error:
+          type: string
+          enum: [update_in_progress]
+          description: A channel change was refused because an update was already accepted. Sent only to the requester.
         latestVersion:
           type: string
         displayVersion:

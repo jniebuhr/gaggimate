@@ -339,6 +339,10 @@ msgstr "Todas las extracciones"
 msgid "Alt Relay / SSR2 Function"
 msgstr "Función de relé alternativo / SSR2"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "An update is in progress. Try changing the channel again afterwards."
+msgstr "Actualización en curso. Intenta cambiar de canal cuando termine."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Analysis complete."
 msgstr "Análisis completado."

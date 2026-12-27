@@ -231,7 +231,7 @@ void WebSocketHandler::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocke
                     handleProfileRequest(client->id(), doc);
                 } else if (msgType == "req:ota-settings") {
                     if (otaSettingsHandler)
-                        otaSettingsHandler(doc);
+                        otaSettingsHandler(cid, doc);
                 } else if (msgType == "req:ota-start") {
                     if (otaStartHandler)
                         otaStartHandler(doc);

@@ -339,6 +339,10 @@ msgstr "All Shots"
 msgid "Alt Relay / SSR2 Function"
 msgstr "Alt Relay / SSR2 Function"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "An update is in progress. Try changing the channel again afterwards."
+msgstr "An update is in progress. Try changing the channel again afterwards."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Analysis complete."
 msgstr "Analysis complete."

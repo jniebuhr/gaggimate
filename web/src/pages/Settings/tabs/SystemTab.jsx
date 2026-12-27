@@ -300,6 +300,11 @@ export function SystemTab() {
 
   useEffect(() => {
     const listenerId = apiService.on('res:ota-settings', msg => {
+      if (msg.error === 'update_in_progress') {
+        setSubmitting(false);
+        window.alert(t`An update is in progress. Try changing the channel again afterwards.`);
+        return;
+      }
       setFormData(msg);
       setIsLoading(false);
       setSubmitting(Boolean(msg.channelPending));
@@ -307,7 +312,7 @@ export function SystemTab() {
     return () => {
       apiService.off('res:ota-settings', listenerId);
     };
-  }, [apiService]);
+  }, [apiService, t]);
 
   useEffect(() => {
     const listenerId = apiService.on('evt:ota-progress', msg => {

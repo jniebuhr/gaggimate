@@ -159,8 +159,6 @@ void Controller::connect() {
 
     setupWifi();
     setupBluetooth();
-    pluginManager->on("ota:update:start", [this](Event const &) { this->updating = true; });
-    pluginManager->on("ota:update:end", [this](Event const &) { this->updating = false; });
 
     updateLastAction();
     initialized = true;
@@ -590,9 +588,6 @@ void Controller::setupWifi() {
         ESP_LOGI(LOG_TAG, "========================================");
     }
 
-    pluginManager->on("ota:update:start", [this](Event const &) { this->updating = true; });
-    pluginManager->on("ota:update:end", [this](Event const &) { this->updating = false; });
-
     // A stored UUID can be read offline. Generating one requires entropy from the active Wi-Fi radio.
     if (!identity.begin(radioReady))
         ESP_LOGE(LOG_TAG, "Device identity unavailable; continuing without discovery ID");
@@ -772,6 +767,15 @@ void Controller::loopControl() {
 
 bool Controller::isUpdating() const { return updating; }
 
+bool Controller::tryBeginOta() {
+    // startProcessLocked checks isReady() under this same lock, including direct plugin starts.
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    if (isActiveLocked() || isAutotuning() || isUpdating())
+        return false;
+    updating = true;
+    return true;
+}
+
 bool Controller::isAutotuning() const { return autotuning; }
 
 bool Controller::isReady() const { return !isUpdating() && !isErrorState() && !isAutotuning() && isMachineHardwareReady(); }
@@ -824,13 +828,15 @@ bool Controller::isVolumetricAvailable() const {
 }
 
 void Controller::autotune(int testTime, int samples, int heaterWattage) {
-    if (isActive() || !isReady()) {
-        return;
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        if (isActiveLocked() || !isReady())
+            return;
+        autotuning = true;
     }
     if (mode != MODE_STANDBY) {
         activateStandby();
     }
-    autotuning = true;
     comms.sendAutotune(testTime, samples, heaterWattage);
     pluginManager->trigger("controller:autotune:start");
 }
@@ -1671,7 +1677,7 @@ void Controller::onFlush() {
     std::vector<const char *> events;
     {
         std::lock_guard<std::recursive_mutex> guard(processMutex);
-        if (isActiveLocked()) {
+        if (isActiveLocked() || !isReady()) {
             return;
         }
         clearLocked(events);

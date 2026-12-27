@@ -73,6 +73,8 @@ class Controller {
     bool isGrindActive() const;
     bool isBrewActive() const;
     bool isUpdating() const;
+    bool tryBeginOta();
+    void finishOta() { updating = false; }
     bool isAutotuning() const;
     bool isReady() const;
     bool isVolumetricAvailable() const;
@@ -315,7 +317,7 @@ class Controller {
     unsigned long lastAction = 0;
     bool loaded = false;
     std::atomic<bool> updating{false};
-    bool autotuning = false;
+    std::atomic<bool> autotuning{false};
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and
     // acted on in loop(): doing server/socket/mDNS start-stop in that small-stack

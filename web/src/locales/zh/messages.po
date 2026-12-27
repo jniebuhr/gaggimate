@@ -339,6 +339,10 @@ msgstr "全部萃取"
 msgid "Alt Relay / SSR2 Function"
 msgstr "备用继电器 / SSR2 功能"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "An update is in progress. Try changing the channel again afterwards."
+msgstr "更新正在进行中。请在更新完成后重试切换频道。"
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Analysis complete."
 msgstr "分析完成。"

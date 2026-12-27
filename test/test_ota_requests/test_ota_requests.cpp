@@ -65,11 +65,16 @@ static void test_channel_waits_for_idle_and_blocks_start_until_checked() {
     TEST_ASSERT_FALSE(requests.start(Target::Both));
     requests.finish();
     TEST_ASSERT_TRUE(requests.start(Target::Display));
-    requests.settings(Channel::Latest);
+    TEST_ASSERT_FALSE(requests.settings(Channel::Latest));
+    TEST_ASSERT_TRUE(requests.settings(Channel::Unchanged));
     auto job = requests.take(true);
     TEST_ASSERT_TRUE(job.target == Target::Display);
     TEST_ASSERT_TRUE(job.channel == Channel::Unchanged);
     TEST_ASSERT_TRUE(job.status);
+    TEST_ASSERT_FALSE(requests.settings(Channel::Nightly));
+    requests.finish();
+    TEST_ASSERT_TRUE(requests.settings(Channel::Latest));
+    TEST_ASSERT_TRUE(requests.take(true).channel == Channel::Latest);
 }
 
 static void test_busy_machine_does_not_flash_later() {

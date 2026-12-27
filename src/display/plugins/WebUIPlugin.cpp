@@ -80,7 +80,7 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
             response["error"] = "device_identity_unavailable";
         wsHandler.sendJson(clientId, response);
     });
-    wsHandler.onOtaSettings([this](JsonDocument &request) { handleOTASettings(request); });
+    wsHandler.onOtaSettings([this](uint32_t clientId, JsonDocument &request) { handleOTASettings(clientId, request); });
     wsHandler.onOtaStart([this](JsonDocument &request) { handleOTAStart(request); });
     wsHandler.setUpdateAvailableProvider([this] { return ota->isUpdateAvailable() || ota->isUpdateAvailable(true); });
 
@@ -95,8 +95,7 @@ void WebUIPlugin::loop() {
     if (!serverRunning)
         return;
 
-    const bool idle = !controller->isActive();
-    const auto requests = otaRequests.take(idle);
+    const auto requests = otaRequests.take(!controller->isActive() && !controller->isAutotuning());
     using Target = OtaRequests::Target;
     if (requests.target != Target::None) {
         const bool display = requests.target != Target::Controller;
@@ -107,10 +106,14 @@ void WebUIPlugin::loop() {
             component = "controller";
         else if (requests.target == Target::Display)
             component = "display";
-        pluginManager->trigger("ota:update:start", "component", component);
-        ota->update(board, display, controller->getClientController()->getOtaSender());
-        pluginManager->trigger("ota:update:end");
+        if (controller->tryBeginOta()) {
+            pluginManager->trigger("ota:update:start", "component", component);
+            ota->update(board, display, controller->getClientController()->getOtaSender());
+            pluginManager->trigger("ota:update:end");
+            controller->finishOta();
+        }
         otaRequests.finish();
+        updateOTAStatus();
     }
 
     const bool changeChannel = requests.channel != OtaRequests::Channel::Unchanged;
@@ -118,17 +121,19 @@ void WebUIPlugin::loop() {
         const bool latest = requests.channel == OtaRequests::Channel::Latest;
         controller->getSettings().setOTAChannel(latest ? "latest" : "nightly");
         ota->setReleaseUrl(RELEASE_URL + (latest ? "latest" : "tag/nightly"));
+        lastUpdateCheck = 0;
     }
     const unsigned long now = millis();
-    // Never block a running brew/steam/grind with a TLS handshake.
-    if (idle && (changeChannel || lastUpdateCheck == 0 || now - lastUpdateCheck > UPDATE_CHECK_INTERVAL)) {
+    // A process may have started since take(), especially after an update returned.
+    if ((lastUpdateCheck == 0 || now - lastUpdateCheck > UPDATE_CHECK_INTERVAL) && !controller->isActive() &&
+        !controller->isAutotuning() && !controller->isUpdating()) {
         ota->checkForUpdates();
-        if (changeChannel)
+        if (otaRequests.channelPending())
             otaRequests.finish();
         pluginManager->trigger("ota:update:status", "value", ota->isUpdateAvailable() || ota->isUpdateAvailable(true));
         lastUpdateCheck = now;
         updateOTAStatus();
-    } else if (requests.status) {
+    } else if (requests.status && requests.target == Target::None) {
         updateOTAStatus();
     }
     wsHandler.loop(now);
@@ -323,7 +328,7 @@ void WebUIPlugin::stop() {
     ESP_LOGI("WebUIPlugin", "WebUIPlugin stopped (wifi disconnected)");
 }
 
-void WebUIPlugin::handleOTASettings(JsonDocument &request) {
+void WebUIPlugin::handleOTASettings(uint32_t clientId, JsonDocument &request) {
     using Channel = OtaRequests::Channel;
     Channel channel = Channel::Unchanged;
     if (request["update"].as<bool>()) {
@@ -332,7 +337,12 @@ void WebUIPlugin::handleOTASettings(JsonDocument &request) {
         else if (request["channel"] == "nightly")
             channel = Channel::Nightly;
     }
-    otaRequests.settings(channel);
+    if (!otaRequests.settings(channel)) {
+        JsonDocument response(&psramAllocator);
+        response["tp"] = "res:ota-settings";
+        response["error"] = "update_in_progress";
+        wsHandler.sendJson(clientId, response);
+    }
 }
 
 void WebUIPlugin::handleOTAStart(JsonDocument &request) {

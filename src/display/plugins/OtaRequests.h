@@ -13,11 +13,14 @@ class OtaRequests {
         bool status = false;
     };
 
-    void settings(Channel channel) {
+    bool settings(Channel channel) {
         std::lock_guard<std::mutex> lock(mutex);
+        if (channel != Channel::Unchanged && updating)
+            return false; // A successful flash reboots before a deferred change could be applied.
         pending.status = true;
-        if (channel != Channel::Unchanged && !updating)
+        if (channel != Channel::Unchanged)
             pending.channel = channel;
+        return true;
     }
 
     bool start(Target target) {
