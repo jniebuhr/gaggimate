@@ -366,6 +366,8 @@ components:
             type: boolean
           channel:
             type: string
+            enum: [latest, nightly]
+            description: Channel changes are applied when the machine is idle.
         required: [tp]
     OtaStartRequest:
       payload:
@@ -376,6 +378,10 @@ components:
             enum: ['req:ota-start']
           cp:
             type: string
+            enum: [display, controller, both, '']
+            description: |
+              Omitted or empty means both. Starts during an active process, a channel
+              change or another update are ignored, not queued for later.
         required: [tp]
     AutotuneStartRequest:
       payload:
