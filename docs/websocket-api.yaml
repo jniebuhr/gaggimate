@@ -6,7 +6,9 @@ info:
     This document describes the WebSocket interface exposed by the
     GaggiMate display firmware. Clients connect to `/ws` using the
     `ws://` or `wss://` protocol. Messages are JSON objects containing
-    a `tp` field that specifies the type of message.
+    a `tp` field that specifies the type of message. Incoming text messages
+    are limited to 65536 bytes of UTF-8 JSON across all frames. Oversized
+    messages close the connection with code 1009.
 servers:
   production:
     url: '{protocol}://{host}/ws'
