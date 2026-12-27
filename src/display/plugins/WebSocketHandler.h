@@ -4,8 +4,13 @@
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
 #include <display/util/PsramAllocator.h>
+#include <display/util/PsramStlAllocator.h>
 #include <functional>
 #include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 constexpr size_t STATUS_PERIOD = 500;
@@ -30,7 +35,7 @@ class WebSocketHandler {
 
     void cleanupClients() { ws.cleanupClients(); }
     void closeAll() { ws.closeAll(); }
-    bool hasClients() { return !ws.getClients().empty(); }
+    bool hasClients() { return ws.count() != 0; }
     void broadcastJson(JsonDocument &doc);
     void sendJson(uint32_t clientId, JsonDocument &doc);
 
@@ -48,8 +53,7 @@ class WebSocketHandler {
     void setUpdateAvailableProvider(std::function<bool()> provider) { updateAvailableProvider = std::move(provider); }
 
   private:
-    void handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data,
-                             size_t len);
+    void handleWebSocketData(uint32_t cid, const AwsFrameInfo &info, const uint8_t *data, size_t len);
     void handleAutotuneStart(uint32_t clientId, JsonDocument &request);
     void handleProfileRequest(uint32_t clientId, JsonDocument &request);
     void handleFlushStart(uint32_t clientId, JsonDocument &request);
@@ -59,6 +63,11 @@ class WebSocketHandler {
     void sendAutotuneResult();
     void sendAutotuneFailed();
 
+    // Disconnect can run on the cleanup task, not just the AsyncTCP task.
+    using PsramString = std::basic_string<char, std::char_traits<char>, PsramStlAllocator<char>>;
+    std::mutex rxMutex;
+    std::unordered_map<uint32_t, PsramString> rxBuffers;
+    AsyncWebSocketSharedBuffer lastStateBuffer; // Access via atomic_load/store across connect and loop.
     AsyncWebSocket ws;
     Controller *controller = nullptr;
     PluginManager *pluginManager = nullptr;
@@ -73,7 +82,7 @@ class WebSocketHandler {
     long lastStateSent = 0;
     long lastCleanup = 0;
     unsigned long lastHardwareScaleDiagnostic = 0;
-    AsyncWebSocketSharedBuffer lastStateBuffer; // last slow-state frame, replayed to new clients
+
     float currentBluetoothWeight = 0.0f;
     float currentActiveWeight = 0.0f;
     // Reused for every 500ms status broadcast. Allocating a fresh JsonDocument

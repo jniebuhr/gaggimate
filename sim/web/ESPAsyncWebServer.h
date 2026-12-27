@@ -135,7 +135,7 @@ class AsyncWebSocket {
     void textAll(AsyncWebSocketSharedBuffer buffer);
     void cleanupClients() {}
     void closeAll();
-    const std::vector<AsyncWebSocketClient *> &getClients() const { return _clients; }
+    size_t count() const { return _clients.size(); }
 
     // Used by the server implementation.
     AwsEventHandler _handler;
