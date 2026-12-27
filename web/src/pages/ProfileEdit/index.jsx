@@ -112,19 +112,20 @@ export function ProfileEdit() {
   const onSave = useCallback(
     async data => {
       setSaving(true);
-      console.log(data);
-      const response = await apiService.request({ tp: 'req:profiles:save', profile: data });
-      if (response?.error) {
-        // Rejected by the machine: keep the form as the user left it and stay on the page
+      try {
+        const response = await apiService.request({ tp: 'req:profiles:save', profile: data });
+        if (response.error) throw new Error(response.error);
+        setData(response.profile);
+        await invalidateProfiles();
+        location.route('/profiles');
+      } catch (error) {
+        const message = error instanceof RangeError ? t`Profile is too large.` : error.message;
+        window.alert(t`Save failed: ${message}`);
+      } finally {
         setSaving(false);
-        return;
       }
-      setData(response.profile);
-      await invalidateProfiles();
-      setSaving(false);
-      location.route('/profiles');
     },
-    [apiService, params.id, location, invalidateProfiles],
+    [apiService, location, invalidateProfiles, t],
   );
   const onConvert = useCallback(() => {
     setData({

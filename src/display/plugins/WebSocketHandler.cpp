@@ -191,8 +191,6 @@ void WebSocketHandler::loop(unsigned long now) {
 }
 
 void WebSocketHandler::handleWebSocketData(uint32_t cid, const AwsFrameInfo &info, const uint8_t *data, size_t len) {
-    if (info.message_opcode == WS_BINARY)
-        return;
     PsramString buf;
     Message::Result result;
     {
@@ -200,7 +198,9 @@ void WebSocketHandler::handleWebSocketData(uint32_t cid, const AwsFrameInfo &inf
         auto it = rxBuffers.find(cid);
         if (it == rxBuffers.end())
             return; // Cleanup already disconnected this client.
-        result = it->second.append(info.opcode == WS_CONTINUATION, info.final, info.index, info.len, data, len, buf);
+        result = info.message_opcode == WS_BINARY
+                     ? it->second.ignoreBinary()
+                     : it->second.append(info.opcode == WS_CONTINUATION, info.final, info.index, info.len, data, len, buf);
     }
     // Sending or closing may re-enter disconnect. Never hold rxMutex across either.
     if (result == Message::Result::Pending)

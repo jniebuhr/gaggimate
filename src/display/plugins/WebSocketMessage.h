@@ -9,6 +9,13 @@ template <class Buffer> class WebSocketMessage {
     static constexpr size_t maxBytes = 64 * 1024;
     enum class Result { Pending, Complete, Invalid, TooLarge };
 
+    Result ignoreBinary() {
+        // Binary messages are unsupported, but may not interrupt a fragmented text message.
+        if (remaining || expectingContinuation)
+            return reject(Result::Invalid);
+        return Result::Pending;
+    }
+
     Result append(bool continuation, bool isFinal, uint64_t index, uint64_t frameLength, const uint8_t *data, size_t len,
                   Buffer &complete) {
         if (index == 0) {

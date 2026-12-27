@@ -57,8 +57,21 @@ static void test_invalid_sequences_and_recovery() {
     TEST_ASSERT_EQUAL_STRING("z", out.c_str());
 }
 
+static void test_binary_must_not_interrupt_text() {
+    Message msg;
+    std::string out;
+    TEST_ASSERT_TRUE(msg.ignoreBinary() == Result::Pending);
+    TEST_ASSERT_TRUE(feed(msg, false, false, 0, 1, "a", out) == Result::Pending);
+    TEST_ASSERT_TRUE(msg.ignoreBinary() == Result::Invalid);
+    TEST_ASSERT_TRUE(feed(msg, true, true, 0, 1, "b", out) == Result::Invalid);
+    TEST_ASSERT_TRUE(out.empty());
+    TEST_ASSERT_TRUE(feed(msg, false, true, 0, 1, "c", out) == Result::Complete);
+    TEST_ASSERT_EQUAL_STRING("c", out.c_str());
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(test_binary_must_not_interrupt_text);
     RUN_TEST(test_interleaved_clients_and_split_frames);
     RUN_TEST(test_message_limit_across_frames);
     RUN_TEST(test_invalid_sequences_and_recovery);

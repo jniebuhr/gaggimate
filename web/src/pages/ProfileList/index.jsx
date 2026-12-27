@@ -1033,14 +1033,16 @@ export function ProfileList() {
           delete copy.favorite;
           copy.label = `${original.label} Copy`;
           try {
-            await apiService.request({ tp: 'req:profiles:save', profile: copy });
-          } catch {
-            // Resynced below.
+            const response = await apiService.request({ tp: 'req:profiles:save', profile: copy });
+            if (response.error) throw new Error(response.error);
+          } catch (error) {
+            const message = error instanceof RangeError ? t`Profile is too large.` : error.message;
+            window.alert(t`Save failed: ${message}`);
           }
         }
         await invalidateProfiles();
       }),
-    [apiService, invalidateProfiles, withPending],
+    [apiService, invalidateProfiles, withPending, t],
   );
 
   const onExport = useCallback(async () => {
@@ -1066,17 +1068,30 @@ export function ProfileList() {
           setLoading(true);
           try {
             const profiles = parseProfile(result);
+            const failures = [];
             for (const { image, ...p } of profiles) {
-              const response = await apiService.request({ tp: 'req:profiles:save', profile: p });
-              const id = response?.profile?.id;
-              if (image && id && machine.value.capabilities.sdCard) {
-                await importProfileImage(id, image).catch(() => {});
+              try {
+                const response = await apiService.request({ tp: 'req:profiles:save', profile: p });
+                if (response.error) throw new Error(response.error);
+                const id = response.profile?.id;
+                if (image && id && machine.value.capabilities.sdCard) {
+                  await importProfileImage(id, image).catch(() => {});
+                }
+              } catch (error) {
+                const reason =
+                  error instanceof RangeError ? t`Profile is too large.` : error.message;
+                failures.push(`${p.label}: ${reason}`);
               }
             }
+            if (failures.length) {
+              const message = failures.join('\n');
+              window.alert(t`Save failed: ${message}`);
+            }
           } catch {
-            // Individual save errors are surfaced by WS timeout; continue to reload list.
+            window.alert(t`Import failed. Please check the file format.`);
+          } finally {
+            await invalidateProfiles();
           }
-          await invalidateProfiles();
         }
       };
       reader.readAsText(file);
