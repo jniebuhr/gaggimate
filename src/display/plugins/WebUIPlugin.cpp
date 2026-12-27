@@ -102,7 +102,11 @@ void WebUIPlugin::loop() {
         const bool display = requests.target != Target::Controller;
         const bool board = requests.target != Target::Display;
         // The controller uses the component name to prioritize BLE vs Wi-Fi. Empty means both.
-        const String component = !display ? "controller" : !board ? "display" : "";
+        String component;
+        if (requests.target == Target::Controller)
+            component = "controller";
+        else if (requests.target == Target::Display)
+            component = "display";
         pluginManager->trigger("ota:update:start", "component", component);
         ota->update(board, display, controller->getClientController()->getOtaSender());
         pluginManager->trigger("ota:update:end");

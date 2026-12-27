@@ -1,11 +1,16 @@
 #include <display/plugins/OtaRequests.h>
+#include <initializer_list>
 #include <unity.h>
 
 using Target = OtaRequests::Target;
 using Channel = OtaRequests::Channel;
 
-void setUp() {}
-void tearDown() {}
+void setUp() {
+    // Each test constructs its own request queue.
+}
+void tearDown() {
+    // The local queue is destroyed when the test returns.
+}
 
 static void test_target_cannot_be_overwritten_or_replayed() {
     OtaRequests requests;
