@@ -302,7 +302,7 @@ export function SystemTab() {
     const listenerId = apiService.on('res:ota-settings', msg => {
       setFormData(msg);
       setIsLoading(false);
-      setSubmitting(false);
+      setSubmitting(Boolean(msg.channelPending));
     });
     return () => {
       apiService.off('res:ota-settings', listenerId);
@@ -392,7 +392,12 @@ export function SystemTab() {
               <Trans>Update Channel</Trans>
             </label>
             <div className='mb-2 flex w-full items-center gap-2'>
-              <select id='channel' name='channel' className='select select-bordered grow'>
+              <select
+                id='channel'
+                name='channel'
+                className='select select-bordered grow'
+                disabled={submitting}
+              >
                 <option value='latest' selected={formData.channel === 'latest'}>
                   {t({ message: 'Stable', context: 'update channel' })}
                 </option>
@@ -401,9 +406,15 @@ export function SystemTab() {
                 </option>
               </select>
               <button type='submit' className='btn btn-secondary' disabled={submitting}>
+                {submitting && <span className='loading loading-spinner loading-sm' />}
                 <Trans>Save Channel & Refresh</Trans>
               </button>
             </div>
+            {formData.channelPending && (
+              <p role='status' className='text-sm'>
+                <Trans>The channel will refresh when the machine is idle.</Trans>
+              </p>
+            )}
           </div>
         </form>
 

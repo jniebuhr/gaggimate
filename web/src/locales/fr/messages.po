@@ -5727,6 +5727,10 @@ msgstr "La chaudière a atteint la température d'extraction."
 msgid "The boiler will heat at full power until its temperature inflection is detected, then the SIMC tuning rule derives PID gains. Typically 1–3 minutes depending on machine."
 msgstr "La chaudière chauffe à pleine puissance jusqu'à détecter le point d'inflexion de sa température, puis la règle de réglage SIMC calcule les gains PID. Généralement 1 à 3 minutes selon la machine."
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The channel will refresh when the machine is idle."
+msgstr "Le canal sera actualisé lorsque la machine sera au repos."
+
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "The chart is not shown for utility profiles"
 msgstr "Le graphique ne s’affiche pas pour les profils utilitaires"

@@ -1,5 +1,6 @@
 #include "GitHubOTA.h"
 #include "EspHttpTransport.h"
+#include "ReleaseVersion.h"
 #include "ResumableDownloader.h"
 #include "ca_bundle.h"
 #include "common.h"
@@ -51,10 +52,7 @@ void GitHubOTA::checkForUpdates() {
         url.replace("tag", "download");
         version = get_updated_version_via_txt_file(_wifi_client, url);
     }
-    const int first = version.indexOf('.');
-    const int second = version.indexOf('.', first + 1);
-    if (!url.startsWith("https://") || !version.startsWith("v") || first < 2 || second <= first + 1 ||
-        second + 1 >= static_cast<int>(version.length())) {
+    if (!url.startsWith("https://") || !ota::validReleaseVersion({version.c_str(), version.length()})) {
         ESP_LOGW(TAG, "No valid HTTPS release and version found");
         return;
     }

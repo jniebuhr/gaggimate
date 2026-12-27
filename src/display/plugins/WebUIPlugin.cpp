@@ -978,6 +978,7 @@ void WebUIPlugin::updateOTAStatus() {
     doc["displayAPAddress"] = apMode ? WiFi.softAPIP().toString() : "";
     doc["latestVersion"] = ota->getCurrentVersion();
     doc["channel"] = settings.getOTAChannel();
+    doc["channelPending"] = otaRequests.channelPending();
     doc["updating"] = controller->isUpdating();
     // LittleFS usage metrics
     {

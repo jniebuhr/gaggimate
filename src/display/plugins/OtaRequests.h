@@ -50,6 +50,11 @@ class OtaRequests {
         return result;
     }
 
+    bool channelPending() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return changingChannel || pending.channel != Channel::Unchanged;
+    }
+
     void finish() {
         std::lock_guard<std::mutex> lock(mutex);
         updating = false;
