@@ -1,5 +1,4 @@
 #include "WebSocketHandler.h"
-#include <esp_timer.h>
 #include <algorithm>
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
@@ -10,6 +9,7 @@
 #include <display/plugins/ShotHistoryPlugin.h>
 #include <display/util/PsramWsBuffer.h>
 #include <display/util/mathutils.h>
+#include <esp_timer.h>
 #include <vector>
 
 // Serialize a JsonDocument straight into a PSRAM-backed WebSocket message
@@ -128,10 +128,12 @@ void WebSocketHandler::setup(Controller *_controller, PluginManager *_pluginMana
     });
 
     // Subscribe to the selected scale (hardware, Bluetooth, or estimation).
-    pluginManager->on("controller:volumetric-measurement:active:change",
-                      [this](Event const &event) { this->currentActiveWeight = event.getFloat("value"); });
-    pluginManager->on("controller:volumetric-measurement:bluetooth:change",
-                      [this](Event const &event) { this->currentBluetoothWeight = event.getFloat("value"); });
+    pluginManager->on("controller:volumetric-measurement:active:change", [this](Event const &event) {
+        currentActiveWeight.store(event.getFloat("value"), std::memory_order_relaxed);
+    });
+    pluginManager->on("controller:volumetric-measurement:bluetooth:change", [this](Event const &event) {
+        currentBluetoothWeight.store(event.getFloat("value"), std::memory_order_relaxed);
+    });
 }
 
 void WebSocketHandler::attach(AsyncWebServer &server) {
@@ -191,27 +193,24 @@ void WebSocketHandler::loop(unsigned long now) {
 }
 
 void WebSocketHandler::handleWebSocketData(uint32_t cid, const AwsFrameInfo &info, const uint8_t *data, size_t len) {
+    if (info.message_opcode == WS_BINARY)
+        return;
     PsramString buf;
+    Message::Result result;
     {
         std::lock_guard<std::mutex> lock(rxMutex);
         auto it = rxBuffers.find(cid);
         if (it == rxBuffers.end())
             return; // Cleanup already disconnected this client.
-        auto &pending = it->second;
-        if (info.index == 0) {
-            pending.clear();
-            if (info.len <= 64 * 1024)
-                pending.reserve(info.len);
-        }
-        if (len)
-            pending.append(reinterpret_cast<const char *>(data), len);
-        if (!info.final || info.index + len != info.len)
-            return;
-        // Dispatch can send replies and re-enter disconnect. Never hold rxMutex across it.
-        buf.swap(pending);
+        result = it->second.append(info.opcode == WS_CONTINUATION, info.final, info.index, info.len, data, len, buf);
     }
-    if (info.opcode != WS_TEXT)
+    // Sending or closing may re-enter disconnect. Never hold rxMutex across either.
+    if (result == Message::Result::Pending)
         return;
+    if (result != Message::Result::Complete) {
+        ws.close(cid, result == Message::Result::TooLarge ? 1009 : 1002);
+        return;
+    }
 
     ESP_LOGV("WebSocketHandler", "Received request: %.*s", (int)buf.size(), buf.c_str());
     JsonDocument doc(&psramAllocator);
@@ -470,13 +469,13 @@ void WebSocketHandler::publishState(unsigned long now) {
 
     auto buffer = toWsBuffer(doc);
     const auto previous = std::atomic_load(&lastStateBuffer);
-    const bool unchanged = previous && previous->size() == buffer->size() &&
-                           memcmp(previous->data(), buffer->data(), buffer->size()) == 0;
+    const bool unchanged =
+        previous && previous->size() == buffer->size() && memcmp(previous->data(), buffer->data(), buffer->size()) == 0;
     if (unchanged && now - lastStateSent < STATE_RESEND_PERIOD)
         return;
     std::atomic_store(&lastStateBuffer, buffer);
     lastStateSent = now;
-    ws.textAll(buffer);
+    broadcastBuffer(buffer);
 }
 
 // Fast part of evt:status, every STATUS_PERIOD: live readings plus the process progress.
@@ -506,8 +505,8 @@ void WebSocketHandler::publishTelemetry() {
     }
     statusDoc["rtx"] = controller->getClientController()->getRetransmits(); // comms frames resent since boot
     const bool bleConnected = BLEScales.isConnected();
-    statusDoc["bw"] = bleConnected ? this->currentBluetoothWeight : 0; // current bluetooth weight
-    statusDoc["cw"] = this->currentActiveWeight;
+    statusDoc["bw"] = bleConnected ? currentBluetoothWeight.load(std::memory_order_relaxed) : 0.0f;
+    statusDoc["cw"] = currentActiveWeight.load(std::memory_order_relaxed);
     for (auto &provider : statusProviders)
         provider(statusDoc);
     // Explicit null/zero so merging clients drop a finished process instead of keeping the last one.
@@ -576,7 +575,21 @@ void WebSocketHandler::broadcastJson(JsonDocument &doc) {
     if (!hasClients()) {
         return;
     }
-    ws.textAll(toWsBuffer(doc));
+    broadcastBuffer(toWsBuffer(doc));
+}
+
+void WebSocketHandler::broadcastBuffer(const AsyncWebSocketSharedBuffer &buffer) {
+    // A full queue can synchronously remove the current client during textAll's list traversal.
+    // Snapshot IDs only; text(id, ...) looks up each still-connected client under the server lock.
+    std::vector<uint32_t> ids;
+    {
+        std::lock_guard<std::mutex> lock(rxMutex);
+        ids.reserve(rxBuffers.size());
+        for (const auto &entry : rxBuffers)
+            ids.push_back(entry.first);
+    }
+    for (auto id : ids)
+        ws.text(id, buffer);
 }
 
 void WebSocketHandler::sendAutotuneResult() {

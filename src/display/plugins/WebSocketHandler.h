@@ -1,8 +1,10 @@
 #ifndef WEBSOCKETHANDLER_H
 #define WEBSOCKETHANDLER_H
 
+#include "WebSocketMessage.h"
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
+#include <atomic>
 #include <display/util/PsramAllocator.h>
 #include <display/util/PsramStlAllocator.h>
 #include <functional>
@@ -58,6 +60,7 @@ class WebSocketHandler {
     void handleProfileRequest(uint32_t clientId, JsonDocument &request);
     void handleFlushStart(uint32_t clientId, JsonDocument &request);
     void handleFlushStop(uint32_t clientId, JsonDocument &request);
+    void broadcastBuffer(const AsyncWebSocketSharedBuffer &buffer);
     void publishState(unsigned long now);
     void publishTelemetry();
     void sendAutotuneResult();
@@ -66,7 +69,8 @@ class WebSocketHandler {
     // Disconnect can run on the cleanup task, not just the AsyncTCP task.
     using PsramString = std::basic_string<char, std::char_traits<char>, PsramStlAllocator<char>>;
     std::mutex rxMutex;
-    std::unordered_map<uint32_t, PsramString> rxBuffers;
+    using Message = WebSocketMessage<PsramString>;
+    std::unordered_map<uint32_t, Message> rxBuffers;
     AsyncWebSocketSharedBuffer lastStateBuffer; // Access via atomic_load/store across connect and loop.
     AsyncWebSocket ws;
     Controller *controller = nullptr;
@@ -83,8 +87,8 @@ class WebSocketHandler {
     long lastCleanup = 0;
     unsigned long lastHardwareScaleDiagnostic = 0;
 
-    float currentBluetoothWeight = 0.0f;
-    float currentActiveWeight = 0.0f;
+    std::atomic<float> currentBluetoothWeight{0.0f};
+    std::atomic<float> currentActiveWeight{0.0f};
     // Reused for every 500ms status broadcast. Allocating a fresh JsonDocument
     // each tick was a major contributor to internal-heap fragmentation
     // (device reports 33%+ fragmentation, causing AsyncTCP buffer allocs to
