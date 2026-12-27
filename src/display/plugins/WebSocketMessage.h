@@ -9,7 +9,7 @@ template <class Buffer> class WebSocketMessage {
     static constexpr size_t maxBytes = 64 * 1024;
     enum class Result { Pending, Complete, Invalid, TooLarge };
 
-    Result append(bool continuation, bool final, uint64_t index, uint64_t frameLength, const uint8_t *data, size_t len,
+    Result append(bool continuation, bool isFinal, uint64_t index, uint64_t frameLength, const uint8_t *data, size_t len,
                   Buffer &complete) {
         if (index == 0) {
             if (remaining || continuation != expectingContinuation)
@@ -27,8 +27,8 @@ template <class Buffer> class WebSocketMessage {
         remaining -= len;
         if (remaining)
             return Result::Pending;
-        expectingContinuation = !final;
-        if (!final)
+        expectingContinuation = !isFinal;
+        if (!isFinal)
             return Result::Pending;
         complete.swap(pending);
         return Result::Complete;

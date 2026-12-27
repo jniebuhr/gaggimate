@@ -56,6 +56,8 @@ class WebSocketHandler {
 
   private:
     void handleWebSocketData(uint32_t cid, const AwsFrameInfo &info, const uint8_t *data, size_t len);
+    void dispatchRequest(uint32_t cid, JsonDocument &doc);
+    void handleControlRequest(uint32_t cid, const String &msgType, JsonDocument &doc);
     void handleAutotuneStart(uint32_t clientId, JsonDocument &request);
     void handleProfileRequest(uint32_t clientId, JsonDocument &request);
     void handleFlushStart(uint32_t clientId, JsonDocument &request);

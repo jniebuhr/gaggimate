@@ -5,17 +5,23 @@
 using Message = WebSocketMessage<std::string>;
 using Result = Message::Result;
 
-void setUp() {}
-void tearDown() {}
+void setUp() {
+    // Each test creates its own message buffers.
+}
+void tearDown() {
+    // Local buffers are released when the test returns.
+}
 
-static Result feed(Message &msg, bool continuation, bool final, size_t index, size_t total, const std::string &bytes,
+static Result feed(Message &msg, bool continuation, bool isFinal, size_t index, size_t total, const std::string &bytes,
                    std::string &out) {
-    return msg.append(continuation, final, index, total, reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size(), out);
+    return msg.append(continuation, isFinal, index, total, reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size(), out);
 }
 
 static void test_interleaved_clients_and_split_frames() {
-    Message a, b;
-    std::string first, second;
+    Message a;
+    Message b;
+    std::string first;
+    std::string second;
     TEST_ASSERT_TRUE(feed(a, false, false, 0, 3, "ab", first) == Result::Pending);
     TEST_ASSERT_TRUE(feed(b, false, true, 0, 1, "x", second) == Result::Complete);
     TEST_ASSERT_TRUE(feed(a, false, false, 2, 3, "c", first) == Result::Pending);
