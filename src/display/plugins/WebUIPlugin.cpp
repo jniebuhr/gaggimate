@@ -363,7 +363,7 @@ void WebUIPlugin::handleOTAStart(JsonDocument &request) {
         target = Target::Display;
     else if (request["cp"].isNull() || request["cp"] == "" || request["cp"] == "both")
         target = Target::Both;
-    if (!otaRequests.start(target))
+    if (!otaRequests.start(target, !controller->isActive() && !controller->isAutotuning()))
         ESP_LOGW("WebUIPlugin", "Ignoring invalid or conflicting OTA start request");
 }
 

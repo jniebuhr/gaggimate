@@ -42,12 +42,12 @@ static void test_deferred_channel_stays_pending_across_status_queries() {
 
 static void test_target_cannot_be_overwritten_or_replayed() {
     OtaRequests requests;
-    TEST_ASSERT_FALSE(requests.start(Target::None));
+    TEST_ASSERT_FALSE(requests.start(Target::None, true));
     for (auto target : {Target::Controller, Target::Display, Target::Both}) {
-        TEST_ASSERT_TRUE(requests.start(target));
-        TEST_ASSERT_FALSE(requests.start(Target::Both));
+        TEST_ASSERT_TRUE(requests.start(target, true));
+        TEST_ASSERT_FALSE(requests.start(Target::Both, true));
         TEST_ASSERT_TRUE(requests.take(true).target == target);
-        TEST_ASSERT_FALSE(requests.start(Target::Display));
+        TEST_ASSERT_FALSE(requests.start(Target::Display, true));
         TEST_ASSERT_TRUE(requests.take(true).target == Target::None);
         requests.finish();
     }
@@ -60,11 +60,11 @@ static void test_channel_waits_for_idle_and_blocks_start_until_checked() {
     auto busy = requests.take(false);
     TEST_ASSERT_TRUE(busy.status);
     TEST_ASSERT_TRUE(busy.channel == Channel::Unchanged);
-    TEST_ASSERT_FALSE(requests.start(Target::Both));
+    TEST_ASSERT_FALSE(requests.start(Target::Both, true));
     TEST_ASSERT_TRUE(requests.take(true).channel == Channel::Nightly);
-    TEST_ASSERT_FALSE(requests.start(Target::Both));
+    TEST_ASSERT_FALSE(requests.start(Target::Both, true));
     requests.finish();
-    TEST_ASSERT_TRUE(requests.start(Target::Display));
+    TEST_ASSERT_TRUE(requests.start(Target::Display, true));
     TEST_ASSERT_FALSE(requests.settings(Channel::Latest));
     TEST_ASSERT_TRUE(requests.settings(Channel::Unchanged));
     auto job = requests.take(true);
@@ -79,12 +79,17 @@ static void test_channel_waits_for_idle_and_blocks_start_until_checked() {
 
 static void test_busy_machine_does_not_flash_later() {
     OtaRequests requests;
-    TEST_ASSERT_TRUE(requests.start(Target::Both));
+    TEST_ASSERT_FALSE(requests.start(Target::Both, false));
+    const auto idle = requests.take(true);
+    TEST_ASSERT_TRUE(idle.target == Target::None);
+    TEST_ASSERT_TRUE(idle.status);
+
+    TEST_ASSERT_TRUE(requests.start(Target::Both, true));
     const auto busy = requests.take(false);
     TEST_ASSERT_TRUE(busy.target == Target::None);
     TEST_ASSERT_TRUE(busy.status);
     TEST_ASSERT_TRUE(requests.take(true).target == Target::None);
-    TEST_ASSERT_TRUE(requests.start(Target::Controller));
+    TEST_ASSERT_TRUE(requests.start(Target::Controller, true));
 }
 
 int main() {

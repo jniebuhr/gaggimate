@@ -23,11 +23,16 @@ class OtaRequests {
         return true;
     }
 
-    bool start(Target target) {
+    bool start(Target target, bool idle) {
         std::lock_guard<std::mutex> lock(mutex);
         // Never start from a cached release while changing channels.
         if (target == Target::None || updating || changingChannel || pending.channel != Channel::Unchanged)
             return false;
+        // The process may finish before the loop calls take(). Only queue a status reply.
+        if (!idle) {
+            pending.status = true;
+            return false;
+        }
         pending.target = target;
         updating = true;
         return true;
