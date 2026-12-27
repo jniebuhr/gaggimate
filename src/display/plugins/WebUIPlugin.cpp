@@ -91,6 +91,7 @@ void WebUIPlugin::loop() {
     if (controllerReadyPending.exchange(false)) {
         ota->setControllerVersion(controller->getSystemInfo().version);
         ota->init();
+        controllerOtaReady = true;
     }
     if (!serverRunning)
         return;
@@ -106,7 +107,7 @@ void WebUIPlugin::loop() {
             component = "controller";
         else if (requests.target == Target::Display)
             component = "display";
-        if (controller->tryBeginOta()) {
+        if ((!board || controllerOtaReady) && controller->tryBeginOta()) {
             pluginManager->trigger("ota:update:start", "component", component);
             ota->update(board, display, controller->getClientController()->getOtaSender());
             pluginManager->trigger("ota:update:end");
@@ -329,6 +330,14 @@ void WebUIPlugin::stop() {
 }
 
 void WebUIPlugin::handleOTASettings(uint32_t clientId, JsonDocument &request) {
+    // The machine picker has a short deadline. Its version probe needs no mutable OTA state.
+    if (request["versionOnly"].as<bool>()) {
+        JsonDocument response(&psramAllocator);
+        response["tp"] = "res:ota-settings";
+        response["displayVersion"] = BUILD_GIT_VERSION;
+        wsHandler.sendJson(clientId, response);
+        return;
+    }
     using Channel = OtaRequests::Channel;
     Channel channel = Channel::Unchanged;
     if (request["update"].as<bool>()) {

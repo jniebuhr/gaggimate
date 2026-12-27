@@ -416,9 +416,9 @@ export function SystemTab() {
               </button>
             </div>
             {formData.channelPending && (
-              <p role='status' className='text-sm'>
+              <output className='text-sm'>
                 <Trans>The channel will refresh when the machine is idle.</Trans>
-              </p>
+              </output>
             )}
           </div>
         </form>

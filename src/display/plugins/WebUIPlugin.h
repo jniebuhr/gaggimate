@@ -81,6 +81,7 @@ class WebUIPlugin : public Plugin {
     long lastDns = 0;
     OtaRequests otaRequests;
     std::atomic<bool> controllerReadyPending{false};
+    bool controllerOtaReady = false;
     bool apMode = false;
     bool serverRunning = false;
     bool pluginHooksRegistered = false;

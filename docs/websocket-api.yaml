@@ -370,6 +370,9 @@ components:
           tp:
             type: string
             enum: ['req:ota-settings']
+          versionOnly:
+            type: boolean
+            description: Reply directly with only the display version, ignoring channel and update fields.
           update:
             type: boolean
           channel:
