@@ -565,7 +565,8 @@ void Controller::setupWifi() {
             Serial.println("Timed out while connecting to WiFi");
         }
     }
-    if (WiFi.status() != WL_CONNECTED) {
+    bool radioReady = WiFi.status() == WL_CONNECTED;
+    if (!radioReady) {
         isApConnection = true;
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
@@ -574,7 +575,7 @@ void Controller::setupWifi() {
         WiFi.setAutoReconnect(false);
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);
-        WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
+        radioReady = WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
         WiFi.setTxPower(WIFI_POWER_19_5dBm);
         // Credentials block so headless users can read the AP login from serial.
         ESP_LOGI(LOG_TAG, "========================================");
@@ -591,6 +592,10 @@ void Controller::setupWifi() {
 
     pluginManager->on("ota:update:start", [this](Event const &) { this->updating = true; });
     pluginManager->on("ota:update:end", [this](Event const &) { this->updating = false; });
+
+    // A stored UUID can be read offline. Generating one requires entropy from the active Wi-Fi radio.
+    if (!identity.begin(radioReady))
+        ESP_LOGE(LOG_TAG, "Device identity unavailable; continuing without discovery ID");
 
     // STA path: STA_GOT_IP handler already set wifiConnectedPending; loop()
     // dispatches controller:wifi:connect from there. AP path has no STA_GOT_IP,
