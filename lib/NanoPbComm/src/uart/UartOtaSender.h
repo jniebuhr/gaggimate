@@ -18,7 +18,7 @@ class UartOtaSender : public OtaSender {
     void begin(); // hook the OTA channel; call once after the transport is set up
 
     bool isLinkUp() const override { return _transport.isConnected(); }
-    bool run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) override;
+    OtaResult run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) override;
 
   private:
     struct Response {

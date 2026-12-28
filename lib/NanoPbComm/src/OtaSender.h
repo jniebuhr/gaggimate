@@ -6,6 +6,12 @@
 #include <functional>
 
 // Display side of a controller firmware transfer; every link type brings its own implementation.
+enum class OtaResult {
+    SUCCESS,
+    REJECTED,
+    UNCONFIRMED,
+};
+
 class OtaSender {
   public:
     static constexpr size_t MD5_LEN = 16;
@@ -17,7 +23,7 @@ class OtaSender {
 
     virtual bool isLinkUp() const = 0;
     // Blocks the calling task until the controller accepted the whole image or the transfer failed.
-    virtual bool run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) = 0;
+    virtual OtaResult run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) = 0;
 };
 
 #endif // NANOPBCOMM_OTA_SENDER_H

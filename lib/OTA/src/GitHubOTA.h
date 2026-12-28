@@ -3,6 +3,7 @@
 
 #include "ControllerOTA.h"
 #include <WiFiClientSecure.h>
+#include <mutex>
 
 #include "semver.h"
 
@@ -12,6 +13,7 @@ constexpr uint8_t PHASE_DISPLAY_FS = 2;
 constexpr uint8_t PHASE_CONTROLLER_FW = 3;
 constexpr uint8_t PHASE_FINISHED = 4;
 constexpr uint8_t PHASE_FAILED = 5;
+constexpr uint8_t PHASE_UNCONFIRMED = 6;
 
 using phase_callback_t = std::function<void(uint8_t phase)>;
 using progress_callback_t = std::function<void(uint8_t phase, int progress)>;
@@ -28,6 +30,7 @@ class GitHubOTA {
     bool isUpdateAvailable(bool controller = false) const;
     String getCurrentVersion() const;
     void update(bool controller = true, bool display = true, OtaSender *controllerLink = nullptr);
+    bool flashLocalController(OtaSender *controllerLink);
     void setReleaseUrl(const String &release_url);
     void setControllerVersion(const String &controller_version);
 
@@ -51,6 +54,7 @@ class GitHubOTA {
     progress_callback_t _progress_callback = nullptr;
     bool _controller_update_required = false;
     bool _screen_update_required = false;
+    mutable std::mutex _state_mutex;
 };
 
 #endif

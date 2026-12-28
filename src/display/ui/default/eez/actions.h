@@ -2,6 +2,7 @@
 #define EEZ_LVGL_UI_EVENTS_H
 
 #include <lvgl.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,6 +45,8 @@ extern void action_on_standby(lv_event_t *e);
 extern void action_on_screen_load(lv_event_t *e);
 extern void action_on_screen_swipe(lv_event_t *e);
 extern void action_on_info_screen(lv_event_t *e);
+extern void action_on_warning_pressed(lv_event_t *e);
+extern bool action_on_warning_click_matches(lv_event_t *e);
 extern void action_on_warning_back(lv_event_t *e);
 extern void action_on_warning_ignore(lv_event_t *e);
 extern void action_on_profile_detail_toggle(lv_event_t *e);

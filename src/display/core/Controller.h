@@ -9,6 +9,7 @@
 #include <WiFi.h>
 #include <atomic>
 #include <display/core/ButtonHandler.h>
+#include <display/core/LocalOtaState.h>
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
 #include <display/core/process/Process.h>
@@ -74,6 +75,9 @@ class Controller {
     bool isBrewActive() const;
     bool isUpdating() const;
     bool isAutotuning() const;
+    bool isLocalOtaReserved() const;
+    void setLocalOtaReserved(bool reserved);
+    bool tryReserveLocalOta();
     bool isReady() const;
     bool isVolumetricAvailable() const;
     bool isSDCard() const { return sdcard; }
@@ -130,6 +134,8 @@ class Controller {
     void lowerGrindTarget();
     void activate(bool ignoreWarnings = false);
     void cancelBrewConfirm();
+    void confirmLocalOta();
+    void cancelLocalOtaConfirm();
     void deactivate();
     void clear();
     void activateGrind();
@@ -315,6 +321,7 @@ class Controller {
     unsigned long lastAction = 0;
     bool loaded = false;
     bool updating = false;
+    LocalOtaAdmission localOtaAdmission;
     bool autotuning = false;
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and

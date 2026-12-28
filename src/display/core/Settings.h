@@ -245,6 +245,7 @@ class Settings {
     bool isHomekit() const { return homekit.get(); }
     bool isVolumetricTarget() const { return volumetricTarget.get(); }
     String getOTAChannel() const { return otaChannel.get(); }
+    bool isLocalOtaEnabled() const { return localOtaEnabled.get(); }
     String getSavedScale() const { return savedScale.get(); }
     String getSavedScaleName() const { return savedScaleName.get(); }
     int getDefaultSteamMode() const { return defaultSteamMode.get(); }
@@ -411,6 +412,7 @@ class Settings {
     void setHomekit(bool homekit);
     void setVolumetricTarget(bool volumetric_target);
     void setOTAChannel(const String &otaChannel);
+    void setLocalOtaEnabled(bool enabled);
     void setSavedScale(const String &savedScale);
     void setSavedScaleName(const String &savedScaleName);
     void setBoilerFillActive(bool boiler_fill_active);
@@ -582,6 +584,7 @@ class Settings {
     Property<String> timezone{registry, "tz", DEFAULT_TIMEZONE};
     Property<bool> clock24hFormat{registry, "clk_24h", true};
     Property<String> otaChannel{registry, "oc", DEFAULT_OTA_CHANNEL};
+    Property<bool> localOtaEnabled{registry, "local_ota", false};
     Property<std::vector<String>> favoritedProfiles{registry, "fp", {}};
     Property<std::vector<String>> profileOrder{registry, "po", {}}; // persisted profile ordering
     Property<int> defaultSteamMode{registry, "steam_mode", 1};      // 0 = Off, 1 = On, 2 = Last

@@ -12,7 +12,7 @@ class BleOtaSender : public OtaSender {
     explicit BleOtaSender(BleClientTransport &transport) : _transport(transport) {}
 
     bool isLinkUp() const override;
-    bool run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) override;
+    OtaResult run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) override;
 
   private:
     static constexpr uint16_t DEFAULT_MTU = 120;
@@ -39,7 +39,7 @@ class BleOtaSender : public OtaSender {
     uint16_t _currentMtu = DEFAULT_MTU;
 
     bool resolveCharacteristics();
-    bool transfer(uint32_t size, const ReadFn &read, const ProgressFn &progress);
+    OtaResult transfer(uint32_t size, const ReadFn &read, const ProgressFn &progress);
     bool sendPart(uint32_t totalSize, const ReadFn &read);
     bool sendPacket(uint8_t index, uint16_t len, const ReadFn &read);
     bool sendData(uint8_t *data, uint16_t len, bool response = true) const;

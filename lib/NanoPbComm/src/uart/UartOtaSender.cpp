@@ -58,14 +58,14 @@ void UartOtaSender::sendAbort() {
     transact(&abort, 1, RESPONSE_TIMEOUT_MS, ignored);
 }
 
-bool UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) {
+OtaResult UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn &read, const ProgressFn &progress) {
     if (_responses == nullptr || size == 0) {
         ESP_LOGE(LOG_TAG, "Not initialised or empty image");
-        return false;
+        return OtaResult::REJECTED;
     }
     if (!isLinkUp()) {
         ESP_LOGE(LOG_TAG, "Controller not connected");
-        return false;
+        return OtaResult::REJECTED;
     }
 
     Response r{};
@@ -75,7 +75,7 @@ bool UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn 
     memcpy(beginReq + 5, md5, MD5_LEN);
     if (!transact(beginReq, sizeof(beginReq), RESPONSE_TIMEOUT_MS, r) || r.status != STATUS_OK) {
         ESP_LOGE(LOG_TAG, "Controller refused the update (status %u, value %u)", r.status, static_cast<unsigned>(r.value));
-        return false;
+        return OtaResult::REJECTED;
     }
     ESP_LOGI(LOG_TAG, "Sending %u bytes to the controller", static_cast<unsigned>(size));
 
@@ -88,12 +88,12 @@ bool UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn 
         if (read(offset, _txBuf + DATA_HEADER_LEN, len) != len) {
             ESP_LOGE(LOG_TAG, "Could not read image at offset %u", static_cast<unsigned>(offset));
             sendAbort();
-            return false;
+            return OtaResult::REJECTED;
         }
         if (!transact(_txBuf, DATA_HEADER_LEN + len, RESPONSE_TIMEOUT_MS, r)) {
             ESP_LOGE(LOG_TAG, "Controller stopped responding at offset %u", static_cast<unsigned>(offset));
             sendAbort();
-            return false;
+            return OtaResult::REJECTED;
         }
         if (r.status == STATUS_BAD_OFFSET && r.value <= size) {
             // Controller is somewhere else in the image (e.g. we missed an ACK twice); pick up where it is.
@@ -105,7 +105,7 @@ bool UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn 
             ESP_LOGE(LOG_TAG, "Write failed at offset %u (status %u, value %u)", static_cast<unsigned>(offset), r.status,
                      static_cast<unsigned>(r.value));
             sendAbort();
-            return false;
+            return OtaResult::REJECTED;
         }
         offset = r.value;
         progress(offset, size);
@@ -114,12 +114,12 @@ bool UartOtaSender::run(uint32_t size, const uint8_t md5[MD5_LEN], const ReadFn 
     const uint8_t endReq = CMD_END;
     if (!transact(&endReq, 1, END_TIMEOUT_MS, r)) {
         ESP_LOGE(LOG_TAG, "No response to END; controller state unknown");
-        return false;
+        return OtaResult::UNCONFIRMED;
     }
     if (r.status != STATUS_OK) {
         ESP_LOGE(LOG_TAG, "Controller rejected the image (status %u, error %u)", r.status, static_cast<unsigned>(r.value));
-        return false;
+        return OtaResult::REJECTED;
     }
     ESP_LOGI(LOG_TAG, "Controller verified the image and is rebooting");
-    return true;
+    return OtaResult::SUCCESS;
 }
