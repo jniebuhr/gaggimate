@@ -46,6 +46,9 @@ class Controller {
     void loop();
     void loopLogic();
     void loopControl();
+    // Leaves the AP fallback once a WifiStaWatchdog retry has joined the saved network. It switches in place instead of
+    // restarting, so the station never leaves and rejoins (some routers refuse a rejoin seconds after a leave).
+    void switchToStation();
 
     void setMode(int newMode);
     void setTargetTemp(float temperature);
@@ -210,6 +213,7 @@ class Controller {
     // the legacy INFO characteristic contents (hardware/version/capabilities).
     void onIncompatibleController(const String &infoJson);
     void setupWifi();
+    void startTimeSync();
 
     // Functional methods
     void updateControl();

@@ -11,8 +11,8 @@ struct Event;
 // 802.11 reasons, so the SDK can leave STA "disconnected" indefinitely.
 // NetworkWatchdog only acts after WiFi is up; this covers the never-comes-back
 // case. In the AP fallback (the boot join failed) it retries the home network in
-// the background and restarts into station mode once a retry gets an IP, so a
-// router that was down or refusing at boot doesn't strand the display on its hotspot.
+// the background and switches to station mode in place once a retry gets an IP, so
+// a router that was down or refusing at boot doesn't strand the display on its hotspot.
 class WifiStaWatchdogPlugin : public Plugin {
   public:
     void setup(Controller *controller, PluginManager *pluginManager) override;

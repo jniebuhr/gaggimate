@@ -58,6 +58,11 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
         OTA_DISPLAY_FIRMWARE, OTA_DISPLAY_FILESYSTEM, "board-firmware.bin");
     pluginManager->on("controller:wifi:connect", [this](Event const &event) {
         apMode = event.getInt("AP");
+        if (!apMode && dnsServer != nullptr) { // switched from the hotspot to station mode: the captive portal goes too
+            dnsServer->stop();
+            dnsServer.reset();
+            ESP_LOGI("WebUIPlugin", "Stopped catchall DNS (left AP mode)");
+        }
         start();
     });
     // Intentionally do NOT stop the server on a WiFi disconnect: the listen

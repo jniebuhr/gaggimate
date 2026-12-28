@@ -509,7 +509,7 @@ void Controller::setupWifi() {
                 ESP_LOGI(LOG_TAG, "STA got IP: %u.%u.%u.%u gw=%u.%u.%u.%u", (unsigned)(ip & 0xff), (unsigned)((ip >> 8) & 0xff),
                          (unsigned)((ip >> 16) & 0xff), (unsigned)((ip >> 24) & 0xff), (unsigned)(gw & 0xff),
                          (unsigned)((gw >> 8) & 0xff), (unsigned)((gw >> 16) & 0xff), (unsigned)((gw >> 24) & 0xff));
-                // In the AP fallback only a WifiStaWatchdog retry joins, and it restarts into station mode from there.
+                // In the AP fallback only a WifiStaWatchdog retry joins; switchToStation() tells the plugins once it may.
                 if (!isApConnection)
                     wifiConnectedPending = true;
             },
@@ -557,12 +557,7 @@ void Controller::setupWifi() {
         if (WiFi.status() == WL_CONNECTED) {
             ESP_LOGI(LOG_TAG, "Connected to %s with IP address %s", settings.getWifiSsid().c_str(),
                      WiFi.localIP().toString().c_str());
-            configTzTime(resolve_timezone(settings.getTimezone()), NTP_SERVER);
-            setenv("TZ", resolve_timezone(settings.getTimezone()), 1);
-            tzset();
-            sntp_set_sync_mode(SNTP_SYNC_MODE_SMOOTH);
-            sntp_setservername(0, NTP_SERVER);
-            sntp_init();
+            startTimeSync();
         } else {
             WiFi.disconnect(true, true);
             ESP_LOGI(LOG_TAG, "Timed out while connecting to WiFi");
@@ -607,6 +602,26 @@ void Controller::setupWifi() {
     if (isApConnection) {
         pluginManager->trigger("controller:wifi:connect", "AP", 1);
     }
+}
+
+void Controller::startTimeSync() {
+    configTzTime(resolve_timezone(settings.getTimezone()), NTP_SERVER);
+    setenv("TZ", resolve_timezone(settings.getTimezone()), 1);
+    tzset();
+    sntp_set_sync_mode(SNTP_SYNC_MODE_SMOOTH);
+    sntp_setservername(0, NTP_SERVER);
+    sntp_init();
+}
+
+void Controller::switchToStation() {
+    if (!isApConnection || WiFi.status() != WL_CONNECTED)
+        return;
+    ESP_LOGI(LOG_TAG, "Joined %s from the hotspot; switching to station mode", settings.getWifiSsid().c_str());
+    WiFi.softAPdisconnect(true); // APSTA -> STA; the station stays associated
+    WiFi.setAutoReconnect(true);
+    startTimeSync();
+    isApConnection = false;
+    wifiConnectedPending = true; // loop() starts the plugins in station mode (AP=0)
 }
 
 void Controller::loop() {

@@ -1,7 +1,6 @@
 #include "WifiStaWatchdogPlugin.h"
 #include "../core/Controller.h"
 #include "../core/Settings.h"
-#include "../core/constants.h" // MODE_STANDBY
 #include <WiFi.h>
 #include <algorithm>
 #include <esp_log.h>
@@ -71,14 +70,10 @@ void WifiStaWatchdogPlugin::forceReassoc() {
 }
 
 void WifiStaWatchdogPlugin::retryFromHotspot(unsigned long now) {
-    // A retry got an IP, so the network works again. Restart into station mode once that interrupts nothing.
+    // A retry got an IP, so the network works again. Switch to it once that interrupts nobody on the hotspot.
     if (WiFi.status() == WL_CONNECTED) {
-        if (controller->getMode() == MODE_STANDBY && !controller->isActive() && !controller->isAutotuning() &&
-            WiFi.softAPgetStationNum() == 0) {
-            ESP_LOGW(LOG_TAG, "Joined %s from the hotspot; restarting into station mode", ssid.c_str());
-            delay(100);
-            ESP.restart();
-        }
+        if (!controller->isActive() && !controller->isAutotuning() && WiFi.softAPgetStationNum() == 0)
+            controller->switchToStation();
         return;
     }
 
