@@ -529,7 +529,9 @@ void Controller::setupWifi() {
                 ESP_LOGW(LOG_TAG, "STA disconnected: reason=%u (%s) bssid=%02x:%02x:%02x:%02x:%02x:%02x ssid=%.*s", d.reason,
                          name && *name ? name : "vendor/unknown", d.bssid[0], d.bssid[1], d.bssid[2], d.bssid[3], d.bssid[4],
                          d.bssid[5], (int)d.ssid_len, d.ssid);
-                wifiDisconnectedPending = true;
+                // In the AP fallback the plugins run on the hotspot, which a failed WifiStaWatchdog retry doesn't affect.
+                if (!isApConnection)
+                    wifiDisconnectedPending = true;
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
         WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { ESP_LOGW(LOG_TAG, "STA lost IP"); },
