@@ -59,6 +59,11 @@ msgstr "{0, plural, one {# Profil} other {# Profile}}"
 msgid "{0, plural, one {# shot} other {# shots}}"
 msgstr "{0, plural, one {# Shot} other {# Shots}}"
 
+#. placeholder {0}: formatStopReason(target.type)
+#: src/pages/ShotAnalyzer/services/analyzer/skippedPhases.js
+msgid "{0} (skipped)"
+msgstr "{0} (übersprungen)"
+
 #: src/pages/Statistics/components/toolbar/helpers.js
 msgid "{candidateCount, plural, one {# candidate} other {# candidates}}"
 msgstr "{candidateCount, plural, one {# Kandidat} other {# Kandidaten}}"
@@ -74,6 +79,10 @@ msgstr "{diffWeeks, plural, one {vor # Woche} other {vor # Wochen}}"
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotMainInfoCard.jsx
 msgid "{diffYears, plural, one {# year ago} other {# years ago}}"
 msgstr "{diffYears, plural, one {vor # Jahr} other {vor # Jahren}}"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "{historyCount, plural, one {This will permanently delete the only shot on the device. This cannot be undone.} other {This will permanently delete all # shots from the device. This cannot be undone.}}"
+msgstr "{historyCount, plural, one {Der einzige Shot auf dem Gerät wird dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.} other {Alle # Shots werden dauerhaft vom Gerät gelöscht. Dies kann nicht rückgängig gemacht werden.}}"
 
 #: src/app/ConnectionGate.jsx
 msgid "{host} isn't answering. Make sure the machine is on and your phone is on the same Wi-Fi network."
@@ -103,13 +112,21 @@ msgstr "{pending} wird installiert, wenn du die App das nächste Mal verlässt"
 msgid "{recentShotCount, plural, one {# shot} other {# shots}}"
 msgstr "{recentShotCount, plural, one {# Shot} other {# Shots}}"
 
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "{rssi}dB (Roundtrip: {lat} ms, Resends: {rtx})"
-msgstr "{rssi}dB (Roundtrip: {lat} ms, Wiederholungen: {rtx})"
-
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "{scaleName} disconnected"
 msgstr "{scaleName} getrennt"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "{total, plural, one {# commit} other {# commits}}"
+msgstr "{total, plural, one {# Commit} other {# Commits}}"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "{totalFilteredItems, plural, one {Delete # shot} other {Delete # shots}}"
+msgstr "{totalFilteredItems, plural, one {# Shot löschen} other {# Shots löschen}}"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "{totalFilteredItems, plural, one {This will permanently delete the # shot matching your current search and filters. This cannot be undone.} other {This will permanently delete the # shots matching your current search and filters (across all pages). This cannot be undone.}}"
+msgstr "{totalFilteredItems, plural, one {Der # Shot, der zur aktuellen Suche und den Filtern passt, wird dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.} other {Die # Shots, die zur aktuellen Suche und den Filtern passen, werden dauerhaft gelöscht (über alle Seiten hinweg). Dies kann nicht rückgängig gemacht werden.}}"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "{totalFilteredItems} of {historyCount} shots"
@@ -310,6 +327,10 @@ msgstr "Alle verfügbaren Panels sind sichtbar."
 msgid "All Metrics"
 msgstr "Alle Metriken"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "All nightly changes"
+msgstr "Alle Nightly-Änderungen"
+
 #: src/pages/ShotHistory/index.jsx
 msgid "All Shots"
 msgstr "Alle Shots"
@@ -401,8 +422,8 @@ msgid "Automatic Wakeup Schedule"
 msgstr "Zeitplan für automatisches Aufwecken"
 
 #: src/pages/Settings/PluginCard.jsx
-msgid "Automatically switch to brew mode at specified time(s) of day."
-msgstr "Zu festgelegten Tageszeiten automatisch in den Bezugsmodus wechseln."
+msgid "Automatically switch to brew mode at specified time(s) of day. An optional off time switches back to standby once the machine was idle for two minutes."
+msgstr "Zu festgelegten Tageszeiten automatisch in den Bezugsmodus wechseln. Eine optionale Ausschaltzeit wechselt zurück in den Standby, sobald die Maschine zwei Minuten lang nicht benutzt wurde."
 
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "Autotune Complete!"
@@ -598,6 +619,10 @@ msgstr "Blockiert die Nachfüllung des Dampfboilers, wenn Alba einen niedrigen F
 msgid "Bluetooth Devices"
 msgstr "Bluetooth-Geräte"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Bluetooth, {rssi}dB (Roundtrip: {lat} ms, Resends: {rtx})"
+msgstr "Bluetooth, {rssi}dB (Roundtrip: {lat} ms, Wiederholungen: {rtx})"
+
 #: src/app/notifications.js
 msgid "Boiler at {temperature} °C"
 msgstr "Boiler bei {temperature} °C"
@@ -748,9 +773,15 @@ msgstr "{name} nicht erreichbar"
 #: src/components/VisualizerUploadModal.jsx
 #: src/pages/SetupWizard/MachineStep.jsx
 #: src/pages/ShotAnalyzer/components/shotChart/controls/chartReplayControls.jsx
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+#: src/pages/ShotHistory/index.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Cancel"
 msgstr "Abbrechen"
+
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+msgid "Cancel deletion"
+msgstr "Löschen abbrechen"
 
 #: src/app/MachineSetup.jsx
 msgid "Cancel renaming"
@@ -838,6 +869,8 @@ msgstr "Klicken, um die Bibliothek zu öffnen. Nutze unten Importieren oder lege
 #: src/app/MachineSetup.jsx
 #: src/components/VisualizerUploadModal.jsx
 #: src/pages/Home/BrewConfirmModal.jsx
+#: src/pages/Settings/PatchNotes.jsx
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
 msgid "Close"
 msgstr "Schließen"
 
@@ -1034,13 +1067,13 @@ msgstr "Verbinde…"
 msgid "Control Column Style"
 msgstr "Stil der Bedienspalte"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Controller Connection"
+msgstr "Controller-Verbindung"
+
 #: src/app/appSettings.js
 msgid "Controller errors and error-level warnings."
 msgstr "Controller-Fehler und Warnungen der Fehlerstufe."
-
-#: src/pages/Settings/tabs/SystemTab.jsx
-msgid "Controller Signal Strength"
-msgstr "Signalstärke des Controllers"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Controller Version"
@@ -1066,9 +1099,38 @@ msgstr "In Pro umwandeln"
 msgid "Could not delete calibration profile: {message}"
 msgstr "Kalibrierprofil konnte nicht gelöscht werden: {message}"
 
+#. placeholder {0}: resp.error
+#: src/pages/ShotHistory/index.jsx
+msgid "Could not delete history: {0}"
+msgstr "Verlauf konnte nicht gelöscht werden: {0}"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Could not delete history. Please try again."
+msgstr "Verlauf konnte nicht gelöscht werden. Bitte erneut versuchen."
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Could not delete shot {id}. Please try again."
+msgstr "Shot {id} konnte nicht gelöscht werden. Bitte erneut versuchen."
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Could not export any shots. Please try again."
+msgstr "Es konnten keine Shots exportiert werden. Bitte erneut versuchen."
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not generate an image."
+msgstr "Bild konnte nicht generiert werden."
+
 #: src/pages/Settings/index.jsx
 msgid "Could not import {importName}: {importMessage}"
 msgstr "{importName} konnte nicht importiert werden: {importMessage}"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Could not load release notes"
+msgstr "Release Notes konnten nicht geladen werden"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Could not load the saved profile."
+msgstr "Das gespeicherte Profil konnte nicht geladen werden."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not read this image."
@@ -1302,6 +1364,10 @@ msgstr "Löschen"
 msgid "Delete {label} profile"
 msgstr "Profil {label} löschen"
 
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete all"
+msgstr "Alle löschen"
+
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
 msgid "Delete All"
 msgstr "Alle löschen"
@@ -1310,9 +1376,29 @@ msgstr "Alle löschen"
 msgid "Delete all profiles"
 msgstr "Alle Profile löschen"
 
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete all shots"
+msgstr "Alle Shots löschen"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete all shots?"
+msgstr "Alle Shots löschen?"
+
 #: src/pages/ShotAnalyzer/components/library/LibraryPanel.jsx
 msgid "Delete failed: {message}"
 msgstr "Löschen fehlgeschlagen: {message}"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete filtered shots"
+msgstr "Gefilterte Shots löschen"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete filtered shots ({totalFilteredItems})"
+msgstr "Gefilterte Shots löschen ({totalFilteredItems})"
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Delete filtered shots?"
+msgstr "Gefilterte Shots löschen?"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Delete imported profile"
@@ -1350,9 +1436,25 @@ msgstr "Diese Voreinstellung löschen?"
 msgid "Delete this schedule"
 msgstr "Diesen Zeitplan löschen"
 
+#. placeholder {0}: targets.length
+#. placeholder {1}: failedIds.join(', ')
+#: src/pages/ShotHistory/index.jsx
+msgid "Deleted {done} of {0} shots. Failed: {1}"
+msgstr "{done} von {0} Shots gelöscht. Fehlgeschlagen: {1}"
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "Deleted profile"
 msgstr "Profil gelöscht"
+
+#. placeholder {0}: progress.current
+#. placeholder {1}: progress.total
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+msgid "Deleting shot {0} of {1}..."
+msgstr "Lösche Shot {0} von {1}..."
+
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+msgid "Deleting…"
+msgstr "Wird gelöscht…"
 
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "Descaling"
@@ -1369,6 +1471,10 @@ msgstr "Beschreibung"
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "Deselect {itemName}"
 msgstr "{itemName} abwählen"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Details"
+msgstr "Details"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Detected board"
@@ -1810,6 +1916,10 @@ msgstr "Export fehlgeschlagen: {message}"
 msgid "Export File"
 msgstr "Datei exportieren"
 
+#: src/pages/ShotHistory/index.jsx
+msgid "Export filtered shots"
+msgstr "Gefilterte Shots exportieren"
+
 #: src/pages/ProfileList/index.jsx
 msgid "Export profile"
 msgstr "Profil exportieren"
@@ -1830,9 +1940,26 @@ msgstr "Exporteinstellungen"
 msgid "Export shot data"
 msgstr "Shot-Daten exportieren"
 
+#. placeholder {0}: exported.length
+#. placeholder {1}: targets.length
+#: src/pages/ShotHistory/index.jsx
+msgid "Exported {0} of {1} shots ({failed} failed)."
+msgstr "{0} von {1} Shots exportiert ({failed} fehlgeschlagen)."
+
+#. placeholder {0}: exportProgress.current
+#. placeholder {1}: exportProgress.total
+#: src/pages/ShotHistory/index.jsx
+msgid "Exporting shot {0} of {1}..."
+msgstr "Exportiere Shot {0} von {1}..."
+
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTablePhases.js
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Extended Record"
 msgstr "Erweiterte Aufzeichnung"
+
+#: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableCells.jsx
+msgid "Extended:"
+msgstr "Erweitert:"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "External LED ({extLedPct}%)"
@@ -1992,6 +2119,10 @@ msgstr "Wasser spülen"
 msgid "For 120 V machines, heater coordination should generally remain enabled. Running the brew and steam heaters simultaneously can overload the circuit, blow a fuse or trip a breaker, and create a fire hazard. Only disable it if the machine and supply circuit are rated to power both heaters together."
 msgstr "Bei 120-V-Maschinen sollte die Heizungskoordination in der Regel aktiviert bleiben. Wenn Bezugs- und Dampfheizung gleichzeitig laufen, kann der Stromkreis überlastet werden, eine Sicherung durchbrennen oder ein Schutzschalter auslösen, und es besteht Brandgefahr. Deaktiviere sie nur, wenn Maschine und Stromkreis dafür ausgelegt sind, beide Heizungen gleichzeitig zu versorgen."
 
+#: src/pages/SetupWizard/index.jsx
+msgid "For further information on how to use and configure GaggiMate please consult our documentation and guides!"
+msgstr "Für weitere Informationen zur Bedienung besuche bitte unsere Dokumentation!"
+
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Forget"
 msgstr "Vergessen"
@@ -2027,6 +2158,10 @@ msgstr "Von"
 msgctxt "panel view"
 msgid "Full"
 msgstr "Voll"
+
+#: src/pages/SetupWizard/index.jsx
+msgid "Further Resources"
+msgstr "Hilfe & Guides"
 
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "GaggiMate (GM)"
@@ -2079,6 +2214,14 @@ msgstr "Allgemein"
 #: src/pages/DashboardSettings/index.jsx
 msgid "General Settings"
 msgstr "Allgemeine Einstellungen"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate"
+msgstr "Generieren"
+
+#: src/pages/ProfileEdit/ProfileImageUpload.jsx
+msgid "Generate draws a picture from the saved profile."
+msgstr "„Generieren“ erstellt ein Bild aus dem gespeicherten Profil."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "GIF images are not supported. Please use PNG, JPEG, WebP or BMP."
@@ -2162,6 +2305,10 @@ msgstr "Hardware-Waage"
 msgid "Hardware scales"
 msgstr "Hardware-Waagen"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Headless Version"
+msgstr "Headless-Version"
+
 #: src/pages/Settings/tabs/HeaterCoordinationSection.jsx
 msgid "Heater coordination"
 msgstr "Heizungskoordination"
@@ -2169,6 +2316,10 @@ msgstr "Heizungskoordination"
 #: src/pages/Settings/tabs/HeaterCoordinationSection.jsx
 msgid "Heater Coordination"
 msgstr "Heizungskoordination"
+
+#: src/pages/SetupWizard/TestStep.jsx
+msgid "Heater off, waiting for the temperature to rise…"
+msgstr "Heizung aus, warte auf den Temperaturanstieg…"
 
 #: src/utils/metricDefinitions.js
 msgid "Heater Power"
@@ -2839,6 +2990,10 @@ msgctxt "theme"
 msgid "Minimal Light"
 msgstr "Minimal Hell"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Minimum Pump Power (0 - 1)"
+msgstr "Minimale Pumpenleistung (0 - 1)"
+
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
 msgid "Mode"
@@ -3034,6 +3189,10 @@ msgstr "Keine Einträge gefunden."
 msgid "No more types available"
 msgstr "Keine weiteren Typen verfügbar"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "No new commits since the installed version"
+msgstr "Keine neuen Commits seit der installierten Version"
+
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "No notes added"
 msgstr "Keine Notizen hinzugefügt"
@@ -3058,10 +3217,6 @@ msgstr "Noch keine Phasen. Füge eine Phase hinzu, um den Bezug zu konfigurieren
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "No pinned items found."
 msgstr "Keine angehefteten Einträge gefunden."
-
-#: src/pages/ShotAnalyzer/utils/formatting.js
-msgid "No preceding phase"
-msgstr "Keine vorherige Phase"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "No pressure sensor was detected."
@@ -3131,6 +3286,10 @@ msgctxt "relay function"
 msgid "None"
 msgstr "Keine"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
 #: src/components/PumpFlowCalibration/Footer.jsx
 msgid "Not connected to the machine"
 msgstr "Nicht mit der Maschine verbunden"
@@ -3168,6 +3327,18 @@ msgstr "Nicht aufgezeichnet"
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Notes"
 msgstr "Notizen"
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} changed elsewhere. Autosave was stopped to protect those changes. Reopen that shot before editing again."
+msgstr "Die Notizen für Shot #{shotId} wurden woanders geändert. Automatisches Speichern wurde gestoppt, um diese Änderungen zu schützen. Öffne diesen Shot erneut, bevor du weiterbearbeitest."
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be loaded. Nothing was overwritten. Check the connection and reopen that shot."
+msgstr "Die Notizen für Shot #{shotId} konnten nicht geladen werden. Es wurde nichts überschrieben. Prüfe die Verbindung und öffne diesen Shot erneut."
+
+#: src/pages/ShotAnalyzer/components/useShotNotesState.js
+msgid "Notes for shot #{shotId} could not be saved. Check the connection and reopen that shot before editing again."
+msgstr "Die Notizen für Shot #{shotId} konnten nicht gespeichert werden. Prüfe die Verbindung und öffne diesen Shot erneut, bevor du weiterbearbeitest."
 
 #: src/app/AppSettings.jsx
 msgid "Notifications"
@@ -3411,6 +3582,10 @@ msgstr "Phasenname"
 msgid "Phase navigation"
 msgstr "Phasennavigation"
 
+#: src/pages/ShotAnalyzer/utils/formatting.js
+msgid "Phase not reached"
+msgstr "Phase nicht erreicht"
+
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "PHASE REVIEW ADVISED"
 msgstr "PHASENPRÜFUNG EMPFOHLEN"
@@ -3542,6 +3717,14 @@ msgstr "Heizt vor..."
 #: src/pages/Home/utils.js
 msgid "Preinfusion"
 msgstr "Präinfusion"
+
+#: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+msgid "Preparing deletion..."
+msgstr "Löschen wird vorbereitet..."
+
+#: src/pages/ShotHistory/index.jsx
+msgid "Preparing export..."
+msgstr "Export wird vorbereitet..."
 
 #: src/pages/ShotAnalyzer/components/shotChart/constants.js
 msgid "Preparing MP4 export..."
@@ -3721,6 +3904,10 @@ msgstr "Profil A–Z"
 msgid "Profile Chart Height"
 msgstr "Höhe des Profildiagramms"
 
+#: src/pages/SetupWizard/index.jsx
+msgid "Profile Creation"
+msgstr "Profil-Erstellung"
+
 #: src/pages/ProfileList/index.jsx
 msgid "Profile details for {label}"
 msgstr "Profildetails für {label}"
@@ -3776,6 +3963,10 @@ msgstr "Profilstatistik"
 #: src/pages/ProfileList/index.jsx
 msgid "Profile type: {typeText}"
 msgstr "Profiltyp: {typeText}"
+
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
+msgid "Profile updated"
+msgstr "Profil aktualisiert"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Profile values"
@@ -4063,6 +4254,10 @@ msgstr "Referenz-Shot"
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
 msgstr "Relative Zeit: <0>h</0> (jetzt), <1>h-7d</1> (vor 7 Tagen)"
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Release notes"
+msgstr "Release Notes"
+
 #: src/components/MachineProfileControl.jsx
 msgid "Reload updated profile"
 msgstr "Aktualisiertes Profil neu laden"
@@ -4255,11 +4450,6 @@ msgstr "S"
 msgctxt "Sunday, one letter"
 msgid "S"
 msgstr "S"
-
-#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
-msgctxt "column type, short for start/end"
-msgid "S/E"
-msgstr "A/E"
 
 #: src/pages/ShotAnalyzer/services/analyzer/exitReasons.js
 msgid "Safety timeout"
@@ -4565,6 +4755,10 @@ msgstr "Wähle deine Maschine und übernimm die empfohlenen Standardwerte."
 msgid "Select..."
 msgstr "Auswählen..."
 
+#: src/pages/SetupWizard/index.jsx
+msgid "Selected profile"
+msgstr "Ausgewähltes Profil"
+
 #: src/components/MachineProfileControl.jsx
 msgid "Selecting a profile prefills the values. Save to apply. Choose Custom to edit machine values."
 msgstr "Die Auswahl eines Profils füllt die Werte vor. Speichere, um sie zu übernehmen. Wähle Benutzerdefiniert, um Maschinenwerte zu bearbeiten."
@@ -4836,6 +5030,15 @@ msgstr "Letzte Shots anzeigen"
 msgid "Show the control column panels as separate cards, or group them into a single unified card."
 msgstr "Zeige die Panels der Bedienspalte als separate Karten oder fasse sie in einer einzigen Karte zusammen."
 
+#. placeholder {0}: commits.length
+#: src/pages/Settings/PatchNotes.jsx
+msgid "showing the newest {0}"
+msgstr "die neuesten {0} werden angezeigt"
+
+#: src/pages/Statistics/components/StatisticsShotCompareSection.jsx
+msgid "Showing up to 100 latest shots. Refine with filters."
+msgstr "Es werden bis zu 100 der neuesten Shots angezeigt. Mit Filtern eingrenzen."
+
 #: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 msgid "Shown when the scale briefly loses connection during the brew. In this case, weight is ignored for stop detection for that brew, even if the scale reconnects later."
 msgstr "Wird angezeigt, wenn die Waage während des Bezugs kurz die Verbindung verliert. In diesem Fall wird das Gewicht für die Stopperkennung dieses Bezugs ignoriert, auch wenn sich die Waage später wieder verbindet."
@@ -4861,6 +5064,10 @@ msgstr "Einfaches Profil"
 #: src/pages/ProfileEdit/ProfileTypeSelection.jsx
 msgid "Simple Profile"
 msgstr "Einfaches Profil"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "Since the last update"
+msgstr "Seit dem letzten Update"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Single boiler"
@@ -4940,6 +5147,7 @@ msgid "Space evenly"
 msgstr "Gleichmäßig verteilen"
 
 #: src/app/AppSettings.jsx
+#: src/pages/Settings/PatchNotes.jsx
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgctxt "update channel"
 msgid "Stable"
@@ -5036,6 +5244,7 @@ msgstr "Rampe starten ab"
 msgid "Start Volumetric"
 msgstr "Volumetrisch starten"
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
 #: src/pages/ShotAnalyzer/components/analysisTable/ColumnControls.jsx
 msgctxt "column type"
 msgid "Start/End"
@@ -5225,6 +5434,14 @@ msgstr "Importmodus auf Im Browser speichern umschalten"
 msgid "Switch import mode to View temporarily"
 msgstr "Importmodus vorübergehend auf Ansehen umschalten"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch off (optional)"
+msgstr "Ausschalten (optional)"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Switch on"
+msgstr "Einschalten"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Switch to compact view"
 msgstr "Zur Kompaktansicht wechseln"
@@ -5287,6 +5504,10 @@ msgstr "D"
 msgctxt "Tuesday, one letter"
 msgid "T"
 msgstr "D"
+
+#: src/pages/SetupWizard/index.jsx
+msgid "Tap a profile to select it."
+msgstr "Tippe auf ein Profil, um es auszuwählen."
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Tare"
@@ -5551,6 +5772,10 @@ msgstr "Die Datei enthält keine bekannten Einstellungen."
 msgid "The file does not contain a settings object."
 msgstr "Die Datei enthält kein Einstellungsobjekt."
 
+#: src/pages/Settings/PatchNotes.jsx
+msgid "The firmware version is not known yet"
+msgstr "Die Firmware-Version ist noch nicht bekannt"
+
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"
 msgstr "Folgende Warnungen sind derzeit aktiv:"
@@ -5560,8 +5785,8 @@ msgid "The grinder reaches GaggiMate at this address, so both need to share a ne
 msgstr "Die Mühle erreicht GaggiMate unter dieser Adresse, daher müssen beide im selben Netzwerk sein (die E64 WS unterstützt nur 2,4 GHz) und die Adresse darf sich nicht ändern: Reserviere sie in deinem Router für GaggiMate."
 
 #: src/pages/SetupWizard/TestStep.jsx
-msgid "The heater runs at full power for up to 10 seconds and stops as soon as the boiler temperature has risen by a few degrees."
-msgstr "Die Heizung läuft bis zu 10 Sekunden mit voller Leistung und stoppt, sobald die Boilertemperatur um einige Grad gestiegen ist."
+msgid "The heater runs at full power for up to 10 seconds. The test passes as soon as the boiler temperature has risen by a few degrees, which can take up to 30 more seconds on a larger boiler."
+msgstr "Die Heizung läuft bis zu 10 Sekunden mit voller Leistung. Der Test ist bestanden, sobald die Boilertemperatur um einige Grad gestiegen ist. Bei einem größeren Boiler kann das bis zu 30 weitere Sekunden dauern."
 
 #: src/app/appSettings.js
 msgid "The machine has been in steam mode for 5 minutes."
@@ -5587,9 +5812,17 @@ msgstr "Der physische Reservoirsensor hat Vorrang."
 msgid "The plugins you enabled start the next time the machine is switched on."
 msgstr "Die aktivierten Plugins starten, wenn die Maschine das nächste Mal eingeschaltet wird."
 
+#: src/pages/ShotAnalyzer/components/analysisTable/analysisTableModel.js
+msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
+msgstr "Das Profil wurde wahrscheinlich seit der Aufzeichnung dieses Shots aktualisiert. Du kannst das passende Profil manuell in der Profilauswahl wählen. Tipp: Dupliziere das Profil bei größeren Änderungen und ergänze eine Versionsnummer im Namen."
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "The profile's dose is saved to the shot history."
 msgstr "Die Dosis des Profils wird im Shot-Verlauf gespeichert."
+
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "The pump never drops below this while it has a pressure or flow target above zero, so the motor driver does not shut down mid-shot. 0 turns it off."
+msgstr "Die Pumpe fällt nie unter diesen Wert, solange sie ein Druck- oder Flussziel über null hat. So schaltet der Motortreiber während des Bezugs nicht ab. 0 deaktiviert die Funktion."
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The pump runs with the 3-way valve closed until pressure stops rising. Then the pump stops and the valve opens, which should release the pressure to about 0 bar."
@@ -5602,6 +5835,10 @@ msgstr "Die Waage wurde gefunden, aber die Bluetooth-Verbindung ist fehlgeschlag
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "The scale wasn't found. Make sure it's switched on and nearby, then scan again."
 msgstr "Die Waage wurde nicht gefunden. Stelle sicher, dass sie eingeschaltet und in der Nähe ist, und suche dann erneut."
+
+#: src/pages/ProfileList/index.jsx
+msgid "The selected profile can't be deleted"
+msgstr "Das ausgewählte Profil kann nicht gelöscht werden"
 
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The temperature did not rise. Check the heater wiring, the SSR and the thermal fuses."
@@ -5763,6 +6000,10 @@ msgstr "Gesamtgewicht"
 msgid "Totals"
 msgstr "Summen"
 
+#: src/pages/SetupWizard/index.jsx
+msgid "Touch Screen Guide"
+msgstr "Touch Screen Bedienung"
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 msgid "Transition duration in {rampUnit}"
 msgstr "Übergangsdauer in {rampUnit}"
@@ -5799,6 +6040,10 @@ msgstr "Beim Ziel ausschalten"
 #: src/pages/Settings/PluginCard.jsx
 msgid "Turn on at start, off at target"
 msgstr "Beim Start ein-, beim Ziel ausschalten"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "UART (Roundtrip: {lat} ms, Resends: {rtx})"
+msgstr "UART (Roundtrip: {lat} ms, Wiederholungen: {rtx})"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Unavailable / uncalibrated"
@@ -5924,6 +6169,10 @@ msgstr "Display aktualisieren"
 msgid "Update failed"
 msgstr "Update fehlgeschlagen"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Update Headless"
+msgstr "Headless aktualisieren"
+
 #: src/app/AppSettings.jsx
 msgid "Updates"
 msgstr "Updates"
@@ -5939,6 +6188,14 @@ msgstr "Display-Dateisystem wird aktualisiert"
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "Updating Display firmware"
 msgstr "Display-Firmware wird aktualisiert"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Updating Headless filesystem"
+msgstr "Headless-Dateisystem wird aktualisiert"
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "Updating Headless firmware"
+msgstr "Headless-Firmware wird aktualisiert"
 
 #: src/pages/Statistics/components/toolbar/constants.js
 msgctxt "date basis"
@@ -6092,6 +6349,10 @@ msgstr "Ansehen"
 msgctxt "import mode badge"
 msgid "VIEW"
 msgstr "VIEW"
+
+#: src/pages/Settings/PatchNotes.jsx
+msgid "View on GitHub"
+msgstr "Auf GitHub ansehen"
 
 #: src/pages/ProfileList/index.jsx
 msgid "View statistics for {label} profile"

@@ -336,6 +336,8 @@ void action_on_screen_load(lv_event_t *e) {
     applyClickArea(objects.accept_button, 20);
     applyClickArea(objects.save_as_new_button, 20);
     applyClickArea(objects.save_button, 20);
+    applyClickArea(objects.steam_toggle, 25);
+    applyClickArea(objects.welcome_icon, 25);
 }
 
 static bool isProfileScreen() {
@@ -370,3 +372,8 @@ void action_on_warning_ignore(lv_event_t *e) {
 }
 
 void action_on_set_dose(lv_event_t *) { SmartDose.setDose(); }
+
+void action_on_forget_controller(lv_event_t *) {
+    if (controller.getSystemState() == SYSTEM_WAITING_CONTROLLER)
+        controller.forgetController();
+}

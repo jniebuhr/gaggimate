@@ -7,7 +7,6 @@
 #include "GaggiMateComm.h"
 #include "MachineHardwareSettings.h"
 #include "MockController.h"
-#include "NimBLEClient.h"
 #include <Arduino.h>
 #include <cstdint>
 #include <functional>
@@ -48,6 +47,8 @@ struct Payload {
 };
 } // namespace gm
 
+class OtaSender;
+
 class GaggiMateClient {
   public:
     using ConnectionCallback = std::function<void(bool connected)>;
@@ -71,6 +72,7 @@ class GaggiMateClient {
 
     GaggiMateClient();
 
+    void enableUart(uint8_t, uint8_t) {} // the mocked link has no wire
     void init(const String &deviceName);
     void loop();
 
@@ -78,6 +80,7 @@ class GaggiMateClient {
     bool connectToServer();
     bool isConnected() const { return _connected; }
     void disconnect() { _connected = false; }
+    void clearBonds() {} // the mocked link has no pairing
 
     uint32_t getLatencyMs() const { return 18; }
     uint32_t getLastLatencyMs() const { return 18; }
@@ -85,7 +88,9 @@ class GaggiMateClient {
     uint32_t getRetransmits() const { return 0; }
     bool isIdle() const { return true; }
     void setLowLatency(bool) {}
-    NimBLEClient *getClient() const { return const_cast<NimBLEClient *>(&_nativeClient); }
+    LinkType getLinkType() const { return _connected ? LinkType::Ble : LinkType::None; }
+    int getRssi() const { return _connected ? -50 : 0; }
+    OtaSender *getOtaSender() { return nullptr; }
 
     // build*: compose a command without sending.
     gm::Payload buildPing();
@@ -117,7 +122,7 @@ class GaggiMateClient {
             _machineHardwareCb(machineHardwareHash(settings), true, false);
     }
     void sendPumpSettings(float a, float b, float c, float d, float commutationGain, float convergenceGain, float integralGain,
-                          float maxPower, float slipA, float slipB, float slipC, float slipD);
+                          float maxPower, float slipA, float slipB, float slipC, float slipD, float minPower = 0.0f);
     void sendAutotune(uint32_t testTime, uint32_t samples, uint32_t heaterWattage);
     void sendPressureScale(float scale);
     void sendScaleFactors(float, float, uint16_t = 10, float = 0.80f, float = 0.80f) {} // no hardware scale in the mock
@@ -150,7 +155,6 @@ class GaggiMateClient {
 
   private:
     MockController _mock;
-    NimBLEClient _nativeClient;
 
     bool _initialized = false;
     bool _connected = false;

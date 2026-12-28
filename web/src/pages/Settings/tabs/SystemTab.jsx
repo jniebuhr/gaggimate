@@ -8,6 +8,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { faCaretRight } from '@fortawesome/free-solid-svg-icons/faCaretRight';
 import { Spinner } from '../../../components/Spinner.jsx';
 import Section from '../../../components/Card.jsx';
+import { PatchNotes } from '../PatchNotes.jsx';
 
 const imageUrlToBase64 = async blob => {
   return new Promise((onSuccess, onError) => {
@@ -26,22 +27,56 @@ const imageUrlToBase64 = async blob => {
   });
 };
 
+const formatUptime = seconds => {
+  if (seconds === undefined || seconds === null) return '—';
+  const total = Math.max(0, Math.floor(seconds));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const parts = [];
+  if (days) parts.push(`${days}d`);
+  if (hours || days) parts.push(`${hours}h`);
+  if (minutes || hours || days) parts.push(`${minutes}m`);
+  parts.push(`${total % 60}s`);
+  return parts.join(' ');
+};
+
+const RESET_REASONS = {
+  0: 'Unknown',
+  1: 'Power-on',
+  2: 'External pin',
+  3: 'Software restart',
+  4: 'Panic / exception',
+  5: 'Interrupt watchdog',
+  6: 'Task watchdog',
+  7: 'Other watchdog',
+  8: 'Deep-sleep wake',
+  9: 'Brownout (power dip)',
+  10: 'SDIO',
+};
+
 const getRssiStatusClass = rssi => {
   if (rssi < -90) return 'status-error';
   if (rssi < -80) return 'status-warning';
   return 'status-success';
 };
 
-function OtaProgressView({ phase, progress }) {
+// A wire has no signal strength to grade; only BLE can be weak.
+const getLinkStatusClass = (link, rssi) => {
+  if (link === 'none') return 'status-error';
+  return link === 'ble' ? getRssiStatusClass(rssi) : 'status-success';
+};
+
+function OtaProgressView({ phase, progress, headless }) {
   const { t } = useLingui();
   const finished = phase === 4;
   const failed = phase === 5;
   const getOtaPhaseText = p => {
     switch (p) {
       case 1:
-        return t`Updating Display firmware`;
+        return headless ? t`Updating Headless firmware` : t`Updating Display firmware`;
       case 2:
-        return t`Updating Display filesystem`;
+        return headless ? t`Updating Headless filesystem` : t`Updating Display filesystem`;
       case 3:
         return t`Updating controller firmware`;
       case 5:
@@ -231,9 +266,16 @@ export function SystemTab() {
   const [formData, setFormData] = useState({});
   const [phase, setPhase] = useState(0);
   const [progress, setProgress] = useState(0);
-  const rssi = machine.value.status.rssi;
-  const lat = machine.value.status.lat;
-  const rtx = machine.value.status.rtx;
+  const status = machine.value.status;
+  const uptime = status.displayUptime ?? formData.displayUptime;
+  const ipAddress = status.displayIPAddress ?? formData.displayIPAddress;
+  const apAddress = status.displayAPAddress ?? formData.displayAPAddress;
+  const rssi = status.rssi;
+  // Firmware without the link field only ever talks BLE.
+  const controllerLink = status.controllerLink ?? 'ble';
+  const lat = status.lat;
+  const rtx = status.rtx;
+  const headless = !!machine.value.capabilities.headless;
 
   const downloadSupportData = useCallback(async () => {
     try {
@@ -333,7 +375,7 @@ export function SystemTab() {
   }, [apiService]);
 
   if (phase > 0) {
-    return <OtaProgressView phase={phase} progress={progress} />;
+    return <OtaProgressView phase={phase} progress={progress} headless={headless} />;
   }
 
   if (isLoading) {
@@ -374,14 +416,45 @@ export function SystemTab() {
           </div>
 
           <div className='flex flex-col space-y-1'>
+            <span className='text-base-content/70 text-sm font-medium'>Display Uptime</span>
+            <span className='text-base-content font-semibold'>{formatUptime(uptime)}</span>
+            {formData.displayResetReason !== undefined && (
+              <span className='text-base-content/60 text-xs'>
+                Last reset:{' '}
+                {RESET_REASONS[formData.displayResetReason] ??
+                  `Code ${formData.displayResetReason}`}
+              </span>
+            )}
+          </div>
+          <div className='flex flex-col space-y-1'>
+            <span className='text-base-content/70 text-sm font-medium'>Display IP Address</span>
+            <span className='text-base-content font-semibold'>
+              {ipAddress || 'Wi-Fi disconnected'}
+            </span>
+            {apAddress && (
+              <span className='text-base-content/60 text-xs'>Access point: {apAddress}</span>
+            )}
+          </div>
+
+          <div className='flex flex-col space-y-1'>
             <span className='text-base-content/70 text-sm font-medium'>
-              <Trans>Controller Signal Strength</Trans>
+              <Trans>Controller Connection</Trans>
             </span>
             <span className='text-base-content flex items-center gap-2 font-semibold'>
-              <Trans>
-                {rssi}dB (Roundtrip: {lat} ms, Resends: {rtx})
-              </Trans>
-              <span className={`indicator-item status ${getRssiStatusClass(rssi)}`} />
+              {controllerLink === 'uart' && (
+                <Trans>
+                  UART (Roundtrip: {lat} ms, Resends: {rtx})
+                </Trans>
+              )}
+              {controllerLink === 'ble' && (
+                <Trans>
+                  Bluetooth, {rssi}dB (Roundtrip: {lat} ms, Resends: {rtx})
+                </Trans>
+              )}
+              {controllerLink === 'none' && <Trans>Not connected</Trans>}
+              <span
+                className={`indicator-item status ${getLinkStatusClass(controllerLink, rssi)}`}
+              />
             </span>
           </div>
 
@@ -400,19 +473,11 @@ export function SystemTab() {
                 </>
               )}
             </div>
-            <button
-              type='button'
-              className='btn btn-secondary btn-sm'
-              disabled={!formData.controllerUpdateAvailable || submitting}
-              onClick={() => onUpdate('controller')}
-            >
-              <Trans>Update Controller</Trans>
-            </button>
           </div>
 
           <div className='flex flex-col space-y-2'>
             <span className='text-base-content/70 text-sm font-medium'>
-              <Trans>Display Version</Trans>
+              {headless ? <Trans>Headless Version</Trans> : <Trans>Display Version</Trans>}
             </span>
             <div className='flex flex-wrap items-center gap-2'>
               <span className='text-base-content font-semibold break-all'>
@@ -425,15 +490,36 @@ export function SystemTab() {
                 </>
               )}
             </div>
-            <button
-              type='button'
-              className='btn btn-secondary btn-sm'
-              disabled={!formData.displayUpdateAvailable || submitting}
-              onClick={() => onUpdate('display')}
-            >
-              <Trans>Update Display</Trans>
-            </button>
           </div>
+          {/* Own grid row, so the update buttons below stay on one line */}
+          <div className='flex md:col-span-2'>
+            <PatchNotes
+              channel={formData.channel}
+              // shortcut: when both are behind, the display wins even if the controller is older; both share one build.
+              installedVersion={
+                formData.displayUpdateAvailable || !formData.controllerUpdateAvailable
+                  ? formData.displayVersion
+                  : formData.controllerVersion
+              }
+              latestVersion={formData.latestVersion}
+            />
+          </div>
+          <button
+            type='button'
+            className='btn btn-secondary btn-sm'
+            disabled={!formData.controllerUpdateAvailable || submitting}
+            onClick={() => onUpdate('controller')}
+          >
+            <Trans>Update Controller</Trans>
+          </button>
+          <button
+            type='button'
+            className='btn btn-secondary btn-sm'
+            disabled={!formData.displayUpdateAvailable || submitting}
+            onClick={() => onUpdate('display')}
+          >
+            {headless ? <Trans>Update Headless</Trans> : <Trans>Update Display</Trans>}
+          </button>
           <div className='flex flex-col space-y-2 md:col-span-2'>
             <button
               type='button'

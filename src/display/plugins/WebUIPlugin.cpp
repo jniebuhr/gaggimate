@@ -1,4 +1,6 @@
 #include "WebUIPlugin.h"
+#include <esp_system.h>
+#include <esp_timer.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <SD_MMC.h>
@@ -70,6 +72,17 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
         ota->init();
     });
     wsHandler.setup(controller, pluginManager);
+    wsHandler.registerRequestHandler("req:identity", [this](uint32_t clientId, JsonDocument &request) {
+        JsonDocument response(&psramAllocator);
+        response["tp"] = "res:identity";
+        if (request["rid"].is<const char *>())
+            response["rid"] = request["rid"];
+        if (const char *id = controller->getDeviceId())
+            response["deviceId"] = id;
+        else
+            response["error"] = "device_identity_unavailable";
+        wsHandler.sendJson(clientId, response);
+    });
     wsHandler.onOtaSettings([this](JsonDocument &request) { handleOTASettings(request); });
     wsHandler.onOtaStart([this](JsonDocument &request) { handleOTAStart(request); });
     wsHandler.setUpdateAvailableProvider([this] { return ota->isUpdateAvailable() || ota->isUpdateAvailable(true); });
@@ -80,11 +93,11 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 void WebUIPlugin::loop() {
     if (updating) {
         // Pass which component is being flashed: a controller update streams the
-        // firmware over BLE (wants a low-latency link), a display update is over
-        // Wi-Fi (wants BLE to stay out of the radio's way). "" = both.
+        // firmware over the controller link (BLE wants low latency), a display update
+        // is over Wi-Fi (wants BLE to stay out of the radio's way). "" = both.
         pluginManager->trigger("ota:update:start", "component", updateComponent);
         ota->update(updateComponent != "display", updateComponent != "controller",
-                    controller->getClientController()->getClient());
+                    controller->getClientController()->getOtaSender());
         pluginManager->trigger("ota:update:end");
         updating = false;
     }
@@ -674,6 +687,8 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 settings->setIntegralGain(request->arg("integralGain").toFloat());
             if (request->hasArg("maxPumpPower"))
                 settings->setMaxPumpPower(request->arg("maxPumpPower").toFloat());
+            if (request->hasArg("minPumpPower"))
+                settings->setMinPumpPower(request->arg("minPumpPower").toFloat());
             if (request->hasArg("savedScale"))
                 settings->setSavedScale(request->arg("savedScale"));
             if (request->hasArg("savedScaleName"))
@@ -681,42 +696,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
             if (request->hasArg("autowakeupEnabled"))
                 settings->setAutoWakeupEnabled(parseBoolArg(request->arg("autowakeupEnabled")));
             if (request->hasArg("autowakeupSchedules")) {
-                // Handle schedule format with days
-                String schedulesStr = request->arg("autowakeupSchedules");
-                std::vector<AutoWakeupSchedule> schedules;
-
-                if (schedulesStr.length() > 0) {
-                    // Split semicolon-separated schedules
-                    int start = 0;
-                    int end = schedulesStr.indexOf(';');
-
-                    while (end != -1 || start < schedulesStr.length()) {
-                        String scheduleStr = (end != -1) ? schedulesStr.substring(start, end) : schedulesStr.substring(start);
-
-                        int pipePos = scheduleStr.indexOf('|');
-                        if (pipePos != -1) {
-                            String timeStr = scheduleStr.substring(0, pipePos);
-                            String daysStr = scheduleStr.substring(pipePos + 1);
-
-                            AutoWakeupSchedule schedule;
-                            schedule.time = timeStr;
-
-                            if (daysStr.length() == 7) {
-                                for (int i = 0; i < 7; i++) {
-                                    schedule.days[i] = (daysStr.charAt(i) == '1');
-                                }
-                            }
-
-                            schedules.push_back(schedule);
-                        }
-
-                        if (end == -1)
-                            break;
-                        start = end + 1;
-                        end = schedulesStr.indexOf(';', start);
-                    }
-                }
-
+                std::vector<AutoWakeupSchedule> schedules = parseAutoWakeupSchedules(request->arg("autowakeupSchedules"));
                 if (schedules.empty()) {
                     schedules.push_back(AutoWakeupSchedule("07:00")); // Default fallback
                 }
@@ -869,23 +849,12 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
     doc["convergenceGain"] = settings.getConvergenceGain();
     doc["integralGain"] = settings.getIntegralGain();
     doc["maxPumpPower"] = settings.getMaxPumpPower();
+    doc["minPumpPower"] = settings.getMinPumpPower();
     doc["savedScale"] = settings.getSavedScale();
     doc["savedScaleName"] = settings.getSavedScaleName();
 
     // Add schedule format with days
-    std::vector<AutoWakeupSchedule> autowakeupSchedules = settings.getAutoWakeupSchedules();
-    String schedulesStr = "";
-    for (size_t i = 0; i < autowakeupSchedules.size(); i++) {
-        if (i > 0)
-            schedulesStr += ";";
-        schedulesStr += autowakeupSchedules[i].time + "|";
-
-        // Convert days array to 7-bit string
-        for (int j = 0; j < 7; j++) {
-            schedulesStr += autowakeupSchedules[i].days[j] ? "1" : "0";
-        }
-    }
-    doc["autowakeupSchedules"] = schedulesStr;
+    doc["autowakeupSchedules"] = serializeAutoWakeupSchedules(settings.getAutoWakeupSchedules());
     AsyncResponseStream *response = request->beginResponseStream("application/json");
     serializeJson(doc, *response);
     request->send(response);
@@ -983,6 +952,10 @@ void WebUIPlugin::updateOTAStatus(const String &version) {
     doc["displayVersion"] = BUILD_GIT_VERSION;
     doc["controllerVersion"] = controller->getSystemInfo().version;
     doc["hardware"] = controller->getSystemInfo().hardware;
+    doc["displayUptime"] = static_cast<uint32_t>(esp_timer_get_time() / 1000000LL);
+    doc["displayResetReason"] = static_cast<int>(esp_reset_reason());
+    doc["displayIPAddress"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
+    doc["displayAPAddress"] = apMode ? WiFi.softAPIP().toString() : "";
     doc["latestVersion"] = ota->getCurrentVersion();
     doc["channel"] = settings.getOTAChannel();
     doc["updating"] = updating;

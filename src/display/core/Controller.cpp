@@ -36,15 +36,15 @@
 #include <display/plugins/mDNSPlugin.h>
 #endif
 #include <display/util/PsramAllocator.h>
-#ifndef GAGGIMATE_HEADLESS
-#ifdef GAGGIMATE_SIM
+#if defined(GAGGIMATE_HEADLESS)
+#include <display/drivers/HeadlessDriver.h>
+#elif defined(GAGGIMATE_SIM)
 #include <SdlDriver.h> // desktop SDL panel stands in for the hardware drivers
 #else
 #include <Preferences.h>
 #include <display/drivers/AmoledDisplayDriver.h>
 #include <display/drivers/LilyGoDriver.h>
 #include <display/drivers/WaveshareDriver.h>
-#endif
 #endif
 
 const String LOG_TAG = F("Controller");
@@ -68,21 +68,19 @@ void Controller::setup() {
         Serial.println(F("An Error has occurred while mounting LittleFS"));
     }
 
-#ifndef GAGGIMATE_HEADLESS
     setupPanel();
-#endif
 
     pluginManager = new PluginManager();
     warnings.setup(this);
 #ifndef GAGGIMATE_HEADLESS
     ui = new DefaultUI(this, driver, pluginManager);
+#endif
     if (driver->supportsSDCard() && driver->installSDCard()) {
         sdcard = true;
         ESP_LOGI(LOG_TAG, "SD Card detected and mounted");
         ESP_LOGI(LOG_TAG, "Used: %lluMB, Capacity: %lluMB", SD_MMC.usedBytes() / 1024 / 1024, SD_MMC.cardSize() / 1024 / 1024);
         seedSDCard();
     }
-#endif
     FS *fs = &LittleFS;
     if (sdcard) {
         fs = &SD_MMC;
@@ -168,9 +166,10 @@ void Controller::connect() {
     initialized = true;
 }
 
-#ifndef GAGGIMATE_HEADLESS
+#if !defined(GAGGIMATE_HEADLESS) && !defined(GAGGIMATE_SIM)
 // NVS values for the cached panel detection result (GM-140) — only append, never renumber
 enum PanelModel : uint8_t { PANEL_UNKNOWN = 0, PANEL_LILYGO = 1, PANEL_AMOLED = 2, PANEL_WAVESHARE = 3 };
+#endif
 
 // Hidden, so an interrupted copy still counts as an empty card and is retried on next boot.
 static constexpr const char *SD_SEED_MARKER = "/.gm-seeding";
@@ -196,7 +195,10 @@ void Controller::seedSDCard() {
 }
 
 void Controller::setupPanel() {
-#ifdef GAGGIMATE_SIM
+#if defined(GAGGIMATE_HEADLESS)
+    driver = HeadlessDriver::getInstance(); // no panel, only the board's SD slot and controller UART
+    driver->init();
+#elif defined(GAGGIMATE_SIM)
     driver = SdlDriver::getInstance(); // desktop SDL panel
     driver->init();
 #else
@@ -250,7 +252,6 @@ void Controller::setupPanel() {
     panelPrefs.end();
 #endif
 }
-#endif
 
 // Parse a comma-separated float string ("a,b,c,d") into `out`. Missing fields
 // are left at `def` -- used so pump-model coeffs can carry NaN to signal
@@ -274,6 +275,11 @@ static void parseFloatCsv(const String &csv, float *out, size_t count, float def
 }
 
 void Controller::setupBluetooth() {
+    // Boards plugged onto the controller PCB also offer a wired link; whichever link connects first is used.
+    if (driver->supportsUART()) {
+        const UartConf uart = driver->getUARTConf();
+        comms.enableUart(uart.rxPin, uart.txPin);
+    }
     comms.init("GPBLC");
     comms.onSendFailed([this]() { requestStateResend(); });
     comms.onConnectionChanged([this](bool connected) {
@@ -285,12 +291,14 @@ void Controller::setupBluetooth() {
         controlStateSent = false;
         settleResendAt = 0;
         if (connected) {
+            waitingForController = false;
             applyConnectionPriority(true);
             requestStateResend();
         } else if (initialized) {
             pluginManager->trigger("controller:bluetooth:disconnect");
             waitingForController = true;
             setMode(MODE_STANDBY);
+            applyConnectionPriority(true);
         }
     });
     comms.onSystemInfo([this](const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
@@ -299,7 +307,8 @@ void Controller::setupBluetooth() {
     });
     comms.onIncompatibleController([this](const String &info) { onIncompatibleController(info); });
     pluginManager->on("ota:update:start", [this](Event const &event) {
-        if (event.getString("component") != "display") {
+        // A wired controller link needs no radio time, so the download keeps its Wi-Fi share.
+        if (event.getString("component") != "display" && comms.getLinkType() != LinkType::Uart) {
             connLowLatency = true;
             comms.setLowLatency(true);
             esp_coex_preference_set(ESP_COEX_PREFER_BT);
@@ -556,7 +565,8 @@ void Controller::setupWifi() {
             Serial.println("Timed out while connecting to WiFi");
         }
     }
-    if (WiFi.status() != WL_CONNECTED) {
+    bool radioReady = WiFi.status() == WL_CONNECTED;
+    if (!radioReady) {
         isApConnection = true;
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
@@ -565,7 +575,7 @@ void Controller::setupWifi() {
         WiFi.setAutoReconnect(false);
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);
-        WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
+        radioReady = WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
         WiFi.setTxPower(WIFI_POWER_19_5dBm);
         // Credentials block so headless users can read the AP login from serial.
         ESP_LOGI(LOG_TAG, "========================================");
@@ -582,6 +592,10 @@ void Controller::setupWifi() {
 
     pluginManager->on("ota:update:start", [this](Event const &) { this->updating = true; });
     pluginManager->on("ota:update:end", [this](Event const &) { this->updating = false; });
+
+    // A stored UUID can be read offline. Generating one requires entropy from the active Wi-Fi radio.
+    if (!identity.begin(radioReady))
+        ESP_LOGE(LOG_TAG, "Device identity unavailable; continuing without discovery ID");
 
     // STA path: STA_GOT_IP handler already set wifiConnectedPending; loop()
     // dispatches controller:wifi:connect from there. AP path has no STA_GOT_IP,
@@ -652,6 +666,11 @@ void Controller::loop() {
         (now - connectStartTime) > CONTROLLER_WAITING_TIMEOUT_MS) {
         waitingForController = true;
         pluginManager->trigger("controller:bluetooth:waiting");
+    }
+
+    if (forgetControllerRequested.exchange(false)) {
+        ESP_LOGW(LOG_TAG, "Forgetting paired controller on user request");
+        comms.clearBonds();
     }
 
     if (comms.isReadyForConnection() && comms.connectToServer()) {
@@ -852,7 +871,11 @@ void Controller::applyConnectionPriority(bool force) {
     if (force || lowLatency != connLowLatency) {
         connLowLatency = lowLatency;
         comms.setLowLatency(lowLatency);
-        esp_coex_preference_set(lowLatency ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
+        const LinkType link = comms.getLinkType();
+        if (link == LinkType::None)
+            esp_coex_preference_set(ESP_COEX_PREFER_BALANCE); // searching must not lose every radio conflict to Wi-Fi
+        else
+            esp_coex_preference_set(lowLatency && link == LinkType::Ble ? ESP_COEX_PREFER_BT : ESP_COEX_PREFER_WIFI);
     }
 }
 
@@ -958,7 +981,7 @@ void Controller::setPumpModelCoeffs(void) {
                                gearpumpEnabled ? settings.getCommutationGain() : DEFAULT_COMMUTATION_GAIN,
                                gearpumpEnabled ? settings.getConvergenceGain() : DEFAULT_CONVERGENCE_GAIN,
                                gearpumpEnabled ? settings.getIntegralGain() : DEFAULT_INTEGRAL_GAIN, settings.getMaxPumpPower(),
-                               slip[0], slip[1], slip[2], slip[3]);
+                               slip[0], slip[1], slip[2], slip[3], gearpumpEnabled ? settings.getMinPumpPower() : 0.0f);
     }
 }
 
@@ -1001,12 +1024,14 @@ void Controller::raiseSteamTemp() {
     float temp = getTargetSteamTemp();
     temp = constrain(temp + 1.0f, MIN_TEMP, MAX_TEMP);
     settings.setTargetSteamTemp(static_cast<int>(temp));
+    pluginManager->trigger("boiler:targetSteamTemperature:change", "value", temp);
 }
 
 void Controller::lowerSteamTemp() {
     float temp = getTargetSteamTemp();
     temp = constrain(temp - 1.0f, MIN_TEMP, MAX_TEMP);
     settings.setTargetSteamTemp(static_cast<int>(temp));
+    pluginManager->trigger("boiler:targetSteamTemperature:change", "value", temp);
 }
 
 void Controller::raiseBrewTarget() {
@@ -1293,12 +1318,19 @@ void Controller::deactivateLocked(std::vector<const char *> &events) {
     }
     lastProcess = std::move(currentProcess);
     bool utility = false;
+    // A process that was stopped by hand or ran out on time never stamped its own end; status reads elapsed time from it.
     if (lastProcess->getType() == MODE_BREW) {
-        utility = static_cast<BrewProcess *>(lastProcess.get())->isUtility();
+        auto *brew = static_cast<BrewProcess *>(lastProcess.get());
+        if (brew->finished == 0)
+            brew->finished = millis();
+        utility = brew->isUtility();
         if (!utility)
             flushPending = true; // a shot leaves grounds behind, a flush does not
         events.push_back("controller:brew:end");
     } else if (lastProcess->getType() == MODE_GRIND) {
+        auto *grind = static_cast<GrindProcess *>(lastProcess.get());
+        if (grind->finished == 0)
+            grind->finished = millis();
         events.push_back("controller:grind:end");
     }
     events.push_back("controller:process:end");

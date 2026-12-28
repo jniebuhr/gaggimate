@@ -1,4 +1,5 @@
 #include "WebSocketHandler.h"
+#include <esp_timer.h>
 #include <algorithm>
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
@@ -104,6 +105,15 @@ void WebSocketHandler::setup(Controller *_controller, PluginManager *_pluginMana
         doc["total"] = event.getInt("total");
         doc["current"] = event.getInt("current");
         doc["status"] = event.getString("status");
+        broadcastJson(doc);
+    });
+
+    // Forward the outcome of an async delete-all to WebSocket clients
+    pluginManager->on("evt:history-delete-all", [this](Event const &event) {
+        JsonDocument doc(&psramAllocator);
+        doc["tp"] = "evt:history-delete-all";
+        doc["status"] = event.getString("status");
+        doc["deleted"] = event.getInt("deleted");
         broadcastJson(doc);
     });
 
@@ -405,6 +415,9 @@ void WebSocketHandler::publishState(unsigned long now) {
     JsonDocument doc(&psramAllocator);
     doc["tp"] = "evt:status";
     doc["m"] = controller->getMode();
+    doc["dip"] = WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "";
+    const auto wifiMode = WiFi.getMode();
+    doc["dap"] = (wifiMode == WIFI_AP || wifiMode == WIFI_AP_STA) ? WiFi.softAPIP().toString() : "";
     const Profile &profile = controller->getProfileManager()->getSelectedProfile();
     doc["p"] = profile.label;
     doc["puid"] = profile.id;
@@ -421,6 +434,11 @@ void WebSocketHandler::publishState(unsigned long now) {
     // Legacy TOF capability also covers binary tank switches; only Alba provides a percentage.
     doc["awl"] = caps.ledControl && caps.tof && !(caps.dualBoiler && controller->getSettings().getTankLevelEnabled());
     doc["sd"] = controller->isSDCard();
+#ifdef GAGGIMATE_HEADLESS
+    doc["hl"] = true; // no screen: the web UI hides display settings
+#else
+    doc["hl"] = false;
+#endif
     doc["htl"] = controller->hasTankLevel();
     if (controller->hasTankLevelReading())
         doc["tlo"] = controller->isTankLevelOK();
@@ -469,6 +487,7 @@ void WebSocketHandler::publishState(unsigned long now) {
 void WebSocketHandler::publishTelemetry() {
     statusDoc.clear();
     statusDoc["tp"] = "evt:status";
+    statusDoc["du"] = static_cast<uint32_t>(esp_timer_get_time() / 1000000LL);
     statusDoc["ct"] = round_to(controller->getCurrentTemp(), 3);
     statusDoc["cst"] = round_to(controller->getCurrentSteamTemp(), 3);
     statusDoc["tst"] = controller->getTargetSteamTemp();
@@ -479,13 +498,13 @@ void WebSocketHandler::publishTelemetry() {
     statusDoc["pt"] = controller->getTargetPressure();
     statusDoc["wl"] = controller->getWaterLevel();
     statusDoc["tof"] = controller->getTofDistance();
-    statusDoc["rssi"] = 0;
     statusDoc["lat"] = -1; // BLE round-trip latency (ms); -1 = not yet measured
     statusDoc["pw"] = controller->getCurrentPumpPower();
     statusDoc["hp"] = round_to(controller->getCurrentHeaterPower(), 3);
-    if (controller->getClientController()->getClient()->isConnected()) {
-        statusDoc["rssi"] = controller->getClientController()->getClient()->getRssi();
-    }
+    // Link carrying the controller session; rssi only means something on BLE.
+    const LinkType link = controller->getClientController()->getLinkType();
+    statusDoc["lnk"] = link == LinkType::Uart ? "uart" : link == LinkType::Ble ? "ble" : "none";
+    statusDoc["rssi"] = controller->getClientController()->getRssi();
     if (controller->getClientController()->hasLatency()) {
         statusDoc["lat"] = controller->getClientController()->getLatencyMs();
     }

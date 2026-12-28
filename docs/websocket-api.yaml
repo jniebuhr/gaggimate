@@ -26,6 +26,7 @@ channels:
       message:
         oneOf:
           - $ref: '#/components/messages/StatusEvent'
+          - $ref: '#/components/messages/IdentityResponse'
           - $ref: '#/components/messages/OtaSettingsResponse'
           - $ref: '#/components/messages/OtaProgressEvent'
           - $ref: '#/components/messages/AutotuneResultEvent'
@@ -54,6 +55,7 @@ channels:
       description: Messages sent from the client to the server.
       message:
         oneOf:
+          - $ref: '#/components/messages/IdentityRequest'
           - $ref: '#/components/messages/OtaSettingsRequest'
           - $ref: '#/components/messages/OtaStartRequest'
           - $ref: '#/components/messages/AutotuneStartRequest'
@@ -132,6 +134,22 @@ components:
         cd:
           type: boolean
           description: Indicates dimming capability
+        hl:
+          type: boolean
+          description: True on headless display firmware (no screen); the web UI hides display settings
+        lnk:
+          type: string
+          enum: [ble, uart, none]
+          description: Link carrying the controller session; none while the display is still searching
+        rssi:
+          type: integer
+          description: Controller BLE signal strength in dBm, 0 unless lnk is ble
+        lat:
+          type: integer
+          description: Smoothed controller round trip in ms, -1 until measured
+        rtx:
+          type: integer
+          description: Controller frames resent since boot
       required: [tp]
     WarningState:
       type: object
@@ -159,6 +177,7 @@ components:
           type: string
         displayVersion:
           type: string
+
         controllerVersion:
           type: string
         hardware:
@@ -203,6 +222,38 @@ components:
     StatusEvent:
       payload:
         $ref: '#/components/schemas/StatusPayload'
+    IdentityRequest:
+      summary: Read the persistent display installation ID.
+      payload:
+        type: object
+        properties:
+          tp:
+            type: string
+            enum: ['req:identity']
+          rid:
+            type: string
+        required: [tp]
+    IdentityResponse:
+      summary: Sent only to the requesting client, echoing rid if supplied.
+      payload:
+        type: object
+        properties:
+          tp:
+            type: string
+            enum: ['res:identity']
+          rid:
+            type: string
+          deviceId:
+            type: string
+            format: uuid
+            description: Persistent display installation UUIDv4, matching the _gaggimate._tcp TXT key id when advertised.
+          error:
+            type: string
+            enum: [device_identity_unavailable]
+        required: [tp]
+        oneOf:
+          - required: [deviceId]
+          - required: [error]
     OtaSettingsResponse:
       payload:
         $ref: '#/components/schemas/OtaSettingsPayload'
@@ -587,9 +638,10 @@ components:
     SetupTestStartRequest:
       summary: >-
         Start a setup-wizard hardware test. heater: steam setpoint until the temperature rose by 2.5 °C (passes right away),
-        otherwise for 10 s plus 3 s settling. pressure (pressure sensor only): pump at 100 % against the closed 3-way valve until pressure
-        plateaus (max 10 s), then pump off with the valve open for 5 s; passes on a peak of at least 10 bar and at most
-        1 bar left after release. Progress and the result arrive as evt:setup:test.
+        otherwise for 10 s, then heater off for up to 30 s settling, passing as soon as the rise shows up. pressure
+        (pressure sensor only): pump at 100 % against the closed 3-way valve until pressure plateaus (max 10 s), then
+        pump off with the valve open for 5 s; passes on a peak of at least 10 bar and at most 1 bar left after release.
+        Progress and the result arrive as evt:setup:test.
       payload:
         type: object
         properties:

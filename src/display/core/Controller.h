@@ -1,6 +1,7 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
+#include "DeviceIdentity.h"
 #include "GaggiMateClient.h"
 #include "PluginManager.h"
 #include "Settings.h"
@@ -11,11 +12,11 @@
 #include <display/core/ProfileManager.h>
 #include <display/core/WarningManager.h>
 #include <display/core/process/Process.h>
+#include <display/drivers/Driver.h>
 #include <memory>
 #include <mutex>
 #include <vector>
 #ifndef GAGGIMATE_HEADLESS
-#include <display/drivers/Driver.h>
 #include <display/ui/default/DefaultUI.h>
 #endif
 
@@ -97,6 +98,7 @@ class Controller {
     Process *getLastProcess() const { return lastProcess.get(); }
     std::recursive_mutex &getProcessLock() const { return processMutex; }
     Settings &getSettings() { return settings; }
+    const char *getDeviceId() const { return identity.get(); }
     ProfileManager *getProfileManager() { return profileManager; }
 #ifndef GAGGIMATE_HEADLESS
     DefaultUI *getUI() const { return ui; }
@@ -106,9 +108,12 @@ class Controller {
     int getError() const { return error; }
     SystemState getSystemState() const;
     String getSystemStateMessage() const;
+    // Drop the paired controller and pair with the next one found; safe from any task.
+    void forgetController() { forgetControllerRequested = true; }
 
     // Event callback methods
     void updateLastAction();
+    unsigned long getLastActionAt() const { return lastAction; }
     void raiseTemp();
     void lowerTemp();
     void toggleSteamHeater();
@@ -195,10 +200,8 @@ class Controller {
 
   private:
     // Initialization methods
-#ifndef GAGGIMATE_HEADLESS
     void setupPanel();
     void seedSDCard();
-#endif
     void setupBluetooth();
     void onSystemInfo(const char *hardware, const char *version, uint32_t protocolVersion, bool dimming, bool pressure,
                       bool ledControl, bool tof, bool dualBoiler, std::vector<uint32_t> addons);
@@ -245,15 +248,16 @@ class Controller {
     void handleProfileUpdate();
 
     // Private Attributes
+    Driver *driver = nullptr;
 #ifndef GAGGIMATE_HEADLESS
     DefaultUI *ui = nullptr;
-    Driver *driver = nullptr;
     bool gaugeSetpointsInside = false;
 #endif
     GaggiMateClient comms;
     ButtonHandler buttons;
     hw_timer_t *timer = nullptr;
     Settings settings;
+    DeviceIdentity identity;
     PluginManager *pluginManager{};
     ProfileManager *profileManager{};
     WarningManager warnings;
@@ -290,6 +294,7 @@ class Controller {
     bool lastAlt = false;
     std::atomic<bool> controlStateSent{false};
     std::atomic<bool> stateResendPending{false}; // set from comms threads, serviced in loop()
+    std::atomic<bool> forgetControllerRequested{false}; // set by forgetController(), serviced in loop()
     unsigned long settleResendAt = 0;            // one full re-send once a fresh link has settled (0 = none)
     static const unsigned long STATE_SETTLE_RESEND_MS = 5000;
     void requestStateResend() { stateResendPending = true; }

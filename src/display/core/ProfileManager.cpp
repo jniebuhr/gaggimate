@@ -68,24 +68,6 @@ void ProfileManager::ensureSystemProfiles() {
     }
 }
 
-String ProfileManager::findReplacementProfile(const String &excludeId) {
-    auto usable = [&](const String &id) {
-        if (id == excludeId || isSystemProfile(id))
-            return false;
-        Profile candidate{};
-        return loadProfile(id, candidate);
-    };
-    for (const auto &id : getFavoritedProfiles(true)) {
-        if (usable(id))
-            return id;
-    }
-    for (const auto &id : listProfiles()) {
-        if (usable(id))
-            return id;
-    }
-    return String();
-}
-
 String ProfileManager::profilePath(const String &uuid) const { return _dir + "/" + uuid + ".json"; }
 
 void ProfileManager::migrate(const std::vector<String> &existingProfiles) {
@@ -123,7 +105,7 @@ void ProfileManager::migrate(const std::vector<String> &existingProfiles) {
     Profile profile{};
     profile.id = generateShortID();
     profile.label = "Default";
-    profile.description = "Default profile";
+    profile.description = "Automatically created default profile - runs the machine as before";
     profile.temperature = 93;
     profile.type = "standard";
     Phase brewPhase{};
@@ -229,7 +211,10 @@ bool ProfileManager::saveProfile(Profile &profile) {
 
     ESP_LOGI("ProfileManager", "Saving profile %s", profile.id.c_str());
 
-    File file = _fs->open(profilePath(profile.id), "w");
+    // Write a temp file and rename it over the profile, so a failed or interrupted write never truncates the old one.
+    const String path = profilePath(profile.id);
+    const String tmpPath = path + ".tmp";
+    File file = _fs->open(tmpPath, "w");
     if (!file)
         return false;
 
@@ -239,6 +224,10 @@ bool ProfileManager::saveProfile(Profile &profile) {
 
     bool ok = serializeJson(doc, file) > 0;
     file.close();
+    // FAT (SD card) cannot rename onto an existing file, LittleFS can; remove first only if the plain rename fails.
+    ok = ok && (_fs->rename(tmpPath, path) || (_fs->remove(path) && _fs->rename(tmpPath, path)));
+    if (!ok && _fs->exists(path)) // keep the temp file if the old profile is already gone
+        _fs->remove(tmpPath);
     if (profile.id == selectedProfile.id) {
         selectedProfile = Profile{};
         loadSelectedProfile(selectedProfile);
@@ -257,14 +246,8 @@ bool ProfileManager::deleteProfile(const String &uuid) {
         return false;
     }
     if (uuid == _settings.getSelectedProfile()) {
-        const String replacementProfileId = findReplacementProfile(uuid);
-
-        if (replacementProfileId.isEmpty()) {
-            ESP_LOGW("ProfileManager", "Refusing to delete profile %s: no other profile to select", uuid.c_str());
-            return false;
-        }
-        if (!selectProfile(replacementProfileId))
-            return false;
+        ESP_LOGW("ProfileManager", "Refusing to delete selected profile %s", uuid.c_str());
+        return false;
     }
     removeFavoritedProfile(uuid);
     if (_settings.getStartupProfile() == uuid) {
