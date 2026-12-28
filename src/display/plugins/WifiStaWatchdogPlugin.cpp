@@ -1,7 +1,9 @@
 #include "WifiStaWatchdogPlugin.h"
 #include "../core/Controller.h"
 #include "../core/Settings.h"
+#include "../core/constants.h" // MODE_STANDBY
 #include <WiFi.h>
+#include <algorithm>
 #include <esp_log.h>
 #include <esp_wifi.h>
 
@@ -27,12 +29,15 @@ void WifiStaWatchdogPlugin::loop() {
     if (!armed || updating)
         return;
 
-    // AP-fallback mode (AP or APSTA, whose station only scans) is its own world; skip rather than thrash WiFi.begin().
+    const unsigned long now = millis();
     const wifi_mode_t mode = WiFi.getMode();
-    if (mode == WIFI_MODE_AP || mode == WIFI_MODE_APSTA || mode == WIFI_MODE_NULL)
+    if (mode == WIFI_MODE_APSTA) {
+        retryFromHotspot(now);
+        return;
+    }
+    if (mode == WIFI_MODE_AP || mode == WIFI_MODE_NULL)
         return;
 
-    const unsigned long now = millis();
     if (WiFi.status() == WL_CONNECTED) {
         lastConnectedMs = now;
         return;
@@ -62,5 +67,34 @@ void WifiStaWatchdogPlugin::forceReassoc() {
 
     WiFi.disconnect(false); // reset state machine, keep stored wifi_config_t
     delay(50);
+    WiFi.begin(ssid.c_str(), pass.c_str());
+}
+
+void WifiStaWatchdogPlugin::retryFromHotspot(unsigned long now) {
+    // A retry got an IP, so the network works again. Restart into station mode once that interrupts nothing.
+    if (WiFi.status() == WL_CONNECTED) {
+        if (controller->getMode() == MODE_STANDBY && !controller->isActive() && !controller->isAutotuning() &&
+            WiFi.softAPgetStationNum() == 0) {
+            ESP_LOGW(LOG_TAG, "Joined %s from the hotspot; restarting into station mode", ssid.c_str());
+            delay(100);
+            ESP.restart();
+        }
+        return;
+    }
+
+    if (apRetryDelayMs == 0) {
+        apRetryDelayMs = AP_RETRY_FIRST_MS;
+        lastApRetryMs = now;
+        return;
+    }
+    if (now - lastApRetryMs < apRetryDelayMs)
+        return;
+    // A join moves the hotspot to the router's channel and takes radio time from the controller link.
+    if (controller->isActive() || controller->isAutotuning() || WiFi.softAPgetStationNum() > 0)
+        return;
+
+    lastApRetryMs = now;
+    apRetryDelayMs = std::min(apRetryDelayMs * 2, AP_RETRY_MAX_MS);
+    ESP_LOGI(LOG_TAG, "On the hotspot; retrying %s (next retry in %lus)", ssid.c_str(), apRetryDelayMs / 1000);
     WiFi.begin(ssid.c_str(), pass.c_str());
 }

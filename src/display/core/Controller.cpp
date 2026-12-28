@@ -509,7 +509,9 @@ void Controller::setupWifi() {
                 ESP_LOGI(LOG_TAG, "STA got IP: %u.%u.%u.%u gw=%u.%u.%u.%u", (unsigned)(ip & 0xff), (unsigned)((ip >> 8) & 0xff),
                          (unsigned)((ip >> 16) & 0xff), (unsigned)((ip >> 24) & 0xff), (unsigned)(gw & 0xff),
                          (unsigned)((gw >> 8) & 0xff), (unsigned)((gw >> 16) & 0xff), (unsigned)((gw >> 24) & 0xff));
-                wifiConnectedPending = true;
+                // In the AP fallback only a WifiStaWatchdog retry joins, and it restarts into station mode from there.
+                if (!isApConnection)
+                    wifiConnectedPending = true;
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
         WiFi.onEvent(
@@ -571,7 +573,7 @@ void Controller::setupWifi() {
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
         const bool secured = apPassword.length() >= WIFI_AP_PASSWORD_MIN_LENGTH;
-        // APSTA keeps an idle station for setup-wizard network scans; it never connects until the next boot
+        // APSTA keeps a station for setup-wizard scans and WifiStaWatchdog's background retries of the network above
         WiFi.setAutoReconnect(false);
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);

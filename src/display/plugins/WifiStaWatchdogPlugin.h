@@ -10,7 +10,9 @@ struct Event;
 // _isReconnectableReason() ignores vendor codes (UniFi 81, 168) and several
 // 802.11 reasons, so the SDK can leave STA "disconnected" indefinitely.
 // NetworkWatchdog only acts after WiFi is up; this covers the never-comes-back
-// case.
+// case. In the AP fallback (the boot join failed) it retries the home network in
+// the background and restarts into station mode once a retry gets an IP, so a
+// router that was down or refusing at boot doesn't strand the display on its hotspot.
 class WifiStaWatchdogPlugin : public Plugin {
   public:
     void setup(Controller *controller, PluginManager *pluginManager) override;
@@ -19,16 +21,22 @@ class WifiStaWatchdogPlugin : public Plugin {
   private:
     static constexpr unsigned long STA_DOWN_GRACE_MS = 20000;
     static constexpr unsigned long STA_REASSOC_BACKOFF_MS = 30000;
+    // Hotspot retries: the first one a minute after the fallback starts, then doubling up to ten minutes.
+    static constexpr unsigned long AP_RETRY_FIRST_MS = 60000;
+    static constexpr unsigned long AP_RETRY_MAX_MS = 600000;
 
     Controller *controller = nullptr;
     String ssid;
     String pass;
     unsigned long lastConnectedMs = 0;
     unsigned long lastReassocMs = 0;
+    unsigned long apRetryDelayMs = 0; // 0 until the AP fallback is first seen
+    unsigned long lastApRetryMs = 0;
     bool armed = false;
     bool updating = false;
 
     void forceReassoc();
+    void retryFromHotspot(unsigned long now);
 };
 
 #endif // WIFISTAWATCHDOGPLUGIN_H
