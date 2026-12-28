@@ -2106,6 +2106,13 @@ msgstr "克"
 msgid "grams per second"
 msgstr "克/秒"
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Graphite"
+msgstr "石墨"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
 msgstr "研磨"
@@ -2817,6 +2824,20 @@ msgstr "最小亮度"
 msgctxt "column type"
 msgid "Min/Max"
 msgstr "最小/最大"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Dark"
+msgstr "极简深色"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Light"
+msgstr "极简浅色"
 
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"

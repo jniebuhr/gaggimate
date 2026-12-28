@@ -2106,6 +2106,13 @@ msgstr "Gramm"
 msgid "grams per second"
 msgstr "Gramm pro Sekunde"
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Graphite"
+msgstr "Graphit"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
 msgstr "Mahlen"
@@ -2817,6 +2824,20 @@ msgstr "Minimale Helligkeit"
 msgctxt "column type"
 msgid "Min/Max"
 msgstr "Min./Max."
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Dark"
+msgstr "Minimal Dunkel"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Light"
+msgstr "Minimal Hell"
 
 #: src/pages/Settings/PluginCard.jsx
 msgctxt "smart grind mode"
