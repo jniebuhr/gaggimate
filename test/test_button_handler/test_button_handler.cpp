@@ -209,7 +209,7 @@ void test_latching_on_at_link_up_is_found_on_then_acts_after_off() {
     rig.expect({{0, Event::FOUND_ON}});
     rig.raw(0, true); // repeated report
     rig.expect({});
-    rig.raw(0, false); // counts as on, so turning it off is a release
+    rig.raw(0, false);
     rig.expect({{0, Event::RELEASE}});
     rig.advance(ButtonHandler::LINK_UP_WINDOW_MS);
     rig.raw(0, true);
