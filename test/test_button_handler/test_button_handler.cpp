@@ -19,6 +19,7 @@ struct Rig {
         handler.setCallback([this](uint8_t index, Event event) { events.emplace_back(index, event); });
     }
     void raw(uint8_t index, bool pressed) { handler.onRawState(index, pressed, now); }
+    void linkUp() { handler.onLinkUp(now); }
     // Advance time in 50 ms ticks like the main loop does.
     void advance(unsigned long ms) {
         const unsigned long until = now + ms;
@@ -198,6 +199,147 @@ void test_release_without_press_is_ignored() {
     rig.expect({});
 }
 
+// --- latching switch state at controller link-up ----------------------------
+
+void test_latching_on_at_link_up_is_found_on_then_acts_after_off() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({{0, Event::FOUND_ON}});
+    rig.raw(0, true); // repeated report
+    rig.expect({});
+    rig.raw(0, false); // counts as on, so turning it off is a release
+    rig.expect({{0, Event::RELEASE}});
+    rig.advance(ButtonHandler::LINK_UP_WINDOW_MS);
+    rig.raw(0, true);
+    rig.expect({{0, Event::PRESS}});
+}
+
+void test_latching_found_on_waits_for_off_however_long() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(1, true);
+    rig.expect({{1, Event::FOUND_ON}});
+    rig.advance(60000);
+    rig.raw(1, true);
+    rig.expect({});
+}
+
+void test_latching_off_at_link_up_then_on_inside_window_is_found_on() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1000);
+    rig.raw(0, false);
+    rig.raw(1, false);
+    rig.expect({});
+    rig.advance(1300);
+    rig.raw(0, true);
+    rig.expect({{0, Event::FOUND_ON}});
+}
+
+void test_latching_on_after_link_up_window_is_a_press() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(ButtonHandler::LINK_UP_WINDOW_MS);
+    rig.raw(0, true);
+    rig.expect({{0, Event::PRESS}});
+}
+
+void test_latching_found_on_again_at_next_link_up_stays_found_on() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({{0, Event::FOUND_ON}});
+    rig.advance(30000);
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({});
+    rig.raw(0, false);
+    rig.expect({{0, Event::RELEASE}});
+}
+
+void test_latching_pressed_before_restart_is_found_on_not_pressed_again() {
+    Rig rig(latching());
+    rig.advance(1000);
+    rig.raw(1, true);
+    rig.expect({{1, Event::PRESS}});
+    rig.advance(30000);
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(1, true);
+    rig.expect({{1, Event::FOUND_ON}});
+    rig.raw(1, false);
+    rig.expect({{1, Event::RELEASE}});
+}
+
+void test_latching_link_up_without_report_frees_found_on_switch() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({{0, Event::FOUND_ON}});
+    rig.advance(30000);
+    rig.linkUp();
+    rig.advance(ButtonHandler::LINK_UP_WINDOW_MS + 1000);
+    rig.raw(0, true);
+    rig.expect({{0, Event::PRESS}});
+}
+
+void test_latching_both_found_on_never_make_a_combo() {
+    Rig rig(latching(true));
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.raw(1, true);
+    rig.advance(ButtonHandler::COMBO_WINDOW_MS);
+    rig.expect({{0, Event::FOUND_ON}, {1, Event::FOUND_ON}});
+    rig.raw(0, false);
+    rig.expect({{0, Event::RELEASE}});
+}
+
+void test_latching_combo_held_through_link_up_stays_the_combo() {
+    Rig rig(latching(true));
+    rig.raw(0, true);
+    rig.raw(1, true);
+    rig.expect({{2, Event::PRESS}});
+    rig.advance(30000);
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.raw(1, true);
+    rig.expect({});
+    rig.raw(1, false); // the first release ends the combo
+    rig.expect({{2, Event::RELEASE}});
+    rig.raw(0, false);
+    rig.expect({});
+}
+
+void test_latching_link_up_window_survives_millis_wrap() {
+    Rig rig(latching());
+    rig.now = 0xFFFFFFFFUL - 1000;
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({{0, Event::FOUND_ON}});
+    rig.advance(ButtonHandler::LINK_UP_WINDOW_MS);
+    rig.raw(1, true);
+    rig.expect({{1, Event::PRESS}});
+}
+
+void test_momentary_at_link_up_clicks_as_usual() {
+    Rig rig(momentary());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
+    rig.expect({{0, Event::CLICK}});
+    rig.raw(0, false);
+    rig.expect({{0, Event::CLICK_END}});
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_latching_passes_edges_through_immediately);
@@ -213,5 +355,16 @@ int main(int, char **) {
     RUN_TEST(test_momentary_combo_clicks_third_button_on_release);
     RUN_TEST(test_momentary_combo_long_press);
     RUN_TEST(test_release_without_press_is_ignored);
+    RUN_TEST(test_latching_on_at_link_up_is_found_on_then_acts_after_off);
+    RUN_TEST(test_latching_found_on_waits_for_off_however_long);
+    RUN_TEST(test_latching_off_at_link_up_then_on_inside_window_is_found_on);
+    RUN_TEST(test_latching_on_after_link_up_window_is_a_press);
+    RUN_TEST(test_latching_found_on_again_at_next_link_up_stays_found_on);
+    RUN_TEST(test_latching_pressed_before_restart_is_found_on_not_pressed_again);
+    RUN_TEST(test_latching_link_up_without_report_frees_found_on_switch);
+    RUN_TEST(test_latching_both_found_on_never_make_a_combo);
+    RUN_TEST(test_latching_combo_held_through_link_up_stays_the_combo);
+    RUN_TEST(test_latching_link_up_window_survives_millis_wrap);
+    RUN_TEST(test_momentary_at_link_up_clicks_as_usual);
     return UNITY_END();
 }

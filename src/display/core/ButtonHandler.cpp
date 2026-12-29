@@ -8,6 +8,8 @@ void ButtonHandler::setConfig(const Config &cfg) {
 void ButtonHandler::onRawState(uint8_t index, bool pressed, unsigned long now) {
     if (index >= BUTTON_COUNT)
         return;
+    if (takeLinkUpState(index, pressed, now))
+        return;
     std::vector<Pending> events;
     {
         std::lock_guard<std::mutex> guard(mutex);
@@ -93,6 +95,45 @@ void ButtonHandler::release(uint8_t index, std::vector<Pending> &out) {
     } else {
         out.push_back({index, Event::CLICK});
     }
+}
+
+void ButtonHandler::onLinkUp(unsigned long now) {
+    std::lock_guard<std::mutex> guard(mutex);
+    linkUpSeen = true;
+    linkUpAt = now;
+    for (State &s : state)
+        s.awaitingReport = true;
+}
+
+// Returns true if the report was handled here and must not go through the edge logic. Every report of on inside the
+// window counts as the state, not only the first: nobody flips a rocker within seconds of a link-up, so the window
+// alone decides.
+bool ButtonHandler::takeLinkUpState(uint8_t index, bool pressed, unsigned long now) {
+    {
+        std::lock_guard<std::mutex> guard(mutex);
+        State &s = state[index];
+        const bool inWindow = linkUpSeen && now - linkUpAt < LINK_UP_WINDOW_MS;
+        // Silent through a whole window: the controller did not restart, and the report of a flip to off may have been
+        // lost with the link, so the next on is a real flip.
+        if (s.awaitingReport && !inWindow)
+            s.foundOn = false;
+        s.awaitingReport = false;
+        if (!pressed || config.momentary) {
+            s.foundOn = false;
+            return false;
+        }
+        if (s.foundOn)
+            return true;
+        if (!inWindow)
+            return false;
+        s.foundOn = true;
+        s.pending = false;
+        if (s.consumed) // still part of a combo held through the restart: its release ends the combo as usual
+            return true;
+        s.logical = true; // so that turning it off is an ordinary release
+    }
+    emit({{index, Event::FOUND_ON}});
+    return true;
 }
 
 void ButtonHandler::emit(const std::vector<Pending> &events) {
