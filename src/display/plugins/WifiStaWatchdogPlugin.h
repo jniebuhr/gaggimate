@@ -22,17 +22,15 @@ class WifiStaWatchdogPlugin : public Plugin {
   private:
     static constexpr unsigned long STA_DOWN_GRACE_MS = 20000;
     static constexpr unsigned long STA_REASSOC_BACKOFF_MS = 30000;
-    // Hotspot retries: the first one a minute after the fallback starts, then doubling up to ten minutes.
-    static constexpr unsigned long AP_RETRY_FIRST_MS = 60000;
-    static constexpr unsigned long AP_RETRY_MAX_MS = 600000;
+    // On a weak link only about one try in four gets in, and each takes under 10 s, so longer gaps only prolong the outage.
+    static constexpr unsigned long AP_RETRY_MS = 15000;
 
     Controller *controller = nullptr;
     String ssid;
     String pass;
     unsigned long lastConnectedMs = 0;
     unsigned long lastReassocMs = 0;
-    unsigned long apRetryDelayMs = 0; // 0 until the AP fallback is first seen
-    unsigned long lastApRetryMs = 0;
+    unsigned long lastApRetryMs = 0; // 0 until the AP fallback is first seen
     bool armed = false;
     bool updating = false;
 
