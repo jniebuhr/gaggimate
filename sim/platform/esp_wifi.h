@@ -10,11 +10,14 @@
 
 typedef enum { WIFI_IF_STA = 0, WIFI_IF_AP } wifi_interface_t;
 
+enum { WIFI_REASON_ASSOC_LEAVE = 8 };
+
 typedef struct {
     uint8_t bssid[6];
     int8_t rssi;
 } wifi_ap_record_t;
 
+static inline esp_err_t esp_wifi_connect(void) { return ESP_OK; }
 static inline esp_err_t esp_wifi_set_protocol(wifi_interface_t ifx, uint8_t protocol_bitmap) {
     (void)ifx;
     (void)protocol_bitmap;

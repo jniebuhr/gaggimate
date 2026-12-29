@@ -553,8 +553,14 @@ void Controller::setupWifi() {
                          name && *name ? name : "vendor/unknown", d.bssid[0], d.bssid[1], d.bssid[2], d.bssid[3], d.bssid[4],
                          d.bssid[5], (int)d.ssid_len, d.ssid);
                 // In the AP fallback the plugins run on the hotspot, which a failed WifiStaWatchdog retry doesn't affect.
-                if (!isApConnection)
-                    wifiDisconnectedPending = true;
+                if (isApConnection)
+                    return;
+                wifiDisconnectedPending = true;
+                // Arduino tries again after some reasons only: not after a failed login (202), or when a router uses an unusual
+                // code to drop the display. Ask for another try after all of them; the driver refuses it while it's already
+                // trying.
+                if (d.reason != WIFI_REASON_ASSOC_LEAVE)
+                    esp_wifi_connect();
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
         WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { ESP_LOGW(LOG_TAG, "STA lost IP"); },

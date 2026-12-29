@@ -6,9 +6,10 @@
 
 struct Event;
 
-// Force STA reassociation when arduino-esp32 auto-reconnect has stopped retrying.
-// _isReconnectableReason() ignores vendor codes (UniFi 81, 168) and several
-// 802.11 reasons, so the SDK can leave STA "disconnected" indefinitely.
+// Force STA reassociation when the station stays down. Controller already asks for
+// another try after every disconnect, because arduino-esp32 skips vendor codes
+// (UniFi 81, 168) and several 802.11 reasons. This starts over with a fresh join if
+// those tries get nowhere.
 // NetworkWatchdog only acts after WiFi is up; this covers the never-comes-back
 // case. In the AP fallback (the boot join failed) it retries the home network in
 // the background and switches to station mode in place once a retry gets an IP, so
