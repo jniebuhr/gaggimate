@@ -560,6 +560,12 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
                 settings->setWifiPassword(request->arg("wifiPassword"));
             if (request->hasArg("apPassword") && request->arg("apPassword").length() >= WIFI_AP_PASSWORD_MIN_LENGTH)
                 settings->setWifiApPassword(request->arg("apPassword"));
+            if (request->hasArg("wifiConnectTimeout"))
+                settings->setWifiConnectTimeout(request->arg("wifiConnectTimeout").toInt());
+            if (request->hasArg("wifiTxPower"))
+                settings->setWifiTxPower(request->arg("wifiTxPower").toInt());
+            if (request->hasArg("wifi11n"))
+                settings->setWifi11n(parseBoolArg(request->arg("wifi11n")));
             if (request->hasArg("setupStep"))
                 settings->setSetupStep(request->arg("setupStep"));
             if (request->hasArg("setupDone"))
@@ -777,6 +783,9 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
     doc["wifiSsid"] = settings.getWifiSsid();
     doc["wifiPassword"] = apMode ? "---unchanged---" : settings.getWifiPassword();
     doc["apPassword"] = settings.getWifiApPassword();
+    doc["wifiConnectTimeout"] = settings.getWifiConnectTimeout();
+    doc["wifiTxPower"] = settings.getWifiTxPower();
+    doc["wifi11n"] = settings.isWifi11n();
     doc["mdnsName"] = settings.getMdnsName();
     doc["temperatureOffset"] = String(settings.getTemperatureOffset());
     doc["pressureOffset"] = String(settings.getPressureOffset());

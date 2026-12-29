@@ -47,7 +47,7 @@ class Controller {
     void loopLogic();
     void loopControl();
     // Leaves the AP fallback once a WifiStaWatchdog retry has joined the saved network. It switches in place instead of
-    // restarting, so the station never leaves and rejoins (some routers refuse a rejoin seconds after a leave).
+    // restarting: on a weak link the join after a restart can fail, which would bring the hotspot back.
     void switchToStation();
 
     void setMode(int newMode);

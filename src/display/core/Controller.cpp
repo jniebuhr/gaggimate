@@ -2,6 +2,7 @@
 #include "ArduinoJson.h"
 #include "esp_coexist.h"
 #include "esp_sntp.h"
+#include "esp_wifi.h"
 #include <LittleFS.h>
 #include <SD_MMC.h>
 #include <algorithm>
@@ -489,6 +490,28 @@ void Controller::onIncompatibleController(const String &infoJson) {
     systemInfo.capabilities.hwScale = doc["cp"]["hs"].as<bool>();
 }
 
+// The driver keeps the protocol in flash, so turning 802.11n back on has to be explicit too.
+static void applyWifiRadioSettings(const Settings &settings) {
+    const uint8_t n = settings.isWifi11n() ? WIFI_PROTOCOL_11N : 0;
+    esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | n);
+    esp_wifi_set_max_tx_power(settings.getWifiTxPower() * 4); // unit: 0.25 dBm
+}
+
+// Waits for the boot join. Once joined, waits up to twice as long for an IP address rather than leaving the network again.
+static bool waitForWifi(int timeoutSeconds) {
+    const int maxAttempts = timeoutSeconds * 2; // one every 500 ms
+    wifi_ap_record_t ap;
+    for (int attempts = 0; attempts < maxAttempts || (attempts < 2 * maxAttempts && esp_wifi_sta_get_ap_info(&ap) == ESP_OK);
+         attempts++) {
+        if (WiFi.status() == WL_CONNECTED)
+            break;
+        delay(500);
+        Serial.print(".");
+    }
+    Serial.println("");
+    return WiFi.status() == WL_CONNECTED;
+}
+
 void Controller::setupWifi() {
     // Generate and persist a WPA2 AP password on first start
     if (settings.getWifiApPassword().isEmpty()) {
@@ -544,17 +567,9 @@ void Controller::setupWifi() {
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE);
         WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+        applyWifiRadioSettings(settings);
         WiFi.begin(settings.getWifiSsid(), settings.getWifiPassword());
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
-        for (int attempts = 0; attempts < WIFI_CONNECT_ATTEMPTS; attempts++) {
-            if (WiFi.status() == WL_CONNECTED) {
-                break;
-            }
-            delay(500);
-            Serial.print(".");
-        }
-        Serial.println("");
-        if (WiFi.status() == WL_CONNECTED) {
+        if (waitForWifi(settings.getWifiConnectTimeout())) {
             ESP_LOGI(LOG_TAG, "Connected to %s with IP address %s", settings.getWifiSsid().c_str(),
                      WiFi.localIP().toString().c_str());
             startTimeSync();
@@ -575,7 +590,7 @@ void Controller::setupWifi() {
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);
         radioReady = WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
+        applyWifiRadioSettings(settings);
         // Credentials block so headless users can read the AP login from serial.
         ESP_LOGI(LOG_TAG, "========================================");
         ESP_LOGI(LOG_TAG, "  WiFi Access Point started");

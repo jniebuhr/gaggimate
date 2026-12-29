@@ -236,6 +236,14 @@ void Settings::setWifiPassword(const String &wifiPassword) { this->wifiPassword.
 
 void Settings::setWifiApPassword(const String &wifiApPassword) { this->wifiApPassword.set(wifiApPassword); }
 
+void Settings::setWifiConnectTimeout(int seconds) {
+    wifiConnectTimeout.set(std::clamp(seconds, MIN_WIFI_CONNECT_TIMEOUT_S, MAX_WIFI_CONNECT_TIMEOUT_S));
+}
+
+void Settings::setWifiTxPower(int dbm) { wifiTxPower.set(std::clamp(dbm, MIN_WIFI_TX_POWER_DBM, MAX_WIFI_TX_POWER_DBM)); }
+
+void Settings::setWifi11n(bool enabled) { wifi11n.set(enabled); }
+
 void Settings::setMdnsName(const String &mdnsName) { this->mdnsName.set(mdnsName); }
 
 void Settings::setHomekit(const bool homekit) { this->homekit.set(homekit); }

@@ -156,6 +156,10 @@ msgstr "<0>ペアリング:</0> GaggiMate はグラインダーから Xenia マ�
 msgid "1 year ago"
 msgstr "1 年前"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "20 dBm (maximum)"
+msgstr "20 dBm（最大）"
+
 #: src/app/appSettings.js
 msgid "A brew started on the machine."
 msgstr "マシンで抽出が開始されました。"
@@ -1062,6 +1066,10 @@ msgstr "接続中..."
 #: src/app/MachineSetup.jsx
 msgid "Connecting…"
 msgstr "接続中…"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Connection Timeout"
+msgstr "接続タイムアウト"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Control Column Style"
@@ -2416,6 +2424,10 @@ msgstr "HomeKit セットアップコード"
 msgid "Hostname"
 msgstr "ホスト名"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "How long the display tries to join your Wi-Fi at startup before it opens its own hotspot. If only the IP address is missing, it waits up to twice as long. The machine can't be used during this wait."
+msgstr "起動時に、ディスプレイが自身のホットスポットを開くまで Wi-Fi への接続を試みる時間です。IP アドレスの取得だけが残っている場合は、最大 2 倍の時間待機します。待機中はマシンを使用できません。"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "How many ml/s to pump into the boiler during steaming"
 msgstr "スチーム中にボイラーへ送る水量 (ml/s)"
@@ -2612,6 +2624,10 @@ msgstr "先週"
 msgid "Last: {lastTime} · {shotsSince, plural, one {# shot since} other {# shots since}}"
 msgstr "前回: {lastTime} · {shotsSince, plural, other {以降 # ショット}}"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Leave this on unless your router has trouble with it. When it's off, the display uses the older, slower 802.11b/g."
+msgstr "ルーターで問題が起きない限り、オンのままにしてください。オフにすると、ディスプレイはより古く低速な 802.11b/g を使用します。"
+
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
 msgid "Length (Long)"
 msgstr "長さ（長い順）"
@@ -2734,6 +2750,10 @@ msgstr "マシンを検索中… 表示されない場合は、アドレスで�
 #: src/utils/metricDefinitions.js
 msgid "Low"
 msgstr "低"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Lower values shorten the range."
+msgstr "値を下げると通信範囲が狭くなります。"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Lowest ID first"
@@ -5987,6 +6007,10 @@ msgstr "タッチスクリーンガイド"
 msgid "Transition duration in {rampUnit}"
 msgstr "遷移時間（{rampUnit}）"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Transmit Power"
+msgstr "送信出力"
+
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Trend bucket size"
 msgstr "トレンドの集計単位"
@@ -6221,6 +6245,10 @@ msgstr "<0>></0>、<1>>=</1>、<2><</2>、<3><=</3>、<4>=</4> を使用しま�
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Use 24h Format"
 msgstr "24 時間表示を使用"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Use 802.11n"
+msgstr "802.11n を使用"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Use a different ID for a customized built-in profile."
@@ -6582,6 +6610,10 @@ msgstr "GaggiMate はバックグラウンドでもマシンの監視を続け�
 #: src/pages/SetupWizard/index.jsx
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Wi-Fi Connection"
+msgstr "Wi-Fi 接続"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Wi-Fi Password"
