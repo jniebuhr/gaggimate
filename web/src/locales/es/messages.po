@@ -1133,10 +1133,12 @@ msgid "Could not load the saved profile."
 msgstr "No se pudo cargar el perfil guardado."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Could not read this image."
 msgstr "No se pudo leer esta imagen."
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Could not remove image"
 msgstr "No se pudo quitar la imagen"
 
@@ -2572,6 +2574,10 @@ msgstr "Datos de extracción no válidos: el array de muestras está vacío"
 msgid "Invalid value for {field}: {valueError}"
 msgstr "Valor no válido para {field}: {valueError}"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Invert"
+msgstr "Invertir"
+
 #: src/app/AppSettings.jsx
 msgid "iOS only lets GaggiMate stay connected to your machines while the app is open. Notifications stop a few seconds after you switch to another app or lock your phone."
 msgstr "iOS solo permite que GaggiMate siga conectado a tus máquinas mientras la app está abierta. Las notificaciones se detienen unos segundos después de cambiar a otra app o bloquear el teléfono."
@@ -3657,6 +3663,10 @@ msgstr "Plugins"
 msgid "PNG, JPEG, WebP or BMP. GIFs are not supported. The image is cropped to a square and scaled to 300×300 pixels for the display."
 msgstr "PNG, JPEG, WebP o BMP. Los GIF no son compatibles. La imagen se recorta en cuadrado y se escala a 300×300 píxeles para la pantalla."
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "PNG, JPEG, WebP or BMP. The logo is shown in one color that follows the display theme. Simple shapes on a transparent or plain background work best. Changes apply right away."
+msgstr "PNG, JPEG, WebP o BMP. El logotipo se muestra en un solo color que sigue el tema de la pantalla. Funcionan mejor las formas simples sobre un fondo transparente o liso. Los cambios se aplican de inmediato."
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"
@@ -4295,6 +4305,7 @@ msgid "Rendering PNG export..."
 msgstr "Generando exportación PNG..."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Replace image"
 msgstr "Reemplazar imagen"
 
@@ -4372,6 +4383,10 @@ msgstr "Restablecer valores predeterminados"
 #: src/pages/SetupWizard/index.jsx
 msgid "Restart"
 msgstr "Reiniciar"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Restore default"
+msgstr "Restaurar predeterminado"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Restore profile defaults"
@@ -5152,6 +5167,14 @@ msgstr "Brillo en reposo (0-16)"
 msgid "Standby Brightness Timeout"
 msgstr "Tiempo para brillo de reposo"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby logo"
+msgstr "Logotipo en espera"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby Logo"
+msgstr "Logotipo en espera"
+
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Standby Timeout"
 msgstr "Tiempo hasta reposo"
@@ -5868,6 +5891,10 @@ msgstr "Esta función permite conectarse a una instalación de Home Assistant o 
 msgid "This feature controls a Tasmota Plug to turn off your grinder after the target has been reached."
 msgstr "Esta función controla un enchufe Tasmota para apagar el molino cuando se alcanza el objetivo."
 
+#: src/utils/standbyLogo.js
+msgid "This image is empty."
+msgstr "Esta imagen está vacía."
+
 #: src/utils/machineProfiles.js
 msgid "This profile includes settings outside machine configuration. Remove them from the profile before importing it."
 msgstr "Este perfil incluye ajustes ajenos a la configuración de la máquina. Elimínalos del perfil antes de importarlo."
@@ -6113,6 +6140,7 @@ msgid "Unsupported date expression. Use DD.MM.YYYY, optional HH:MM, or h-7d."
 msgstr "Expresión de fecha no admitida. Usa DD.MM.YYYY, HH:MM opcional o h-7d."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Unsupported file type. Please use PNG, JPEG, WebP or BMP."
 msgstr "Tipo de archivo no admitido. Usa PNG, JPEG, WebP o BMP."
 
@@ -6182,6 +6210,7 @@ msgid "Upload"
 msgstr "Subida"
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Upload failed"
 msgstr "Error al subir"
 
@@ -6190,6 +6219,7 @@ msgid "Upload failed: {errorMessage}"
 msgstr "Error al subir: {errorMessage}"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Upload image"
 msgstr "Subir imagen"
 

@@ -128,7 +128,7 @@ static const char *object_names[] = {"standby_screen",
                                      "profile_dials_1__pressure_text",
                                      "profile_dials_1__temp_text",
                                      "profile_dials_1__temp_text_full",
-                                     "obj3",
+                                     "standby_logo",
                                      "touch_icon",
                                      "time",
                                      "standby_icons",
@@ -1286,8 +1286,9 @@ void create_screen_standby_screen() {
     {
         lv_obj_t *parent_obj = obj;
         {
+            // standbyLogo
             lv_obj_t *obj = lv_img_create(parent_obj);
-            objects.obj3 = obj;
+            objects.standby_logo = obj;
             lv_obj_set_pos(obj, 0, 0);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_img_set_src(obj, &img_logo);
@@ -1439,7 +1440,7 @@ void create_screen_standby_screen() {
 void delete_screen_standby_screen() {
     lv_obj_del(objects.standby_screen);
     objects.standby_screen = 0;
-    objects.obj3 = 0;
+    objects.standby_logo = 0;
     objects.touch_icon = 0;
     objects.time = 0;
     objects.standby_icons = 0;
@@ -8019,8 +8020,8 @@ void change_color_theme(uint32_t theme_index) {
         if (objects.standby_screen)
             lv_obj_set_style_bg_color(objects.standby_screen, lv_color_hex(theme_colors[theme_index][1]),
                                       LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.obj3)
-            lv_obj_set_style_img_recolor(objects.obj3, lv_color_hex(theme_colors[theme_index][0]),
+        if (objects.standby_logo)
+            lv_obj_set_style_img_recolor(objects.standby_logo, lv_color_hex(theme_colors[theme_index][0]),
                                          LV_PART_MAIN | LV_STATE_DEFAULT);
         if (objects.touch_icon)
             lv_obj_set_style_img_recolor(objects.touch_icon, lv_color_hex(theme_colors[theme_index][0]),

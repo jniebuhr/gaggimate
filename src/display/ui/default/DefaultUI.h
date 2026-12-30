@@ -179,6 +179,18 @@ class DefaultUI {
     uint8_t imageDscIndex = 0;
     uint8_t *imageShown = nullptr; // UI-only
     String imageShownId;
+
+    // Custom standby logo: same hand-over; data == nullptr means the built-in logo.
+    static lv_img_dsc_t readStandbyLogo();
+    void loadStandbyLogo();
+    void updateStandbyLogo();
+    std::atomic<int> standbyLogoGeneration{0}; // bumped when a logo is uploaded or removed
+    int standbyLogoLoadedGeneration = 0;       // loader-only
+    std::mutex standbyLogoMutex;
+    bool standbyLogoHasPending = false;
+    lv_img_dsc_t standbyLogoPending = {}; // loader → UI
+    lv_img_dsc_t standbyLogoDsc[2] = {};  // UI-only, alternated so LVGL sees a new source
+    uint8_t standbyLogoDscIndex = 0;
     String getErrorMessage();
 
     void adjustDials(lv_obj_t *dials);
