@@ -285,6 +285,7 @@ test('the set-up asks for a narrower valve when the pressure is not reached, but
   assert.equal(watch.add({ t: 0, cp: 2, fl: 6 }).advice, 'wait');
   assert.equal(watch.add({ t: 9000, cp: 5, fl: 6 }).advice, 'close');
   assert.equal(watch.add({ t: 9500, cp: 11, fl: 3 }).advice, 'wait');
+  assert.equal(watch.add({ t: 10000, cp: 11, fl: 0 }).advice, 'open');
 });
 
 test('a valve that still turns, or a dip in the pressure, starts the 5 s again', () => {

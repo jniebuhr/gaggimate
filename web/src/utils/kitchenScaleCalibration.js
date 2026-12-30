@@ -27,10 +27,12 @@ export const BUILD_MAX_S = 20;
 // below may never reach it exactly. Both runs start their hold at the same point, which is all the difference needs.
 const BUILD_TARGET_FRACTION = 0.95;
 export const buildTarget = pressure => Math.round(pressure * BUILD_TARGET_FRACTION * 100) / 100;
-// The heater stays off: the brew temperature is far below the boiler's, as in the Bluetooth-scale tool's profile.
+// Keeps the heater off unless the boiler is colder than this, as in the Bluetooth-scale tool's profile.
 const CALIBRATION_TEMPERATURE = 30;
 export const MIN_FACTOR = 0.5;
 export const MAX_FACTOR = 2;
+const MIN_WEIGHT_RATIO = 1 / 3;
+const MAX_WEIGHT_RATIO = 3;
 // The hold's mean pressure must be this close to the target: the larger of an absolute and a relative margin.
 const PRESSURE_TOLERANCE_BAR = 0.3;
 const PRESSURE_TOLERANCE_REL = 0.1;
@@ -139,8 +141,13 @@ export function setupWatch(pressure) {
       if (!atPressure || fl < SETUP_FLOW[pressure]) {
         steady = [];
         let advice = 'open';
-        if (!atPressure)
-          advice = cp < pressure && t - startedAt >= SETUP_BUILD_MS ? 'close' : 'wait';
+        if (!atPressure) {
+          const built = t - startedAt >= SETUP_BUILD_MS;
+          if (!built) advice = 'wait';
+          else if (cp < pressure) advice = 'close';
+          // Too much pressure and little flow: the valve is shut, and only opening it lets the pressure go.
+          else if (fl >= SETUP_FLOW[pressure]) advice = 'wait';
+        }
         return { steady: false, advice };
       }
       steady.push({ t, cp, fl });
@@ -207,10 +214,11 @@ export function parseGrams(text) {
     : Number.NaN;
 }
 
-// Catches a mistyped weight right after its run: no pump is this far from the estimate, see computeFactor().
+// Catches a mistyped weight right after its run. Wider than computeFactor()'s range, because water that stays in the
+// machine lowers the weight of a single run.
 export function checkWeight(grams, pumped) {
   const ratio = grams / pumped;
-  if (!(ratio >= MIN_FACTOR && ratio <= MAX_FACTOR))
+  if (!(ratio >= MIN_WEIGHT_RATIO && ratio <= MAX_WEIGHT_RATIO))
     throw new CalibrationError('weight-off', { pumped });
 }
 
