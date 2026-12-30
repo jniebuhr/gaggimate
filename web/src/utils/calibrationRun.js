@@ -223,8 +223,17 @@ export function startCalibrationShot(
       endWait = { resolve: settle(resolve), reject: settle(reject) };
       // Error-level warnings (e.g. still heating) park the start behind a confirmation only Home shows.
       listen('evt:brew:confirm', m => {
-        // Not this run's start: the machine ignored it while the other process ran.
-        if (other) return;
+        // Only this run's own start is confirmed here, and only while it is pending.
+        if (!endWait || own || other) return;
+        if (stopRequested) {
+          endWait.resolve();
+          try {
+            apiService.send({ tp: 'req:brew:confirm:cancel' });
+          } catch {
+            // The confirmation then stays on the machine's screen; the run has ended either way.
+          }
+          return;
+        }
         const active = activeWarnings(parseWarningStates(m.warn));
         const blocking = active
           .filter(w => w.level === WARNING_LEVEL.ERROR && WARNINGS_NOT_OVERRIDDEN.has(w.key))
@@ -249,8 +258,9 @@ export function startCalibrationShot(
       );
       listen('evt:status', m => {
         // State-only frames carry no process key; only telemetry frames say whether it's active.
-        const seen = processInFrame(m, profile);
+        let seen = processInFrame(m, profile);
         if (seen === null) return;
+        if (seen === 'own' && (ended || startedAfterOwn(m.process))) seen = 'other';
         if (seen === 'own') {
           own = true;
           lastOwnAt = Date.now();
@@ -361,10 +371,11 @@ export function startCalibrationShot(
 
     log(t`Shot finished. Waiting for it to be saved to history...`, 'ok');
     const shotId = await waitForSavedShot(preIds);
+    if (stopRequested) return { stopped: true, shot: null };
     onStep('download');
     log(t`Downloading shot #${shotId}`);
     const shot = await fetchAndParseShot(shotId, msg => log(msg));
-    return { stopped: false, shot };
+    return stopRequested ? { stopped: true, shot: null } : { stopped: false, shot };
   };
 
   // The machine's first report of its process: it sends one every 500 ms while connected, after the mode and the selected

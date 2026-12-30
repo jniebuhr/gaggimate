@@ -755,3 +755,55 @@ test('a low water tank at the Warn level does not stop the start', async () => {
   runToEnd(api);
   await run.done;
 });
+
+test("a confirmation for a start that is not this run's is left alone", async () => {
+  const { run } = recordedRun();
+  await until(() => activated(api));
+  const confirm = {
+    tp: 'evt:brew:confirm',
+    warn: [{ key: 'temperature', level: 2, label: 'Hot' }],
+  };
+  api.status(own);
+  api.status(null);
+  const sent = api.sent.length;
+  api.emit(confirm);
+  assert.equal(api.sent.length, sent);
+  api.emit({ tp: 'evt:history-shot-saved', id: 4 });
+  assert.equal((await run.done).stopped, false);
+});
+
+test('a Stop pressed before the confirmation cancels it instead of starting', async () => {
+  const { run } = recordedRun();
+  await until(() => activated(api));
+  run.stop();
+  api.emit({
+    tp: 'evt:brew:confirm',
+    warn: [{ key: 'temperature', level: 2, label: 'Hot' }],
+  });
+  assert.equal((await run.done).stopped, true);
+  const types = api.types();
+  assert.equal(types.filter(t => t === 'req:process:activate').length, 1);
+  assert.ok(types.includes('req:brew:confirm:cancel'));
+});
+
+test('a later run of the same profile is not taken for this one', async () => {
+  const { run } = recordedRun();
+  await until(() => activated(api));
+  api.status(own);
+  api.status(null);
+  api.status(own);
+  api.emit({ tp: 'evt:history-shot-saved', id: 4 });
+  assert.equal((await run.done).leftToOther, true);
+  assert.ok(!api.types().includes(`mode ${MODE_STANDBY}`));
+});
+
+test('a Stop pressed while the shot is saved gives no shot', async () => {
+  const { run } = recordedRun();
+  await until(() => activated(api));
+  api.status(own);
+  api.status(null);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  run.stop();
+  api.emit({ tp: 'evt:history-shot-saved', id: 4 });
+  assert.deepEqual(await run.done, { stopped: true, shot: null, leftToOther: false });
+});
