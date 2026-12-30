@@ -2,8 +2,8 @@
 
 #include "../../src/display/util/CaptivePortal.h"
 
-void setUp() {}
-void tearDown() {}
+void setUp() { /* no shared fixture state */ }
+void tearDown() { /* no shared fixture state */ }
 
 static void test_connectivity_check_hosts_are_foreign() {
     TEST_ASSERT_TRUE(isForeignHost("conn-service-eu-04.allawnos.com")); // OnePlus
@@ -14,9 +14,9 @@ static void test_connectivity_check_hosts_are_foreign() {
 }
 
 static void test_the_displays_own_names_are_not_foreign() {
-    TEST_ASSERT_FALSE(isForeignHost("4.4.4.1"));
-    TEST_ASSERT_FALSE(isForeignHost("4.4.4.1:80"));
-    TEST_ASSERT_FALSE(isForeignHost("[fe80::1]:80"));
+    TEST_ASSERT_FALSE(isForeignHost("192.0.2.1"));
+    TEST_ASSERT_FALSE(isForeignHost("192.0.2.1:80"));
+    TEST_ASSERT_FALSE(isForeignHost("[2001:db8::1]:80"));
     TEST_ASSERT_FALSE(isForeignHost("gaggimate.local"));
     TEST_ASSERT_FALSE(isForeignHost("GaggiMate.Local:80"));
     TEST_ASSERT_FALSE(isForeignHost("gaggimate"));
