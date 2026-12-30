@@ -539,7 +539,10 @@ void DefaultUI::loadStandbyLogo() {
     if (standbyLogoFailedReads > 0 && ::millis() - standbyLogoLastRead < STANDBY_LOGO_RETRY_MS)
         return;
     StandbyLogo logo;
-    if (!readStandbyLogo(logo) && ++standbyLogoFailedReads < STANDBY_LOGO_MAX_READS) {
+    const bool loaded = readStandbyLogo(logo);
+    if (!loaded)
+        standbyLogoFailedReads++;
+    if (!loaded && standbyLogoFailedReads < STANDBY_LOGO_MAX_READS) {
         standbyLogoLastRead = ::millis();
         return; // keep the current logo until the next try
     }

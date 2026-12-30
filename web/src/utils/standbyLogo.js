@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import {
   decodeLogo,
-  detectBackground,
+  detectContrast,
   encodeLogo,
   LOGO_MAX_HEIGHT,
   LOGO_MAX_WIDTH,
@@ -36,8 +36,8 @@ export async function imageToLogo(blob, inverted = false) {
     const full = { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
     const [w, h] = fit(full.width, full.height, WORK_SIZE, WORK_SIZE);
     const px = drawScaled(bitmap, full, w, h);
-    const background = detectBackground(px, w, h);
-    const bounds = visibleBounds(pixelsToMask(px, background, inverted), w, h);
+    const contrast = detectContrast(px, w, h);
+    const bounds = visibleBounds(pixelsToMask(px, contrast, inverted), w, h);
     if (!bounds) throw new Error(t`This image is empty.`);
     const sx = full.width / w;
     const sy = full.height / h;
@@ -49,7 +49,7 @@ export async function imageToLogo(blob, inverted = false) {
     };
     const [width, height] = fit(crop.width, crop.height, LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT);
     return {
-      mask: pixelsToMask(drawScaled(bitmap, crop, width, height), background, inverted),
+      mask: pixelsToMask(drawScaled(bitmap, crop, width, height), contrast, inverted),
       width,
       height,
     };

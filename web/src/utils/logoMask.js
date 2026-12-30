@@ -9,25 +9,33 @@ const VISIBLE = 16; // alpha below this counts as empty when trimming
 
 const luminance = (px, i) => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
 
-// Brightness of an opaque image's background, taken from its corners. Images with transparency have none: null.
-export function detectBackground(px, width, height) {
+// How an opaque image separates into background and logo: the background's brightness, taken from the corners, and the
+// strongest difference from it. Images with transparency don't need this: null.
+export function detectContrast(px, width, height) {
   for (let i = 3; i < px.length; i += 4) {
     if (px[i] < 250) return null;
   }
   const corners = [0, width - 1, (height - 1) * width, height * width - 1];
-  return corners.reduce((sum, p) => sum + luminance(px, p * 4), 0) / corners.length;
+  const background = corners.reduce((sum, p) => sum + luminance(px, p * 4), 0) / corners.length;
+  let range = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    range = Math.max(range, Math.abs(luminance(px, i) - background));
+  }
+  // Differences this small are noise, not a logo: don't amplify them.
+  return { background, range: range < VISIBLE ? 255 : range };
 }
 
-// The shape is the image's transparency if it has any, otherwise its contrast with the background: anything darker
-// than a light background, or lighter than a dark one.
-export function pixelsToMask(px, background, inverted = false) {
-  const range = background > 127 ? -background : 255 - background;
+// The shape is the image's transparency if it has any, otherwise how much each pixel differs from the background,
+// whether darker or lighter.
+export function pixelsToMask(px, contrast, inverted = false) {
   const mask = new Uint8Array(px.length / 4);
   for (let i = 0, p = 0; i < px.length; i += 4, p++) {
-    const alpha =
-      background === null
-        ? px[i + 3]
-        : Math.round(255 * Math.min(1, Math.max(0, (luminance(px, i) - background) / range)));
+    const alpha = contrast
+      ? Math.min(
+          255,
+          Math.round((255 * Math.abs(luminance(px, i) - contrast.background)) / contrast.range),
+        )
+      : px[i + 3];
     mask[p] = inverted ? 255 - alpha : alpha;
   }
   return mask;
