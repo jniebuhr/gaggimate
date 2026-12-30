@@ -1112,7 +1112,8 @@ void WebUIPlugin::handleProfileImage(AsyncWebServerRequest *request) {
     }
 }
 
-void WebUIPlugin::handleStandbyLogoBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+void WebUIPlugin::handleStandbyLogoBody(AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index,
+                                        size_t total) {
     if (request->method() != HTTP_POST)
         return;
     if (index == 0) {

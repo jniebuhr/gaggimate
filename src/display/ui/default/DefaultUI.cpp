@@ -501,8 +501,8 @@ void DefaultUI::loadRequestedImage() {
     rerender = true;
 }
 
-lv_img_dsc_t DefaultUI::readStandbyLogo() {
-    lv_img_dsc_t logo = {};
+DefaultUI::StandbyLogo DefaultUI::readStandbyLogo() {
+    StandbyLogo logo;
     if (!LittleFS.exists(standby_logo::PATH))
         return logo;
     File file = LittleFS.open(standby_logo::PATH, "r");
@@ -512,15 +512,15 @@ lv_img_dsc_t DefaultUI::readStandbyLogo() {
     if (file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) == sizeof(header) &&
         standby_logo::isValid(header, file.size())) {
         const size_t size = standby_logo::pixelBytes(header);
-        auto *pixels = static_cast<uint8_t *>(ps_malloc(size));
-        if (pixels != nullptr && file.read(pixels, size) == size) {
-            logo.header.cf = LV_IMG_CF_ALPHA_8BIT;
-            logo.header.w = standby_logo::width(header);
-            logo.header.h = standby_logo::height(header);
-            logo.data_size = size;
-            logo.data = pixels;
+        logo.pixels.reset(static_cast<uint8_t *>(ps_malloc(size)));
+        if (logo.pixels != nullptr && file.read(logo.pixels.get(), size) == size) {
+            logo.image.header.cf = LV_IMG_CF_ALPHA_8BIT;
+            logo.image.header.w = standby_logo::width(header);
+            logo.image.header.h = standby_logo::height(header);
+            logo.image.data_size = size;
+            logo.image.data = logo.pixels.get();
         } else {
-            free(pixels);
+            logo.pixels.reset();
         }
     }
     file.close();
@@ -531,11 +531,10 @@ void DefaultUI::loadStandbyLogo() {
     const int generation = standbyLogoGeneration;
     if (generation == standbyLogoLoadedGeneration)
         return;
-    const lv_img_dsc_t logo = readStandbyLogo();
+    StandbyLogo logo = readStandbyLogo();
     standbyLogoLoadedGeneration = generation;
     std::lock_guard<std::mutex> guard(standbyLogoMutex);
-    free(const_cast<uint8_t *>(standbyLogoPending.data));
-    standbyLogoPending = logo;
+    standbyLogoPending = std::move(logo);
     standbyLogoHasPending = true;
     rerender = true;
 }
@@ -543,26 +542,23 @@ void DefaultUI::loadStandbyLogo() {
 void DefaultUI::updateStandbyLogo() {
     if (objects.standby_logo == nullptr)
         return;
-    const uint8_t *replaced = nullptr;
+    StandbyLogo replaced; // released on return, once LVGL no longer uses it
     {
         std::lock_guard<std::mutex> guard(standbyLogoMutex);
         if (standbyLogoHasPending) {
-            replaced = standbyLogoDsc[standbyLogoDscIndex].data;
-            standbyLogoDsc[standbyLogoDscIndex].data = nullptr;
-            standbyLogoDscIndex ^= 1;
-            standbyLogoDsc[standbyLogoDscIndex] = standbyLogoPending;
-            standbyLogoPending = {};
+            replaced = std::move(standbyLogos[standbyLogoIndex]);
+            standbyLogoIndex ^= 1;
+            standbyLogos[standbyLogoIndex] = std::move(standbyLogoPending);
             standbyLogoHasPending = false;
         }
     }
-    const lv_img_dsc_t &custom = standbyLogoDsc[standbyLogoDscIndex];
-    const lv_img_dsc_t *logo = custom.data != nullptr ? &custom : &img_logo;
-    if (lv_img_get_src(objects.standby_logo) != logo) {
-        lv_img_set_src(objects.standby_logo, logo);
+    const StandbyLogo &custom = standbyLogos[standbyLogoIndex];
+    const lv_img_dsc_t *image = custom.pixels != nullptr ? &custom.image : &img_logo;
+    if (lv_img_get_src(objects.standby_logo) != image) {
+        lv_img_set_src(objects.standby_logo, image);
         // EEZ's zoom of 255 resamples the image, which visibly fades thin strokes; draw custom logos 1:1.
-        lv_img_set_zoom(objects.standby_logo, logo == &custom ? LV_IMG_ZOOM_NONE : 255);
+        lv_img_set_zoom(objects.standby_logo, custom.pixels != nullptr ? LV_IMG_ZOOM_NONE : 255);
     }
-    free(const_cast<uint8_t *>(replaced));
 }
 
 ScreensEnum DefaultUI::screenForMode(int mode) {
@@ -654,7 +650,7 @@ void DefaultUI::setupPanel() {
     applyTheme();
     // Read directly here, so a custom logo is in place before the first frame instead of replacing the built-in one.
     standbyLogoPending = readStandbyLogo();
-    standbyLogoHasPending = standbyLogoPending.data != nullptr;
+    standbyLogoHasPending = standbyLogoPending.pixels != nullptr;
     updateStandbyLogo();
     // First run boots straight into the welcome screen; it stays until the setup wizard finishes or is skipped
     welcomeActive = !controller->getSettings().isSetupDone();

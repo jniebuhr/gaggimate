@@ -3,8 +3,12 @@
 
 using namespace standby_logo;
 
-void setUp() {}
-void tearDown() {}
+void setUp() {
+    // The header checks are stateless, so there is nothing to prepare.
+}
+void tearDown() {
+    // Nothing to clean up either.
+}
 
 static constexpr uint32_t header(uint32_t w, uint32_t h, uint32_t cf = COLOR_FORMAT) { return cf | (w << 10) | (h << 21); }
 

@@ -68,7 +68,7 @@ class WebUIPlugin : public Plugin {
 
     // Custom standby logo in LittleFS (pre-converted 8-bit alpha image from the web UI)
     void handleStandbyLogo(AsyncWebServerRequest *request);
-    void handleStandbyLogoBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
+    void handleStandbyLogoBody(AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index, size_t total);
 
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
