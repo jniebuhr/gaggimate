@@ -4567,6 +4567,7 @@ msgstr "Kalibrierprofil wird gespeichert..."
 
 #: src/pages/SetupWizard/index.jsx
 #: src/pages/SetupWizard/MachineStep.jsx
+#: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Saving failed"
 msgstr "Speichern fehlgeschlagen"
 

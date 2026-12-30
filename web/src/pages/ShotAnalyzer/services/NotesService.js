@@ -189,11 +189,12 @@ class NotesService {
 
     if (source === 'gaggimate') {
       if (!this.apiService) throw new Error('ApiService not available');
-      await this.apiService.request({
+      const response = await this.apiService.request({
         tp: 'req:history:notes:save',
         id: shotId,
         notes: notesWithId,
       });
+      if (response?.error) throw new Error(response.error);
       return;
     }
 

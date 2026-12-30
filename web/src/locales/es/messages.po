@@ -4567,6 +4567,7 @@ msgstr "Guardando perfil de calibración..."
 
 #: src/pages/SetupWizard/index.jsx
 #: src/pages/SetupWizard/MachineStep.jsx
+#: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Saving failed"
 msgstr "Error al guardar"
 
