@@ -115,6 +115,8 @@ bool ButtonHandler::takeLinkUpState(uint8_t index, bool pressed, unsigned long n
         // link was down, so the next on is a real flip.
         if (s.awaitingReport && !inWindow)
             s.foundOn = false;
+        // Only the first report in the window is the state the switch was left in; a later one is a flip.
+        const bool initialState = s.awaitingReport && inWindow;
         s.awaitingReport = false;
         if (!pressed || config.momentary) {
             s.foundOn = false;
@@ -122,7 +124,7 @@ bool ButtonHandler::takeLinkUpState(uint8_t index, bool pressed, unsigned long n
         }
         if (s.foundOn)
             return true;
-        if (!inWindow)
+        if (!initialState)
             return false;
         s.foundOn = true;
         s.pending = false;

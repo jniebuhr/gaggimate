@@ -41,7 +41,7 @@ class ButtonHandler {
     // Emits deferred presses and long presses; call frequently (every ~50 ms).
     void loop(unsigned long now);
     // Call when the controller connects. After a restart it reports a switch left on as if it was just flipped, so a
-    // latching switch reported on within LINK_UP_WINDOW_MS is ignored until it is turned off.
+    // latching switch whose first report within LINK_UP_WINDOW_MS is on is ignored until it is turned off.
     void onLinkUp(unsigned long now);
 
   private:

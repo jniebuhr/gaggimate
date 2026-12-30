@@ -227,7 +227,7 @@ void test_latching_found_on_waits_for_off_however_long() {
     rig.expect({});
 }
 
-void test_latching_off_at_link_up_then_on_inside_window_is_found_on() {
+void test_latching_off_at_link_up_then_on_inside_window_is_a_press() {
     Rig rig(latching());
     rig.linkUp();
     rig.advance(1000);
@@ -236,7 +236,21 @@ void test_latching_off_at_link_up_then_on_inside_window_is_found_on() {
     rig.expect({});
     rig.advance(1300);
     rig.raw(0, true);
+    rig.expect({{0, Event::PRESS}});
+}
+
+void test_latching_found_on_then_off_and_on_inside_window_is_a_press() {
+    Rig rig(latching());
+    rig.linkUp();
+    rig.advance(1200);
+    rig.raw(0, true);
     rig.expect({{0, Event::FOUND_ON}});
+    rig.advance(500);
+    rig.raw(0, false);
+    rig.expect({{0, Event::RELEASE}});
+    rig.advance(500);
+    rig.raw(0, true);
+    rig.expect({{0, Event::PRESS}});
 }
 
 void test_latching_on_after_link_up_window_is_a_press() {
@@ -357,7 +371,8 @@ int main(int, char **) {
     RUN_TEST(test_release_without_press_is_ignored);
     RUN_TEST(test_latching_on_at_link_up_is_found_on_then_acts_after_off);
     RUN_TEST(test_latching_found_on_waits_for_off_however_long);
-    RUN_TEST(test_latching_off_at_link_up_then_on_inside_window_is_found_on);
+    RUN_TEST(test_latching_off_at_link_up_then_on_inside_window_is_a_press);
+    RUN_TEST(test_latching_found_on_then_off_and_on_inside_window_is_a_press);
     RUN_TEST(test_latching_on_after_link_up_window_is_a_press);
     RUN_TEST(test_latching_found_on_again_at_next_link_up_stays_found_on);
     RUN_TEST(test_latching_pressed_before_restart_is_found_on_not_pressed_again);
