@@ -21,7 +21,8 @@ export function detectContrast(px, width, height) {
     const step = y === 0 || y === height - 1 ? 1 : Math.max(1, width - 1);
     for (let x = 0; x < width; x += step) border.push(luminance(px, (y * width + x) * 4));
   }
-  const background = border.sort((a, b) => a - b)[Math.floor(border.length / 2)];
+  border.sort((a, b) => a - b);
+  const background = border[Math.floor(border.length / 2)];
   let range = 0;
   for (let i = 0; i < px.length; i += 4) {
     range = Math.max(range, Math.abs(luminance(px, i) - background));
