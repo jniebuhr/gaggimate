@@ -15,7 +15,7 @@ const CLEAR = [0, 0, 0, 0];
 
 const opaque = (...rgb) => [...rgb, 255];
 
-test('detectContrast compares opaque images with their corners', () => {
+test('detectContrast compares opaque images with their border', () => {
   assert.equal(detectContrast(pixels(CLEAR, WHITE, CLEAR), 3, 1), null);
   const { background, range } = detectContrast(pixels(WHITE, BLACK, WHITE), 3, 1);
   assert.equal(Math.round(background), 255);
@@ -41,6 +41,18 @@ test('pixelsToMask keeps the logo and drops the background, inverted on request'
     assert.deepEqual([...pixelsToMask(image, contrast, true)], [255, 0, 255]);
     assert.deepEqual(visibleBounds(mask, 3, 1), { x: 1, y: 0, width: 1, height: 1 });
   }
+});
+
+test('a logo that touches the corners keeps its shape', () => {
+  const W = WHITE;
+  const B = BLACK;
+  const diagonal = pixels(B, W, W, W, B, W, W, W, B);
+  const contrast = detectContrast(diagonal, 3, 3);
+  assert.deepEqual([...pixelsToMask(diagonal, contrast)], [255, 0, 0, 0, 255, 0, 0, 0, 255]);
+  assert.deepEqual(
+    [...pixelsToMask(diagonal, contrast, true)],
+    [0, 255, 255, 255, 0, 255, 255, 255, 0],
+  );
 });
 
 test('faint noise in a blank image does not become a logo', () => {

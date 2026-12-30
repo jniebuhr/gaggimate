@@ -9,14 +9,19 @@ const VISIBLE = 16; // alpha below this counts as empty when trimming
 
 const luminance = (px, i) => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
 
-// How an opaque image separates into background and logo: the background's brightness, taken from the corners, and the
-// strongest difference from it. Images with transparency don't need this: null.
+// How an opaque image separates into background and logo: the background's brightness, and the strongest difference
+// from it. The background is the median of the border, so a logo may touch the edges or corners. Images with
+// transparency don't need this: null.
 export function detectContrast(px, width, height) {
   for (let i = 3; i < px.length; i += 4) {
     if (px[i] < 250) return null;
   }
-  const corners = [0, width - 1, (height - 1) * width, height * width - 1];
-  const background = corners.reduce((sum, p) => sum + luminance(px, p * 4), 0) / corners.length;
+  const border = [];
+  for (let y = 0; y < height; y++) {
+    const step = y === 0 || y === height - 1 ? 1 : Math.max(1, width - 1);
+    for (let x = 0; x < width; x += step) border.push(luminance(px, (y * width + x) * 4));
+  }
+  const background = border.sort((a, b) => a - b)[Math.floor(border.length / 2)];
   let range = 0;
   for (let i = 0; i < px.length; i += 4) {
     range = Math.max(range, Math.abs(luminance(px, i) - background));
