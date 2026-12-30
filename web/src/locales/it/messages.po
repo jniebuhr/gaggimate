@@ -2253,6 +2253,13 @@ msgstr "grammi"
 msgid "grams per second"
 msgstr "grammi al secondo"
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Graphite"
+msgstr "Grafite"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
 msgstr "Macinatura"
@@ -2972,6 +2979,20 @@ msgstr "Luminosità minima"
 msgctxt "column type"
 msgid "Min/Max"
 msgstr "Min/Max"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Dark"
+msgstr "Minimalista scuro"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Light"
+msgstr "Minimalista chiaro"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Minimum Pump Power (0 - 1)"
@@ -5746,6 +5767,10 @@ msgstr "Il controller non è ancora connesso."
 #: src/app/notifications.js
 msgid "The controller reported an error."
 msgstr "Il controller ha segnalato un errore."
+
+#: src/utils/pumpFlowCalibration.js
+msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
+msgstr ""
 
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."

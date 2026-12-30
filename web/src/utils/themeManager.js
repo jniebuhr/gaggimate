@@ -1,7 +1,16 @@
 import { t } from '@lingui/core/macro';
 
 const THEME_STORAGE_KEY = 'gaggimate-daisyui-theme';
-const AVAILABLE_THEMES = ['system', 'light', 'dark', 'coffee', 'nord'];
+const AVAILABLE_THEMES = [
+  'system',
+  'light',
+  'dark',
+  'coffee',
+  'nord',
+  'graphite',
+  'minimal-light',
+  'minimal-dark',
+];
 
 const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -47,6 +56,9 @@ export function getAvailableThemes() {
     light: t({ message: 'Light', context: 'theme' }),
     dark: t({ message: 'Dark', context: 'theme' }),
     coffee: t({ message: 'Coffee', context: 'theme' }),
+    graphite: t({ message: 'Graphite', context: 'theme' }),
+    'minimal-light': t({ message: 'Minimal Light', context: 'theme' }),
+    'minimal-dark': t({ message: 'Minimal Dark', context: 'theme' }),
   };
   return AVAILABLE_THEMES.map(theme => ({
     value: theme,

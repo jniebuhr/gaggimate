@@ -92,6 +92,9 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 }
 
 void WebUIPlugin::loop() {
+    if (restartRequested && millis() - restartRequestedAt >= RESTART_DELAY) {
+        ESP.restart();
+    }
     if (updating) {
         // Pass which component is being flashed: a controller update streams the
         // firmware over the controller link (BLE wants low latency), a display update
@@ -399,7 +402,7 @@ void WebUIPlugin::handleMachineProfiles(AsyncWebServerRequest *request) {
     request->send(response);
 }
 
-void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
+void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
     const uint32_t previousHardwareHash = machineHardwareHash(controller->getSettings().getMachineHardware());
     // Dual-boiler fields are only exposed when the POST validator will accept them back.
     const bool hardwareSupported =
@@ -864,8 +867,11 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) const {
     serializeJson(doc, *response);
     request->send(response);
 
-    if (request->method() == HTTP_POST && request->hasArg("restart"))
-        ESP.restart();
+    // The server sends the reply only after this handler returns, so loop() restarts once the reply has had time to go out.
+    if (request->method() == HTTP_POST && request->hasArg("restart")) {
+        restartRequestedAt = millis();
+        restartRequested = true;
+    }
 }
 
 void WebUIPlugin::handleBLEScaleList(AsyncWebServerRequest *request) {
