@@ -5386,8 +5386,8 @@ msgid "Start run"
 msgstr "Avvia la prova"
 
 #: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
-msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
-msgstr "Avvia la prova, poi gira la valvola del vapore finché la pressione è di {pressure} bar e la portata almeno 2 ml/s. La prova si ferma da sola."
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least {setupFlow} ml/s. The run stops by itself."
+msgstr "Avvia la prova, poi gira la valvola del vapore finché la pressione è di {pressure} bar e la portata almeno {setupFlow} ml/s. La prova si ferma da sola."
 
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
@@ -5950,10 +5950,6 @@ msgstr "Il file non contiene un oggetto settings."
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr "La versione del firmware non è ancora nota"
-
-#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
-msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
-msgstr "La portata media è stata di {holdFlow} ml/s, sotto {MIN_FLOW} ml/s. Ripeti la regolazione e apri un po' la valvola del vapore."
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"

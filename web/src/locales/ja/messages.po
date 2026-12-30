@@ -5382,8 +5382,8 @@ msgid "Start run"
 msgstr "開始"
 
 #: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
-msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
-msgstr "開始してから、圧力が {pressure} bar、流量が 2 ml/s 以上になるまでスチームバルブを回してください。自動で停止します。"
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least {setupFlow} ml/s. The run stops by itself."
+msgstr "開始してから、圧力が {pressure} bar、流量が {setupFlow} ml/s 以上になるまでスチームバルブを回してください。自動で停止します。"
 
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
@@ -5946,10 +5946,6 @@ msgstr "ファイルに設定オブジェクトが含まれていません。"
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr "ファームウェアのバージョンはまだ不明です"
-
-#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
-msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
-msgstr "平均流量は {holdFlow} ml/s で、{MIN_FLOW} ml/s を下回りました。設定をやり直し、スチームバルブを少し開いてください。"
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"

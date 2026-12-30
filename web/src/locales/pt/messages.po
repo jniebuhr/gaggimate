@@ -5390,8 +5390,8 @@ msgid "Start run"
 msgstr "Iniciar a execução"
 
 #: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
-msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
-msgstr "Inicie a execução e gire a válvula de vapor até a pressão ser de {pressure} bar e a vazão de pelo menos 2 ml/s. A execução para sozinha."
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least {setupFlow} ml/s. The run stops by itself."
+msgstr "Inicie a execução e gire a válvula de vapor até a pressão ser de {pressure} bar e a vazão de pelo menos {setupFlow} ml/s. A execução para sozinha."
 
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
@@ -5954,10 +5954,6 @@ msgstr "O arquivo não contém um objeto de configurações."
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr ""
-
-#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
-msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
-msgstr "A vazão média foi de {holdFlow} ml/s, abaixo de {MIN_FLOW} ml/s. Repita o ajuste e abra um pouco a válvula de vapor."
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"

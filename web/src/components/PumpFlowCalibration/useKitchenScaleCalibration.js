@@ -4,7 +4,6 @@ import {
   CALIBRATION_PRESSURES,
   CalibrationError,
   LONG_HOLD_S,
-  MIN_FLOW,
   SHORT_HOLD_S,
   checkWeight,
   computeFactor,
@@ -50,10 +49,6 @@ function errorText(err) {
     case 'pressure-off': {
       const holdPressure = p.holdPressure.toFixed(2);
       return t`The Measure phase averaged ${holdPressure} bar instead of ${pressure} bar. Repeat the set-up.`;
-    }
-    case 'flow-low': {
-      const holdFlow = p.holdFlow.toFixed(1);
-      return t`The flow averaged ${holdFlow} ml/s, below ${MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little.`;
     }
     case 'no-flow':
       return t`The shot log shows no pump flow.`;

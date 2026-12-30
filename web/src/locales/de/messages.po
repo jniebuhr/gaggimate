@@ -5382,8 +5382,8 @@ msgid "Start run"
 msgstr "Lauf starten"
 
 #: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
-msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
-msgstr "Starte den Lauf und drehe dann das Dampfventil, bis der Druck {pressure} bar und der Durchfluss mindestens 2 ml/s beträgt. Der Lauf stoppt von selbst."
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least {setupFlow} ml/s. The run stops by itself."
+msgstr "Starte den Lauf und drehe dann das Dampfventil, bis der Druck {pressure} bar und der Durchfluss mindestens {setupFlow} ml/s beträgt. Der Lauf stoppt von selbst."
 
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
@@ -5946,10 +5946,6 @@ msgstr "Die Datei enthält kein Einstellungsobjekt."
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr "Die Firmware-Version ist noch nicht bekannt"
-
-#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
-msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
-msgstr "Der Durchfluss lag im Mittel bei {holdFlow} ml/s, unter {MIN_FLOW} ml/s. Wiederhole die Einstellung und öffne das Dampfventil etwas."
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"

@@ -35,10 +35,9 @@ export const MAX_FACTOR = 2;
 const PRESSURE_TOLERANCE_BAR = 0.3;
 const PRESSURE_TOLERANCE_REL = 0.1;
 // The machine lowers the pump power until the pressure fits, so a nearly shut valve also holds it, at a trickle that a
-// kitchen scale cannot weigh well. A run needs this much flow (ml/s, the pump model's estimate); a shot uses about as much.
-export const MIN_FLOW = 2;
-// The set-up asks for a little more, so that the runs after it stay above the limit.
-const SETUP_MIN_FLOW = 2.1;
+// kitchen scale cannot weigh well. The set-up asks for this much flow (ml/s, the pump model's estimate) at each pressure.
+// The runs after it take any flow, because it falls from run to run at the same valve setting.
+export const SETUP_FLOW = { 1: 3, 9: 2 };
 // The set-up is done when the pressure and the flow have held this long. A valve that still turns moves the flow by more.
 const STEADY_MS = 5000;
 const STEADY_FLOW_SPREAD = 0.4;
@@ -53,6 +52,7 @@ const STILL_REL = 0.02;
 const SETUP_BUILD_MS = 8000;
 // Samples come every few hundred ms, so a full hold logs a little less than its length.
 const MIN_HOLD_FRACTION = 0.9;
+const LATE_START_MS = 1000;
 
 export class CalibrationError extends Error {
   constructor(code, params = {}) {
@@ -136,7 +136,7 @@ export function setupWatch(pressure) {
     add({ t, cp, fl }) {
       startedAt ??= t;
       const atPressure = Math.abs(cp - pressure) <= pressureTolerance(pressure);
-      if (!atPressure || fl < SETUP_MIN_FLOW) {
+      if (!atPressure || fl < SETUP_FLOW[pressure]) {
         steady = [];
         let advice = 'open';
         if (!atPressure)
@@ -170,7 +170,7 @@ export function weightNote(pressure, holdSeconds, grams, run) {
 }
 
 // What one run's shot log says: the volume the pump model estimates over the whole run (ml), how long the hold lasted
-// (s) and its mean pressure (bar). Refuses a run whose hold was cut short, missed the pressure or had too little flow.
+// (s) and its mean pressure (bar). Refuses a run whose hold was cut short, missed the pressure or pumped nothing.
 export function measureRun(samples, pressure, holdSeconds) {
   // Samples after the pump stopped, while the machine waits for the weight to settle, carry the last phase's name.
   const hold = samples.filter(
@@ -186,13 +186,12 @@ export function measureRun(samples, pressure, holdSeconds) {
     throw new CalibrationError('pressure-off', { pressure, holdPressure });
   }
   // Same integration as the Bluetooth-scale tool: each sample's flow (ml/s) over the interval before it (ms).
-  let pumped = 0;
+  // A log can start seconds late. Its first sample then has the water pumped until there (wp, ml).
+  let pumped = samples[0].t > LATE_START_MS ? samples[0].wp : 0;
   for (let i = 1; i < samples.length; i++) {
     pumped += (samples[i].fl / 1000) * (samples[i].t - samples[i - 1].t);
   }
   if (!(pumped > 0)) throw new CalibrationError('no-flow', { pressure });
-  const holdFlow = hold.reduce((sum, s) => sum + s.fl, 0) / hold.length;
-  if (!(holdFlow >= MIN_FLOW)) throw new CalibrationError('flow-low', { pressure, holdFlow });
   return { pumped, holdTime, holdPressure };
 }
 

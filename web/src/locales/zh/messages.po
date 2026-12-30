@@ -5382,8 +5382,8 @@ msgid "Start run"
 msgstr "开始运行"
 
 #: src/components/PumpFlowCalibration/KitchenScaleCalibration.jsx
-msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least 2 ml/s. The run stops by itself."
-msgstr "开始运行，然后转动蒸汽阀，直到压力为 {pressure} bar 且流量至少为 2 ml/s。运行会自动停止。"
+msgid "Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow at least {setupFlow} ml/s. The run stops by itself."
+msgstr "开始运行，然后转动蒸汽阀，直到压力为 {pressure} bar 且流量至少为 {setupFlow} ml/s。运行会自动停止。"
 
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
@@ -5946,10 +5946,6 @@ msgstr "文件中不包含设置对象。"
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
 msgstr "固件版本尚未确定"
-
-#: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
-msgid "The flow averaged {holdFlow} ml/s, below {MIN_FLOW} ml/s. Repeat the set-up and open the steam valve a little."
-msgstr "平均流量为 {holdFlow} ml/s，低于 {MIN_FLOW} ml/s。请重新调整，并稍微开大蒸汽阀。"
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"

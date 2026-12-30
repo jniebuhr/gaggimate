@@ -5,7 +5,12 @@ import { faSpinner } from '@fortawesome/free-solid-svg-icons/faSpinner';
 import { t } from '@lingui/core/macro';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { machine } from '../../services/ApiService.js';
-import { SETUP_MAX_S, holdPhaseName, parseGrams } from '../../utils/kitchenScaleCalibration.js';
+import {
+  SETUP_FLOW,
+  SETUP_MAX_S,
+  holdPhaseName,
+  parseGrams,
+} from '../../utils/kitchenScaleCalibration.js';
 import { PrimaryButton, SecondaryButton } from './Buttons.jsx';
 import { useConfirmAction } from '../../hooks/useConfirmAction.js';
 import { calibrationBlock, startBlockText } from '../../utils/calibrationRun.js';
@@ -122,6 +127,7 @@ function StepHeader({ c }) {
 
 function RunStep({ c }) {
   const pressure = c.pressure;
+  const setupFlow = SETUP_FLOW[pressure];
   const isSetup = c.step === STEP.SETUP;
   const holdSeconds = HOLD_SECONDS[c.step];
   const measured = isSetup ? null : c.run[c.step];
@@ -131,7 +137,7 @@ function RunStep({ c }) {
     instruction = (
       <Trans>
         Start the run, then turn the steam valve until the pressure is {pressure} bar and the flow
-        at least 2 ml/s. The run stops by itself.
+        at least {setupFlow} ml/s. The run stops by itself.
       </Trans>
     );
   } else if (!measured) {
@@ -295,7 +301,7 @@ function LivePanel({ pressure, holdSeconds, advice }) {
     <div
       className={`${valveGood ? 'bg-success text-success-content' : 'bg-neutral text-neutral-content'} space-y-2 rounded-md p-4`}
     >
-      <div className='flex items-center gap-3 text-xl font-semibold sm:text-3xl'>
+      <div className='flex items-center gap-3 text-lg font-semibold sm:text-3xl'>
         <FontAwesomeIcon icon={faSpinner} spin size='xs' aria-hidden='true' />
         <span role='status'>{state}</span>
       </div>
