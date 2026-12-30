@@ -90,7 +90,7 @@ function TankDistanceField({ id, label, value, error, onChange, onUseCurrent }) 
   );
 }
 
-export function MachineTab({ formData, onChange, setField, profiles = [] }) {
+export function MachineTab({ formData, onChange, setField, applyFields, profiles = [] }) {
   const { t } = useLingui();
   const apiService = useContext(ApiServiceContext);
   const [steamPumpDraft, setSteamPumpDraft] = useState(null);
@@ -158,12 +158,7 @@ export function MachineTab({ formData, onChange, setField, profiles = [] }) {
     <div className='grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2 lg:gap-4'>
       <div className='lg:col-span-2'>
         <Section title={t`Machine Configuration`}>
-          <MachineProfileControl
-            formData={formData}
-            setFields={values =>
-              Object.entries(values).forEach(([key, value]) => setField(key, value))
-            }
-          />
+          <MachineProfileControl formData={formData} setFields={applyFields} />
         </Section>
       </div>
       <Section title={t`Heating & Pump Settings`} className='h-full'>

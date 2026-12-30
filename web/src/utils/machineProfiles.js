@@ -253,8 +253,9 @@ export function changedProfileValues(profile, current) {
   });
 }
 
-// Compare against saved device values, rather than unsaved form edits.
-export async function confirmProfileApply(formData, confirmChanges) {
+// Compare against saved device values, rather than unsaved form edits. The whole form is validated, since a check can
+// span two fields, but only the keys in `sentKeys` (when given) are listed.
+export async function confirmProfileApply(formData, confirmChanges, sentKeys) {
   const saved = await requestSettings();
   const selected = parseProfileSelection(formData.machineProfileSelection);
   if (selected?.settings) {
@@ -274,7 +275,7 @@ export async function confirmProfileApply(formData, confirmChanges) {
   const changed = changedProfileValues(
     { settings: values },
     currentProfileValues(saved, caps, !!saved.machineHardwareConfiguration),
-  );
+  ).filter(([key]) => !sentKeys || sentKeys.has(key));
   if (!changed.length) return true;
   if (confirmChanges) return confirmChanges(changed);
   return window.confirm(

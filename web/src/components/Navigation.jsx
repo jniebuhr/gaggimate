@@ -188,7 +188,9 @@ function MenuItem({
       >
         <FontAwesomeIcon size='md' icon={icon} />
         {isUnread && (
-          <span className='indicator-item status status-warning absolute -top-0 -right-0' />
+          <span
+            className={`status status-warning absolute ${collapsed ? 'top-0 right-0' : 'top-1/2 right-2 -translate-y-1/2'}`}
+          />
         )}
         {isExpanded ? (
           <div className='indicator'>
