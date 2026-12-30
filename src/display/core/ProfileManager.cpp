@@ -213,7 +213,8 @@ bool ProfileManager::saveProfile(Profile &profile) {
 
     // Write a temp file and rename it over the profile, so a failed or interrupted write never truncates the old one.
     const String path = profilePath(profile.id);
-    const String tmpPath = path + ".tmp";
+    // Not <id>.json.tmp: names in the shipped LittleFS image can have 32 characters at most.
+    const String tmpPath = _dir + "/" + profile.id + ".tmp";
     File file = _fs->open(tmpPath, "w");
     if (!file)
         return false;
