@@ -59,6 +59,11 @@ export function AppSettings() {
             <option value='dark'>{t({ message: 'Dark', context: 'theme' })}</option>
             <option value='coffee'>Coffee</option>
             <option value='nord'>Nord</option>
+            <option value='graphite'>{t({ message: 'Graphite', context: 'theme' })}</option>
+            <option value='minimal-light'>
+              {t({ message: 'Minimal Light', context: 'theme' })}
+            </option>
+            <option value='minimal-dark'>{t({ message: 'Minimal Dark', context: 'theme' })}</option>
           </select>
         </SettingsFormField>
         <div className='mt-4'>

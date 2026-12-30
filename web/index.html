@@ -25,7 +25,15 @@
       (function () {
         try {
           var key = 'gaggimate-daisyui-theme';
-          var allowed = ['light', 'dark', 'coffee', 'nord'];
+          var allowed = [
+            'light',
+            'dark',
+            'coffee',
+            'nord',
+            'graphite',
+            'minimal-light',
+            'minimal-dark',
+          ];
           var saved = localStorage.getItem(key);
           var theme = allowed.indexOf(saved) >= 0 ? saved : 'light';
           document.documentElement.setAttribute('data-theme', theme);
