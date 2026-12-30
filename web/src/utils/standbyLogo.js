@@ -1,9 +1,8 @@
 import { t } from '@lingui/core/macro';
 import {
   decodeLogo,
-  detectMode,
+  detectBackground,
   encodeLogo,
-  invertMode,
   LOGO_MAX_HEIGHT,
   LOGO_MAX_WIDTH,
   pixelsToMask,
@@ -30,14 +29,15 @@ const fit = (width, height, maxWidth, maxHeight) => {
 
 // Trims the empty border and scales the rest down to the space on the standby screen; small logos keep their size.
 export async function imageToLogo(blob, inverted = false) {
-  const bitmap = await createImageBitmap(blob);
+  const bitmap = await createImageBitmap(blob).catch(() => {
+    throw new Error(t`Could not read this image.`);
+  });
   try {
     const full = { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
     const [w, h] = fit(full.width, full.height, WORK_SIZE, WORK_SIZE);
     const px = drawScaled(bitmap, full, w, h);
-    const detected = detectMode(px, w, h);
-    const mode = inverted ? invertMode(detected) : detected;
-    const bounds = visibleBounds(pixelsToMask(px, mode), w, h);
+    const background = detectBackground(px, w, h);
+    const bounds = visibleBounds(pixelsToMask(px, background, inverted), w, h);
     if (!bounds) throw new Error(t`This image is empty.`);
     const sx = full.width / w;
     const sy = full.height / h;
@@ -48,7 +48,11 @@ export async function imageToLogo(blob, inverted = false) {
       height: bounds.height * sy,
     };
     const [width, height] = fit(crop.width, crop.height, LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT);
-    return { mask: pixelsToMask(drawScaled(bitmap, crop, width, height), mode), width, height };
+    return {
+      mask: pixelsToMask(drawScaled(bitmap, crop, width, height), background, inverted),
+      width,
+      height,
+    };
   } finally {
     bitmap.close();
   }
@@ -65,9 +69,12 @@ export function logoToDataUrl({ mask, width, height }, [r, g, b]) {
   return canvas.toDataURL();
 }
 
+// Returns null when no custom logo is set.
 export async function fetchStandbyLogo() {
   const response = await fetch(LOGO_URL, { cache: 'no-store' });
-  return response.ok ? decodeLogo(await response.arrayBuffer()) : null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return decodeLogo(await response.arrayBuffer());
 }
 
 export async function uploadStandbyLogo(logo) {

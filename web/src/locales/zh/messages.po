@@ -1128,12 +1128,16 @@ msgstr "无法导入 {importName}：{importMessage}"
 msgid "Could not load release notes"
 msgstr "无法加载发行说明"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Could not load the current logo."
+msgstr "无法加载当前徽标。"
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "无法加载已保存的曲线。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
-#: src/pages/Settings/StandbyLogoUpload.jsx
+#: src/utils/standbyLogo.js
 msgid "Could not read this image."
 msgstr "无法读取此图片。"
 
@@ -6031,6 +6035,7 @@ msgid "Trends"
 msgstr "趋势"
 
 #: src/app/ConnectionGate.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Try again"
 msgstr "重试"
 

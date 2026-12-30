@@ -29,6 +29,8 @@
 static EffectManager effect_mgr;
 
 static constexpr uint32_t STARTUP_FADE_MS = 1000; // start screen fade-in duration on power-up
+static constexpr unsigned long STANDBY_LOGO_RETRY_MS = 1000;
+static constexpr int STANDBY_LOGO_MAX_READS = 5;
 
 static constexpr int32_t GAUGE_TICK_LONG = 25;      // meter tick length on most screens
 static constexpr int32_t GAUGE_TICK_SHORT = 10;     // shortened tick length on profile / new-menu screens
@@ -501,19 +503,22 @@ void DefaultUI::loadRequestedImage() {
     rerender = true;
 }
 
-DefaultUI::StandbyLogo DefaultUI::readStandbyLogo() {
-    StandbyLogo logo;
+// A missing or invalid file is a definite answer and leaves the logo empty, which shows the built-in one.
+bool DefaultUI::readStandbyLogo(StandbyLogo &logo) {
+    logo = {};
     if (!LittleFS.exists(standby_logo::PATH))
-        return logo;
+        return true;
     File file = LittleFS.open(standby_logo::PATH, "r");
     if (!file)
-        return logo;
+        return false;
     uint32_t header = 0;
-    if (file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) == sizeof(header) &&
-        standby_logo::isValid(header, file.size())) {
+    const size_t fileSize = file.size();
+    bool ok = fileSize < sizeof(header) || file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) == sizeof(header);
+    if (ok && standby_logo::isValid(header, fileSize)) {
         const size_t size = standby_logo::pixelBytes(header);
         logo.pixels.reset(static_cast<uint8_t *>(ps_malloc(size)));
-        if (logo.pixels != nullptr && file.read(logo.pixels.get(), size) == size) {
+        ok = logo.pixels != nullptr && file.read(logo.pixels.get(), size) == size;
+        if (ok) {
             logo.image.header.cf = LV_IMG_CF_ALPHA_8BIT;
             logo.image.header.w = standby_logo::width(header);
             logo.image.header.h = standby_logo::height(header);
@@ -524,14 +529,21 @@ DefaultUI::StandbyLogo DefaultUI::readStandbyLogo() {
         }
     }
     file.close();
-    return logo;
+    return ok;
 }
 
 void DefaultUI::loadStandbyLogo() {
     const int generation = standbyLogoGeneration;
     if (generation == standbyLogoLoadedGeneration)
         return;
-    StandbyLogo logo = readStandbyLogo();
+    if (standbyLogoFailedReads > 0 && ::millis() - standbyLogoLastRead < STANDBY_LOGO_RETRY_MS)
+        return;
+    StandbyLogo logo;
+    if (!readStandbyLogo(logo) && ++standbyLogoFailedReads < STANDBY_LOGO_MAX_READS) {
+        standbyLogoLastRead = ::millis();
+        return; // keep the current logo until the next try
+    }
+    standbyLogoFailedReads = 0;
     standbyLogoLoadedGeneration = generation;
     std::lock_guard<std::mutex> guard(standbyLogoMutex);
     standbyLogoPending = std::move(logo);
@@ -649,7 +661,8 @@ void DefaultUI::setupPanel() {
     setupState();
     applyTheme();
     // Read directly here, so a custom logo is in place before the first frame instead of replacing the built-in one.
-    standbyLogoPending = readStandbyLogo();
+    if (!readStandbyLogo(standbyLogoPending))
+        standbyLogoLoadedGeneration = -1; // let the loader task retry
     standbyLogoHasPending = standbyLogoPending.pixels != nullptr;
     updateStandbyLogo();
     // First run boots straight into the welcome screen; it stays until the setup wizard finishes or is skipped

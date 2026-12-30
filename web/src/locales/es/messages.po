@@ -1128,12 +1128,16 @@ msgstr "No se pudo importar {importName}: {importMessage}"
 msgid "Could not load release notes"
 msgstr "No se pudieron cargar las notas de la versión"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Could not load the current logo."
+msgstr "No se pudo cargar el logotipo actual."
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "No se pudo cargar el perfil guardado."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
-#: src/pages/Settings/StandbyLogoUpload.jsx
+#: src/utils/standbyLogo.js
 msgid "Could not read this image."
 msgstr "No se pudo leer esta imagen."
 
@@ -6031,6 +6035,7 @@ msgid "Trends"
 msgstr "Tendencias"
 
 #: src/app/ConnectionGate.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Try again"
 msgstr "Reintentar"
 

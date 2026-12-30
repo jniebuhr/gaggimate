@@ -9,27 +9,26 @@ const VISIBLE = 16; // alpha below this counts as empty when trimming
 
 const luminance = (px, i) => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
 
-// How to turn a source image into a shape: its transparency if it has any, otherwise its contrast with the background,
-// which is taken from the corners.
-export function detectMode(px, width, height) {
+// Brightness of an opaque image's background, taken from its corners. Images with transparency have none: null.
+export function detectBackground(px, width, height) {
   for (let i = 3; i < px.length; i += 4) {
-    if (px[i] < 250) return 'alpha';
+    if (px[i] < 250) return null;
   }
   const corners = [0, width - 1, (height - 1) * width, height * width - 1];
-  const background = corners.reduce((sum, p) => sum + luminance(px, p * 4), 0) / corners.length;
-  return background > 127 ? 'dark' : 'light';
+  return corners.reduce((sum, p) => sum + luminance(px, p * 4), 0) / corners.length;
 }
 
-export function invertMode(mode) {
-  return { dark: 'light', light: 'dark', alpha: 'alpha-inverted', 'alpha-inverted': 'alpha' }[mode];
-}
-
-export function pixelsToMask(px, mode) {
+// The shape is the image's transparency if it has any, otherwise its contrast with the background: anything darker
+// than a light background, or lighter than a dark one.
+export function pixelsToMask(px, background, inverted = false) {
+  const range = background > 127 ? -background : 255 - background;
   const mask = new Uint8Array(px.length / 4);
   for (let i = 0, p = 0; i < px.length; i += 4, p++) {
-    if (mode === 'alpha') mask[p] = px[i + 3];
-    else if (mode === 'alpha-inverted') mask[p] = 255 - px[i + 3];
-    else mask[p] = Math.round(mode === 'dark' ? 255 - luminance(px, i) : luminance(px, i));
+    const alpha =
+      background === null
+        ? px[i + 3]
+        : Math.round(255 * Math.min(1, Math.max(0, (luminance(px, i) - background) / range)));
+    mask[p] = inverted ? 255 - alpha : alpha;
   }
   return mask;
 }

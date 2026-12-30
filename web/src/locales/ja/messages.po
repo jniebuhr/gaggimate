@@ -1128,12 +1128,16 @@ msgstr "{importName} をインポートできませんでした: {importMessage}
 msgid "Could not load release notes"
 msgstr "リリースノートを読み込めませんでした"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Could not load the current logo."
+msgstr "現在のロゴを読み込めませんでした。"
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "保存済みのプロファイルを読み込めませんでした。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
-#: src/pages/Settings/StandbyLogoUpload.jsx
+#: src/utils/standbyLogo.js
 msgid "Could not read this image."
 msgstr "この画像を読み込めませんでした。"
 
@@ -6031,6 +6035,7 @@ msgid "Trends"
 msgstr "トレンド"
 
 #: src/app/ConnectionGate.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Try again"
 msgstr "再試行"
 

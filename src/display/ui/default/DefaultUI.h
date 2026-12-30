@@ -188,14 +188,16 @@ class DefaultUI {
         void operator()(uint8_t *pointer) const { heap_caps_free(pointer); }
     };
     struct StandbyLogo {
-        std::unique_ptr<uint8_t[], HeapCapsDeleter> pixels;
+        std::unique_ptr<uint8_t, HeapCapsDeleter> pixels;
         lv_img_dsc_t image = {}; // points at pixels
     };
-    static StandbyLogo readStandbyLogo();
+    static bool readStandbyLogo(StandbyLogo &logo); // false if reading failed and may work later
     void loadStandbyLogo();
     void updateStandbyLogo();
     std::atomic<int> standbyLogoGeneration{0}; // bumped when a logo is uploaded or removed
-    int standbyLogoLoadedGeneration = 0;       // loader-only
+    int standbyLogoLoadedGeneration = 0;       // loader-only, like the retry state
+    int standbyLogoFailedReads = 0;
+    unsigned long standbyLogoLastRead = 0;
     std::mutex standbyLogoMutex;
     bool standbyLogoHasPending = false;
     StandbyLogo standbyLogoPending;          // loader → UI

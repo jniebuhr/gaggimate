@@ -258,7 +258,7 @@ void WebUIPlugin::setupServer() {
         });
     server.on(
         "/api/standby-logo", HTTP_ANY, [this](AsyncWebServerRequest *request) { handleStandbyLogo(request); }, nullptr,
-        [this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+        [this](AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index, size_t total) {
             handleStandbyLogoBody(request, data, len, index, total);
         });
     // The web UI is embedded in firmware flash and served from the memory-mapped blob (see serveWebAsset). It is no
@@ -1121,12 +1121,9 @@ void WebUIPlugin::handleStandbyLogoBody(AsyncWebServerRequest *request, const ui
             imageUploadFile.close();
         imageUploadRequest = request;
         imageUploadError = "";
-        uint32_t header = 0;
-        if (len >= sizeof(header))
-            memcpy(&header, data, sizeof(header));
         if (controller->isUpdating())
             imageUploadError = "Update in progress";
-        else if (!standby_logo::isValid(header, total))
+        else if (total <= standby_logo::HEADER_BYTES || total > standby_logo::MAX_FILE_BYTES)
             imageUploadError = "Invalid logo";
         else {
             imageUploadFile = LittleFS.open(standby_logo::TEMP_PATH, FILE_WRITE);
@@ -1144,6 +1141,20 @@ void WebUIPlugin::handleStandbyLogoBody(AsyncWebServerRequest *request, const ui
     }
     if (index + len == total) {
         imageUploadFile.close();
+        // Check what reached the storage: close() hides write errors, and the header may arrive split over chunks.
+        File written = LittleFS.open(standby_logo::TEMP_PATH, "r");
+        uint32_t header = 0;
+        if (!written || written.size() != total ||
+            written.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) != sizeof(header))
+            imageUploadError = "Could not write to storage";
+        else if (!standby_logo::isValid(header, total))
+            imageUploadError = "Invalid logo";
+        if (written)
+            written.close();
+        if (!imageUploadError.isEmpty()) {
+            LittleFS.remove(standby_logo::TEMP_PATH);
+            return;
+        }
         // LittleFS replaces an existing target atomically, so a power cut keeps either the old or the new logo.
         if (!LittleFS.rename(standby_logo::TEMP_PATH, standby_logo::PATH))
             imageUploadError = "Could not write to storage";
