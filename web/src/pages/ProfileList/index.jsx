@@ -1033,14 +1033,16 @@ export function ProfileList() {
           delete copy.favorite;
           copy.label = `${original.label} Copy`;
           try {
-            await apiService.request({ tp: 'req:profiles:save', profile: copy });
-          } catch {
-            // Resynced below.
+            const response = await apiService.request({ tp: 'req:profiles:save', profile: copy });
+            if (response.error) throw new Error(response.error);
+          } catch (error) {
+            const message = error instanceof RangeError ? t`Profile is too large.` : error.message;
+            window.alert(t`Save failed: ${message}`);
           }
         }
         await invalidateProfiles();
       }),
-    [apiService, invalidateProfiles, withPending],
+    [apiService, invalidateProfiles, withPending, t],
   );
 
   const onExport = useCallback(async () => {
@@ -1056,30 +1058,37 @@ export function ProfileList() {
     downloadJson(exportedProfiles, 'profiles.json');
   }, [profiles]);
 
-  const onUpload = function (evt) {
-    if (evt.target.files.length) {
-      const file = evt.target.files[0];
-      const reader = new FileReader();
-      reader.onload = async e => {
-        const result = e.target.result;
-        if (typeof result === 'string') {
-          setLoading(true);
-          try {
-            const profiles = parseProfile(result);
-            for (const { image, ...p } of profiles) {
-              const response = await apiService.request({ tp: 'req:profiles:save', profile: p });
-              const id = response?.profile?.id;
-              if (image && id && machine.value.capabilities.sdCard) {
-                await importProfileImage(id, image).catch(() => {});
-              }
-            }
-          } catch {
-            // Individual save errors are surfaced by WS timeout; continue to reload list.
-          }
-          await invalidateProfiles();
+  const importProfiles = async profiles => {
+    const failures = [];
+    for (const { image, ...p } of profiles) {
+      try {
+        const response = await apiService.request({ tp: 'req:profiles:save', profile: p });
+        if (response.error) throw new Error(response.error);
+        const id = response.profile?.id;
+        if (image && id && machine.value.capabilities.sdCard) {
+          await importProfileImage(id, image).catch(() => {});
         }
-      };
-      reader.readAsText(file);
+      } catch (error) {
+        const reason = error instanceof RangeError ? t`Profile is too large.` : error.message;
+        failures.push(`${p.label}: ${reason}`);
+      }
+    }
+    if (failures.length) {
+      const message = failures.join('\n');
+      window.alert(t`Save failed: ${message}`);
+    }
+  };
+
+  const onUpload = async evt => {
+    const file = evt.target.files[0];
+    if (!file) return;
+    setLoading(true);
+    try {
+      await importProfiles(parseProfile(await file.text()));
+    } catch {
+      window.alert(t`Import failed. Please check the file format.`);
+    } finally {
+      await invalidateProfiles();
     }
   };
 

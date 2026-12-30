@@ -118,3 +118,30 @@ test('close() marks the machine disconnected and schedules nothing', () => {
   mock.timers.tick(60_000);
   assert.equal(sockets().length, 1);
 });
+
+test('profile saves enforce the UTF-8 limit including the request ID before sending', async () => {
+  api.connect();
+  const socket = sockets()[0];
+  socket.fire('open');
+  const sent = [];
+  socket.send = payload => {
+    sent.push(payload);
+    queueMicrotask(() =>
+      api._onMessage({
+        data: JSON.stringify({ tp: 'res:profiles:save', rid: JSON.parse(payload).rid }),
+      }),
+    );
+  };
+  const request = { tp: 'req:profiles:save', profile: { description: '☕' } };
+  const overhead = Buffer.byteLength(JSON.stringify({ ...request, rid: '0'.repeat(36) }));
+  request.profile.description += 'a'.repeat(65536 - overhead);
+  await api.request(request);
+  assert.equal(Buffer.byteLength(sent[0]), 65536);
+  request.profile.description += 'a';
+  await assert.rejects(api.request(request), RangeError);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(api.listeners['res:profiles:save'], {});
+  request.profile.description = 'next';
+  await api.request(request);
+  assert.equal(sent.length, 2);
+});

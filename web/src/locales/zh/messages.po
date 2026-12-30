@@ -2475,6 +2475,7 @@ msgstr "导入萃取文件或从库中选择一个开始分析。"
 msgid "Import configuration"
 msgstr "导入配置"
 
+#: src/pages/ProfileList/index.jsx
 #: src/pages/ShotAnalyzer/components/library/libraryImport.js
 msgid "Import failed. Please check the file format."
 msgstr "导入失败。请检查文件格式。"
@@ -3908,6 +3909,8 @@ msgid "Profile Information"
 msgstr "曲线信息"
 
 #: src/components/MachineProfileControl.jsx
+#: src/pages/ProfileEdit/index.jsx
+#: src/pages/ProfileList/index.jsx
 msgid "Profile is too large."
 msgstr "配置过大。"
 
@@ -4489,6 +4492,8 @@ msgid "Save current selection as your new 'Standard'?"
 msgstr "将当前选择保存为新的“标准”？"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/pages/ProfileEdit/index.jsx
+#: src/pages/ProfileList/index.jsx
 msgid "Save failed: {message}"
 msgstr "保存失败：{message}"
 

@@ -2475,6 +2475,7 @@ msgstr "Import a shot file or select one from your library to start analyzing."
 msgid "Import configuration"
 msgstr "Import configuration"
 
+#: src/pages/ProfileList/index.jsx
 #: src/pages/ShotAnalyzer/components/library/libraryImport.js
 msgid "Import failed. Please check the file format."
 msgstr "Import failed. Please check the file format."
@@ -3908,6 +3909,8 @@ msgid "Profile Information"
 msgstr "Profile Information"
 
 #: src/components/MachineProfileControl.jsx
+#: src/pages/ProfileEdit/index.jsx
+#: src/pages/ProfileList/index.jsx
 msgid "Profile is too large."
 msgstr "Profile is too large."
 
@@ -4489,6 +4492,8 @@ msgid "Save current selection as your new 'Standard'?"
 msgstr "Save current selection as your new 'Standard'?"
 
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
+#: src/pages/ProfileEdit/index.jsx
+#: src/pages/ProfileList/index.jsx
 msgid "Save failed: {message}"
 msgstr "Save failed: {message}"
 

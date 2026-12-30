@@ -160,7 +160,11 @@ export default class ApiService {
 
     const returnType = `res:${data.tp.substring(4)}`;
     const rid = uuidv4();
-    const message = { ...data, rid };
+    const payload = JSON.stringify({ ...data, rid });
+    // Match the firmware limit on the complete UTF-8 message, including the generated request ID.
+    if (data.tp === 'req:profiles:save' && new TextEncoder().encode(payload).byteLength > 65536) {
+      throw new RangeError('Profile is too large.');
+    }
     return new Promise((resolve, reject) => {
       let timeoutId;
 
@@ -174,8 +178,13 @@ export default class ApiService {
         }
       });
 
-      // Send the request
-      this.send(message);
+      try {
+        this.socket.send(payload);
+      } catch (error) {
+        this.off(returnType, listenerId);
+        reject(error);
+        return;
+      }
 
       // Timeout: reject if no matching response arrives within 30 seconds
       timeoutId = setTimeout(() => {
