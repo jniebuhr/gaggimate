@@ -55,6 +55,14 @@ void Heater::loop() {
     loopPid();
 }
 
+// 0 whenever loop() holds the pin off, where output keeps the PID's last value. Autotune drives the pin with no
+// setpoint.
+float Heater::getDutyCycle() const {
+    if (sensor->isErrorState() || (!autotuning && setpoint <= 0.0f))
+        return 0.0f;
+    return output / TUNER_OUTPUT_SPAN * 100.0f;
+}
+
 void Heater::setSetpoint(float setpoint) {
     if (this->setpoint != setpoint) {
         this->setpoint = setpoint;
