@@ -43,7 +43,7 @@ class WebSocketHandler {
     void registerStatusProvider(StatusProvider provider) { statusProviders.push_back(std::move(provider)); }
 
     // OTA is driven by WebUIPlugin; the two OTA requests are routed back to it.
-    void onOtaSettings(RequestHandler handler) { otaSettingsHandler = std::move(handler); }
+    void onOtaSettings(ClientRequestHandler handler) { otaSettingsHandler = std::move(handler); }
     void onOtaStart(RequestHandler handler) { otaStartHandler = std::move(handler); }
     void setUpdateAvailableProvider(std::function<bool()> provider) { updateAvailableProvider = std::move(provider); }
 
@@ -63,7 +63,7 @@ class WebSocketHandler {
     Controller *controller = nullptr;
     PluginManager *pluginManager = nullptr;
     ProfileManager *profileManager = nullptr;
-    RequestHandler otaSettingsHandler;
+    ClientRequestHandler otaSettingsHandler;
     RequestHandler otaStartHandler;
     std::map<String, ClientRequestHandler> pluginRequestHandlers;
     std::vector<StatusProvider> statusProviders;

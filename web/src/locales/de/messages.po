@@ -339,6 +339,10 @@ msgstr "Alle Shots"
 msgid "Alt Relay / SSR2 Function"
 msgstr "Funktion Alt-Relais / SSR2"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "An update is in progress. Try changing the channel again afterwards."
+msgstr "Ein Update läuft. Versuche danach erneut, den Kanal zu wechseln."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Analysis complete."
 msgstr "Analyse abgeschlossen."
@@ -5726,6 +5730,10 @@ msgstr "Der Boiler hat die Brühtemperatur erreicht."
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "The boiler will heat at full power until its temperature inflection is detected, then the SIMC tuning rule derives PID gains. Typically 1–3 minutes depending on machine."
 msgstr "Der Boiler heizt mit voller Leistung, bis sein Temperatur-Wendepunkt erkannt wird; anschließend leitet die SIMC-Regel die PID-Verstärkungen ab. Dauert je nach Maschine meist 1–3 Minuten."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The channel will refresh when the machine is idle."
+msgstr "Der Update-Kanal wird aktualisiert, sobald die Maschine im Leerlauf ist."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "The chart is not shown for utility profiles"

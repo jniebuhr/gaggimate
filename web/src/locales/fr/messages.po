@@ -339,6 +339,10 @@ msgstr "Tous les shots"
 msgid "Alt Relay / SSR2 Function"
 msgstr "Fonction relais auxiliaire / SSR2"
 
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "An update is in progress. Try changing the channel again afterwards."
+msgstr "Mise à jour en cours. Réessayez de changer de canal une fois la mise à jour terminée."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Analysis complete."
 msgstr "Analyse terminée."
@@ -5726,6 +5730,10 @@ msgstr "La chaudière a atteint la température d'extraction."
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 msgid "The boiler will heat at full power until its temperature inflection is detected, then the SIMC tuning rule derives PID gains. Typically 1–3 minutes depending on machine."
 msgstr "La chaudière chauffe à pleine puissance jusqu'à détecter le point d'inflexion de sa température, puis la règle de réglage SIMC calcule les gains PID. Généralement 1 à 3 minutes selon la machine."
+
+#: src/pages/Settings/tabs/SystemTab.jsx
+msgid "The channel will refresh when the machine is idle."
+msgstr "Le canal sera actualisé lorsque la machine sera au repos."
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "The chart is not shown for utility profiles"

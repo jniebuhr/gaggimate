@@ -118,7 +118,7 @@ function probeSocket(host) {
           // Ignore unrelated or malformed frames.
         }
       };
-      socket.send(JSON.stringify({ tp: 'req:ota-settings' }));
+      socket.send(JSON.stringify({ tp: 'req:ota-settings', versionOnly: true }));
     };
     socket.onerror = () => fail(t({ message: 'error', context: 'connection failure' }));
     socket.onclose = event => {

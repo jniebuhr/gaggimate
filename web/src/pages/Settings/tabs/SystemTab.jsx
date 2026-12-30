@@ -300,14 +300,19 @@ export function SystemTab() {
 
   useEffect(() => {
     const listenerId = apiService.on('res:ota-settings', msg => {
+      if (msg.error === 'update_in_progress') {
+        setSubmitting(false);
+        window.alert(t`An update is in progress. Try changing the channel again afterwards.`);
+        return;
+      }
       setFormData(msg);
       setIsLoading(false);
-      setSubmitting(false);
+      setSubmitting(Boolean(msg.channelPending));
     });
     return () => {
       apiService.off('res:ota-settings', listenerId);
     };
-  }, [apiService]);
+  }, [apiService, t]);
 
   useEffect(() => {
     const listenerId = apiService.on('evt:ota-progress', msg => {
@@ -392,7 +397,12 @@ export function SystemTab() {
               <Trans>Update Channel</Trans>
             </label>
             <div className='mb-2 flex w-full items-center gap-2'>
-              <select id='channel' name='channel' className='select select-bordered grow'>
+              <select
+                id='channel'
+                name='channel'
+                className='select select-bordered grow'
+                disabled={submitting}
+              >
                 <option value='latest' selected={formData.channel === 'latest'}>
                   {t({ message: 'Stable', context: 'update channel' })}
                 </option>
@@ -401,9 +411,15 @@ export function SystemTab() {
                 </option>
               </select>
               <button type='submit' className='btn btn-secondary' disabled={submitting}>
+                {submitting && <span className='loading loading-spinner loading-sm' />}
                 <Trans>Save Channel & Refresh</Trans>
               </button>
             </div>
+            {formData.channelPending && (
+              <output className='text-sm'>
+                <Trans>The channel will refresh when the machine is idle.</Trans>
+              </output>
+            )}
           </div>
         </form>
 

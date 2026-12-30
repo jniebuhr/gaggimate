@@ -173,6 +173,10 @@ components:
         tp:
           type: string
           enum: ['res:ota-settings']
+        error:
+          type: string
+          enum: [update_in_progress]
+          description: A channel change was refused because an update was already accepted. Sent only to the requester.
         latestVersion:
           type: string
         displayVersion:
@@ -188,6 +192,10 @@ components:
           type: boolean
         channel:
           type: string
+          description: Currently applied update channel.
+        channelPending:
+          type: boolean
+          description: A channel change or refresh is waiting for idle or still being checked.
         updating:
           type: boolean
       required: [tp]
@@ -362,10 +370,15 @@ components:
           tp:
             type: string
             enum: ['req:ota-settings']
+          versionOnly:
+            type: boolean
+            description: Reply directly with only the display version, ignoring channel and update fields.
           update:
             type: boolean
           channel:
             type: string
+            enum: [latest, nightly]
+            description: Channel changes are applied when the machine is idle.
         required: [tp]
     OtaStartRequest:
       payload:
@@ -376,6 +389,10 @@ components:
             enum: ['req:ota-start']
           cp:
             type: string
+            enum: [display, controller, both, '']
+            description: |
+              Omitted or empty means both. Starts during an active process, a channel
+              change or another update are ignored, not queued for later.
         required: [tp]
     AutotuneStartRequest:
       payload:

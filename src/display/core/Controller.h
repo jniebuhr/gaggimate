@@ -73,6 +73,8 @@ class Controller {
     bool isGrindActive() const;
     bool isBrewActive() const;
     bool isUpdating() const;
+    bool tryBeginOta();
+    void finishOta() { updating = false; }
     bool isAutotuning() const;
     bool isReady() const;
     bool isVolumetricAvailable() const;
@@ -293,9 +295,9 @@ class Controller {
     RelayCommand lastWater{};
     bool lastAlt = false;
     std::atomic<bool> controlStateSent{false};
-    std::atomic<bool> stateResendPending{false}; // set from comms threads, serviced in loop()
+    std::atomic<bool> stateResendPending{false};        // set from comms threads, serviced in loop()
     std::atomic<bool> forgetControllerRequested{false}; // set by forgetController(), serviced in loop()
-    unsigned long settleResendAt = 0;            // one full re-send once a fresh link has settled (0 = none)
+    unsigned long settleResendAt = 0;                   // one full re-send once a fresh link has settled (0 = none)
     static const unsigned long STATE_SETTLE_RESEND_MS = 5000;
     void requestStateResend() { stateResendPending = true; }
 
@@ -314,8 +316,8 @@ class Controller {
     unsigned long lastProgress = 0;
     unsigned long lastAction = 0;
     bool loaded = false;
-    bool updating = false;
-    bool autotuning = false;
+    std::atomic<bool> updating{false};
+    std::atomic<bool> autotuning{false};
     bool isApConnection = false;
     // WiFi up/down is signalled (flag only) from the Arduino WiFi event task and
     // acted on in loop(): doing server/socket/mDNS start-stop in that small-stack
