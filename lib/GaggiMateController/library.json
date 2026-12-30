@@ -22,6 +22,6 @@
     "robtillaart/ADS1X15": "^0.5.2",
     "Wire": "*",
     "NayrodPID": "file://lib/NayrodPID",
-    "lewisxhe/SensorLib": "0.2.3"
+    "lewisxhe/SensorLib": "0.2.6"
   }
 }
