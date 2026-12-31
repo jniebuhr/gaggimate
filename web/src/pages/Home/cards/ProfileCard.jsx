@@ -8,22 +8,11 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { ProcessProfileChart } from '../../../components/ProcessProfileChart.jsx';
 import { profileChartHeightSignal } from '../../../utils/dashboardManager.js';
 import { SkeletonBlock } from '../../../components/SkeletonBlock.jsx';
-import { deviceImageToCanvas, fetchProfileImage } from '../../../utils/profileImage.js';
+import { ProfilePicture, useProfilePicture } from '../ProfilePicture.jsx';
 import { fmtElapsed, fmtPhaseTarget, getPhaseLabel } from '../utils.js';
 import { parseBinaryIndex, indexToShotList } from '../../ShotHistory/parseBinaryIndex.js';
 
-function ProfilePicture({ src, large = false }) {
-  if (!src) return null;
-  const size = large
-    ? 'size-16 lg:size-20 md:portrait:size-20'
-    : 'size-10 lg:size-14 md:portrait:size-14';
-  return <img src={src} alt='' className={`${size} shrink-0 rounded-lg object-cover`} />;
-}
-
-ProfilePicture.propTypes = {
-  src: PropTypes.string,
-  large: PropTypes.bool,
-};
+const SHOT_PICTURE = 'size-16 rounded-lg lg:size-20 md:portrait:size-20';
 
 function ProgressCard({ processInfo, isBrewing, isGrinding, selectedProfile, picture }) {
   const { t } = useLingui();
@@ -35,7 +24,7 @@ function ProgressCard({ processInfo, isBrewing, isGrinding, selectedProfile, pic
   return (
     <div className='card bg-primary/10 border-primary/30 flex flex-col gap-1 rounded-xl border p-3'>
       <div className='flex items-center gap-3'>
-        <ProfilePicture src={picture} large />
+        <ProfilePicture src={picture} className={SHOT_PICTURE} />
         <div className='flex min-w-0 flex-1 flex-col gap-1'>
           <div className='text-primary truncate text-[0.65rem] font-semibold tracking-wider uppercase'>
             {isBrewing ? t`Now Brewing` : t`Grinding`} ·{' '}
@@ -95,7 +84,7 @@ function FinishedProcessCard({ processInfo, isBrewing, selectedProfile, picture,
   return (
     <div className='card bg-success/10 border-success/30 flex flex-col gap-1 rounded-xl border p-3'>
       <div className='flex items-center gap-3'>
-        <ProfilePicture src={picture} large />
+        <ProfilePicture src={picture} className={SHOT_PICTURE} />
         <div className='flex min-h-20.5 min-w-0 flex-1 flex-col justify-center'>
           <div className='text-success flex items-center gap-1.5 text-[0.65rem] font-semibold tracking-wider uppercase'>
             <FontAwesomeIcon icon={faCheck} />
@@ -154,9 +143,8 @@ export function ProfileCard({
   const apiService = useContext(ApiServiceContext);
   const [profileData, setProfileData] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [profileImage, setProfileImage] = useState(null);
   const [finishedStats, setFinishedStats] = useState(null);
-  const hasSdCard = !!machine.value.capabilities.sdCard;
+  const picture = useProfilePicture(selectedProfileId);
 
   // Always mounted (unlike the finished view itself), so this can't miss the
   // event if it arrives before the next status update flips isFinished true.
@@ -223,23 +211,6 @@ export function ProfileCard({
     };
   }, [selectedProfileId, apiService]);
 
-  // Profile pictures only exist on machines with an SD card.
-  useEffect(() => {
-    if (!hasSdCard || !selectedProfileId) return;
-    let cancelled = false;
-    fetchProfileImage(selectedProfileId)
-      .then(buffer => {
-        if (cancelled) return;
-        const src = buffer && deviceImageToCanvas(buffer).toDataURL();
-        setProfileImage(src ? { id: selectedProfileId, src } : null);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedProfileId, hasSdCard]);
-
-  const picture = profileImage?.id === selectedProfileId ? profileImage?.src : null;
   const showProgress = (isBrewing || isGrinding) && (isActive || isFinished);
 
   if (showProgress) {
@@ -269,7 +240,10 @@ export function ProfileCard({
   const inner = (
     <>
       <div className='flex items-center gap-3'>
-        <ProfilePicture src={picture} />
+        <ProfilePicture
+          src={picture}
+          className='size-10 rounded-lg lg:size-14 md:portrait:size-14'
+        />
         <div className='flex min-w-0 flex-1 flex-col gap-1'>
           <div className='text-base-content/50 text-[0.6rem] tracking-wider uppercase'>
             <Trans>Profile</Trans>

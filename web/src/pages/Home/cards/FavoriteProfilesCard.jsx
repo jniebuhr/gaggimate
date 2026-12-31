@@ -8,8 +8,10 @@ import PropTypes from 'prop-types';
 import { Trans } from '@lingui/react/macro';
 import { SkeletonBlock } from '../../../components/SkeletonBlock.jsx';
 import { useProfileList } from '../../../services/hooks.js';
+import { ProfilePicture, useProfilePicture } from '../ProfilePicture.jsx';
 
 function ProfileMiniCard({ profile, isSelected, onSelect }) {
+  const picture = useProfilePicture(profile.id);
   const phases = Array.isArray(profile?.phases) ? profile.phases : [];
   const totalSeconds = phases.reduce(
     (sum, p) => sum + (Number.isFinite(p?.duration) ? p.duration : 0),
@@ -26,10 +28,24 @@ function ProfileMiniCard({ profile, isSelected, onSelect }) {
         isSelected ? 'bg-primary/15 ring-primary/40 ring-1' : 'bg-base-200 hover:bg-base-300'
       }`}
     >
-      <div className='w-full truncate text-sm font-semibold'>{profile.label}</div>
-      <div className='text-base-content/50 w-full truncate text-xs'>
-        {profile.description || ' '}
-      </div>
+      {picture ? (
+        <div className='flex h-10.5 w-full items-center gap-1 lg:gap-1.5 md:portrait:gap-2'>
+          <ProfilePicture
+            src={picture}
+            className='size-5 rounded-md lg:size-10 md:portrait:size-10'
+          />
+          <div className='line-clamp-2 min-w-0 text-xs leading-tight font-semibold lg:text-sm md:portrait:text-sm'>
+            {profile.label}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className='w-full truncate text-sm font-semibold'>{profile.label}</div>
+          <div className='text-base-content/50 w-full truncate text-xs'>
+            {profile.description || ' '}
+          </div>
+        </>
+      )}
       <div className='mt-auto flex flex-wrap gap-1 pt-0.5'>
         <span className='badge badge-ghost badge-xs gap-1'>
           <FontAwesomeIcon icon={faTemperatureFull} />
@@ -55,6 +71,29 @@ ProfileMiniCard.propTypes = {
   isSelected: PropTypes.bool.isRequired,
   onSelect: PropTypes.func.isRequired,
 };
+
+function ProfilePill({ profile, isSelected, onSelect }) {
+  const picture = useProfilePicture(profile.id);
+
+  return (
+    <button
+      type='button'
+      onClick={() => onSelect(profile.id)}
+      className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 text-xs font-medium transition-colors ${
+        picture ? 'pl-1' : 'pl-3'
+      } ${
+        isSelected
+          ? 'bg-primary text-primary-content'
+          : 'bg-base-200 text-base-content hover:bg-base-300'
+      }`}
+    >
+      <ProfilePicture src={picture} className='-my-0.5 size-5 rounded-full' />
+      {profile.label}
+    </button>
+  );
+}
+
+ProfilePill.propTypes = ProfileMiniCard.propTypes;
 
 export function FavoriteProfilesCard({ selectedProfileId, inCard = false, compact = false }) {
   const apiService = useContext(ApiServiceContext);
@@ -109,18 +148,12 @@ export function FavoriteProfilesCard({ selectedProfileId, inCard = false, compac
   const content = compact ? (
     <div className='flex gap-1.5 overflow-x-auto pb-0.5'>
       {favorites.map(profile => (
-        <button
+        <ProfilePill
           key={profile.id}
-          type='button'
-          onClick={() => handleSelect(profile.id)}
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            profile.id === selectedProfileId
-              ? 'bg-primary text-primary-content'
-              : 'bg-base-200 text-base-content hover:bg-base-300'
-          }`}
-        >
-          {profile.label}
-        </button>
+          profile={profile}
+          isSelected={profile.id === selectedProfileId}
+          onSelect={handleSelect}
+        />
       ))}
     </div>
   ) : (
