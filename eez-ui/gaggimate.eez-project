@@ -15976,7 +15976,7 @@
               "objID": "978215a6-3eb0-4a6c-af58-f7c86f689053",
               "type": "LVGLContainerWidget",
               "left": 0,
-              "top": -190,
+              "top": -174,
               "width": 220,
               "height": 36,
               "customInputs": [],
@@ -16135,7 +16135,7 @@
                       "flex_main_place": "CENTER",
                       "flex_cross_place": "CENTER",
                       "flex_track_place": "CENTER",
-                      "pad_column": 8
+                      "pad_column": 16
                     }
                   }
                 }
