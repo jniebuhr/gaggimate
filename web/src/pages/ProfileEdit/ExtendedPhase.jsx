@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
 import { Tooltip } from '../../components/Tooltip.jsx';
 import { Trans, useLingui } from '@lingui/react/macro';
+import { DecimalInput } from '../../components/DecimalInput.jsx';
 
 export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
   const { t, i18n } = useLingui();
@@ -129,12 +130,11 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
           </label>
           <div className='input-group'>
             <label htmlFor={`phase-${index}-temperature`} className='input w-full'>
-              <input
-                id={`phase-${index}-target`}
+              <DecimalInput
+                id={`phase-${index}-temperature`}
                 className='grow'
-                type='number'
-                value={`${phase.temperature || 0}`}
-                onChange={e => onFieldChange('temperature', parseFloat(e.target.value))}
+                value={phase.temperature || 0}
+                onChange={val => onFieldChange('temperature', val)}
                 aria-label={t`Target temperature`}
                 min='0'
                 step='0.1'
@@ -313,16 +313,13 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
               </label>
               <div className='input-group'>
                 <label htmlFor={`phase-${index}-pressure`} className='input w-full'>
-                  <input
+                  <DecimalInput
                     id={`phase-${index}-pressure`}
                     className='grow'
-                    type='number'
                     step='0.01'
                     min={mode === 'pressure' ? '0.1' : '0'}
-                    value={pressure.toString()}
-                    onChange={e =>
-                      onFieldChange('pump', { ...phase.pump, pressure: parseFloat(e.target.value) })
-                    }
+                    value={pressure}
+                    onChange={val => onFieldChange('pump', { ...phase.pump, pressure: val })}
                     aria-label={t`Pressure in bar`}
                   />
                   <span aria-label='bar'>bar</span>
@@ -341,15 +338,12 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
               </label>
               <div className='input-group'>
                 <label htmlFor={`phase-${index}-flow`} className='input w-full'>
-                  <input
+                  <DecimalInput
                     id={`phase-${index}-flow`}
                     className='grow'
-                    type='number'
                     step='0.01'
-                    value={flow.toString()}
-                    onChange={e =>
-                      onFieldChange('pump', { ...phase.pump, flow: parseFloat(e.target.value) })
-                    }
+                    value={flow}
+                    onChange={val => onFieldChange('pump', { ...phase.pump, flow: val })}
                     aria-label={t`Flow rate in grams per second`}
                     min={mode === 'flow' ? '0.1' : '0'}
                   />
@@ -489,15 +483,14 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
               </label>
               <div className='input-group'>
                 <label htmlFor={`phase-${index}-transition-duration`} className='input w-full'>
-                  <input
+                  <DecimalInput
                     id={`phase-${index}-transition-duration`}
                     className='grow'
-                    type='number'
                     value={phase.transition?.duration || 0}
-                    onChange={e =>
+                    onChange={val =>
                       onFieldChange('transition', {
                         ...phase.transition,
-                        duration: parseFloat(e.target.value),
+                        duration: val,
                       })
                     }
                     aria-label={t`Transition duration in ${rampUnit}`}

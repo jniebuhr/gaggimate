@@ -1,4 +1,5 @@
 import Card from '../../components/Card.jsx';
+import { DecimalInput } from '../../components/DecimalInput.jsx';
 import { isSystemProfile } from '../../utils/systemProfiles.js';
 import { ProfileImageUpload } from './ProfileImageUpload.jsx';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -42,13 +43,12 @@ export function ProfileMainInformation(props) {
         </label>
         <div className='input-group'>
           <label htmlFor='temperature' className='input w-full'>
-            <input
+            <DecimalInput
               id='temperature'
               name='temperature'
-              type='number'
               className='grow'
               value={props.data?.temperature}
-              onChange={props.onChangeTemperature}
+              onChange={val => props.onChangeTemperature?.({ target: { value: val } })}
               aria-label={t`Temperature in degrees Celsius`}
               min='0'
               max='150'
@@ -64,17 +64,17 @@ export function ProfileMainInformation(props) {
         </label>
         <div className='input-group'>
           <label htmlFor='dose' className='input w-full'>
-            <input
+            <DecimalInput
               id='dose'
               name='dose'
-              type='number'
               className='grow'
               value={props.data?.dose}
-              onChange={props.onChangeDose}
+              onChange={val => props.onChangeDose?.({ target: { value: val } })}
               aria-label={t`Dose in g`}
               min='0'
               max='100'
               step='0.1'
+              allowEmpty
             />
             <span aria-label={t`grams`}>g</span>
           </label>
