@@ -1631,6 +1631,7 @@ msgstr "复制曲线"
 msgid "Duration"
 msgstr "时长"
 
+#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3372,14 +3373,6 @@ msgstr "旧版固件"
 msgid "Oldest First"
 msgstr "最早优先"
 
-#: src/pages/Settings/PluginCard.jsx
-msgid "On startup (s)"
-msgstr "开机时 (s)"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "On steam deactivate (s)"
-msgstr "关闭蒸汽时 (s)"
-
 #: src/app/MachineSetup.jsx
 msgid "On this network"
 msgstr "在此网络中"
@@ -3807,6 +3800,10 @@ msgstr "压力（bar）"
 msgid "Pressure Limit"
 msgstr "压力限制"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Pressure limit (bar, 0 = no limit)"
+msgstr "压力上限（bar，0 = 无限制）"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
 msgstr "压力偏移"
@@ -3980,6 +3977,10 @@ msgstr "配置参数"
 #: src/pages/ShotHistory/index.jsx
 msgid "Profile Z-A"
 msgstr "曲线 Z-A"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Profile: {label}"
+msgstr "曲线：{label}"
 
 #: src/pages/Settings/tabs/PhysicalButtonsSection.jsx
 msgid "Profile: {profileLabel}"
@@ -4254,6 +4255,14 @@ msgstr "正在录制回放..."
 #: src/pages/ShotAnalyzer/components/library/LibraryRow.jsx
 msgid "Reference shot"
 msgstr "参考萃取"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill after steaming"
+msgstr "蒸汽后补水"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill with"
+msgstr "补水方式"
 
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
@@ -5075,6 +5084,10 @@ msgstr "简单曲线"
 msgid "Simple Profile"
 msgstr "简单曲线"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Simple refill"
+msgstr "简单补水"
+
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Since the last update"
 msgstr "自上次更新以来"
@@ -5275,6 +5288,10 @@ msgstr "启动模式"
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Startup Profile"
 msgstr "启动曲线"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Startup refill"
+msgstr "启动补水"
 
 #: src/components/Navigation.jsx
 #: src/pages/ProfileList/index.jsx
@@ -6605,6 +6622,18 @@ msgstr "欢迎使用 GaggiMate"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "What percentage to run the pump at during steaming"
 msgstr "打蒸汽时泵的运行功率百分比"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When"
+msgstr "时机"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When leaving standby"
+msgstr "退出待机时"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When the machine is switched on"
+msgstr "机器通电时"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "When the toggle is off, brightness will be set to 0"

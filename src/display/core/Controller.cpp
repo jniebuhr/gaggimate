@@ -1147,6 +1147,13 @@ void Controller::updateControl() {
                 targetFlow = brewProcess->getPumpFlow();
                 handled = true;
             }
+        } else if (proc->getPressureLimit() > 0.0f) {
+            targetPressure = proc->getPressureLimit();
+            targetFlow = 0.0f;
+            relay.open = proc->isRelayActive();
+            pump.mode = PumpControlMode::Pressure;
+            pump.pressure = targetPressure;
+            handled = true;
         }
     }
 
@@ -1681,6 +1688,18 @@ void Controller::onFlush() {
     }
     updateControl(); // same immediate send as startProcess()
     dispatchEvents(events);
+}
+
+void Controller::runUtilityProfile(Profile profile) {
+    if (isActive() || !isReady() || profile.phases.empty())
+        return;
+    profile.utility = true;
+    clear();
+    comms.tare();
+    currentWaterPumped = 0.0f;
+    startProcess(new BrewProcess(std::move(profile), ProcessTarget::TIME, settings.getBrewDelay()));
+    if (isBrewActive())
+        pluginManager->trigger("controller:brew:start");
 }
 
 // Every hold-to-flush source (physical button, touch, web) funnels its release through here.

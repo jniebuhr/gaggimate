@@ -1635,6 +1635,7 @@ msgstr "Duplica profilo"
 msgid "Duration"
 msgstr "Durata"
 
+#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3376,14 +3377,6 @@ msgstr "Firmware obsoleto"
 msgid "Oldest First"
 msgstr "Prima i meno recenti"
 
-#: src/pages/Settings/PluginCard.jsx
-msgid "On startup (s)"
-msgstr "All'avvio (s)"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "On steam deactivate (s)"
-msgstr "Alla disattivazione del vapore (s)"
-
 #: src/app/MachineSetup.jsx
 msgid "On this network"
 msgstr "In questa rete"
@@ -3811,6 +3804,10 @@ msgstr "Pressione in bar"
 msgid "Pressure Limit"
 msgstr "Limite di pressione"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Pressure limit (bar, 0 = no limit)"
+msgstr "Limite di pressione (bar, 0 = nessun limite)"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
 msgstr "Offset di pressione"
@@ -3984,6 +3981,10 @@ msgstr "Valori del profilo"
 #: src/pages/ShotHistory/index.jsx
 msgid "Profile Z-A"
 msgstr "Profilo Z-A"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Profile: {label}"
+msgstr "Profilo: {label}"
 
 #: src/pages/Settings/tabs/PhysicalButtonsSection.jsx
 msgid "Profile: {profileLabel}"
@@ -4258,6 +4259,14 @@ msgstr "Registrazione replay..."
 #: src/pages/ShotAnalyzer/components/library/LibraryRow.jsx
 msgid "Reference shot"
 msgstr "Shot di riferimento"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill after steaming"
+msgstr "Riempimento dopo il vapore"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill with"
+msgstr "Riempi con"
 
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
@@ -5079,6 +5088,10 @@ msgstr "Profilo semplice"
 msgid "Simple Profile"
 msgstr "Profilo semplice"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Simple refill"
+msgstr "Riempimento semplice"
+
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Since the last update"
 msgstr "Dall'ultimo aggiornamento"
@@ -5279,6 +5292,10 @@ msgstr "Modalità all'avvio"
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Startup Profile"
 msgstr "Profilo all'avvio"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Startup refill"
+msgstr "Riempimento all'avvio"
 
 #: src/components/Navigation.jsx
 #: src/pages/ProfileList/index.jsx
@@ -6609,6 +6626,18 @@ msgstr "Benvenuto in GaggiMate"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "What percentage to run the pump at during steaming"
 msgstr "A quale percentuale far funzionare la pompa durante l'erogazione di vapore"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When"
+msgstr "Quando"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When leaving standby"
+msgstr "All'uscita dallo standby"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When the machine is switched on"
+msgstr "All'accensione della macchina"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "When the toggle is off, brightness will be set to 0"

@@ -8,14 +8,20 @@ class PumpProcess : public Process {
   public:
     int duration;
     unsigned long started;
+    float pressureLimit;
 
-    explicit PumpProcess(int duration = HOT_WATER_SAFETY_DURATION_MS) : duration(duration) { started = millis(); }
+    explicit PumpProcess(int duration = HOT_WATER_SAFETY_DURATION_MS, float pressureLimit = 0.0f)
+        : duration(duration), pressureLimit(pressureLimit) {
+        started = millis();
+    }
 
     bool isRelayActive() override { return false; };
 
     bool isAltRelayActive() override { return false; };
 
     float getPumpValue() override { return isActive() ? 100.f : 0.f; };
+
+    float getPressureLimit() override { return pressureLimit; }
 
     void progress() override {
         // Stateless implementation

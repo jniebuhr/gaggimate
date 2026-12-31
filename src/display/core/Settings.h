@@ -258,6 +258,11 @@ class Settings {
     bool isBoilerFillActive() const { return boilerFillActive.get(); }
     int getStartupFillTime() const { return startupFillTime.get(); }
     int getSteamFillTime() const { return steamFillTime.get(); }
+    int getStartupFillTrigger() const { return startupFillTrigger.get(); }
+    float getStartupFillPressure() const { return startupFillPressure.get(); }
+    float getSteamFillPressure() const { return steamFillPressure.get(); }
+    String getStartupFillProfile() const { return startupFillProfile.get(); }
+    String getSteamFillProfile() const { return steamFillProfile.get(); }
     bool isDosingCupEnabled() const { return dosingCupEnabled.get(); }
     bool isPortafilterEnabled() const { return portafilterEnabled.get(); }
     String getPortafilterScale() const { return portafilterScale.get(); }
@@ -417,6 +422,11 @@ class Settings {
     void setBoilerFillActive(bool boiler_fill_active);
     void setStartupFillTime(int startup_fill_time);
     void setSteamFillTime(int steam_fill_time);
+    void setStartupFillTrigger(int startup_fill_trigger);
+    void setStartupFillPressure(float startup_fill_pressure);
+    void setSteamFillPressure(float steam_fill_pressure);
+    void setStartupFillProfile(const String &startup_fill_profile);
+    void setSteamFillProfile(const String &steam_fill_profile);
     void setSmartGrindActive(bool smart_grind_active);
     void setSetupDone(bool setup_done);
     void setMahlkonigActive(bool mahlkonig_active);
@@ -556,6 +566,11 @@ class Settings {
     Property<bool> boilerFillActive{registry, "bf_a", false};
     Property<int> startupFillTime{registry, "bf_su", 5000};
     Property<int> steamFillTime{registry, "bf_st", 5000};
+    Property<int> startupFillTrigger{registry, "bf_str", FILL_ON_BOOT};
+    Property<float> startupFillPressure{registry, "bf_sup", 0.0f}; // bar, 0 = no limit
+    Property<float> steamFillPressure{registry, "bf_stp", 0.0f};
+    Property<String> startupFillProfile{registry, "bf_supr", ""}; // Empty = simple refill, otherwise profile ID
+    Property<String> steamFillProfile{registry, "bf_stpr", ""};
     Property<bool> dosingCupEnabled{registry, "sd_cup_on", true};
     Property<bool> portafilterEnabled{registry, "sd_pf_on", true};
     Property<String> portafilterScale{registry, "sd_pf_scale", "bluetooth"};

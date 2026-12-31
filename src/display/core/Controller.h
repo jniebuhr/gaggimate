@@ -156,7 +156,8 @@ class Controller {
     bool isHardwareScaleCell1Valid() const { return hardwareScaleCell1Valid.load(); }
     bool isHardwareScaleCell2Valid() const { return hardwareScaleCell2Valid.load(); }
     void onFlush();
-    void onFlushRelease(); // ends a hold-to-flush; no-op otherwise
+    void runUtilityProfile(Profile profile); // runs like a flush: no shot history, selected profile untouched
+    void onFlushRelease();                   // ends a hold-to-flush; no-op otherwise
     int getWaterLevel() const {
         if (tankLevelPresent)
             return tankLevelOK ? 100 : 0;

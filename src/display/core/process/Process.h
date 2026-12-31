@@ -15,6 +15,9 @@ class Process {
 
     virtual float getPumpValue() = 0;
 
+    // Pressure to hold instead of running at full power, 0 = no limit; needs a pressure-capable board.
+    virtual float getPressureLimit() { return 0.0f; }
+
     virtual void progress() = 0;
 
     virtual bool isActive() = 0;

@@ -242,7 +242,7 @@ void DefaultUI::init() {
     pluginManager->on("controller:brew:start", [this](Event const &event) { changeScreen(SCREEN_ID_STATUS_SCREEN); });
     pluginManager->on("controller:brew:clear", [this](Event const &event) {
         if (eez_flow_get_current_screen() == SCREEN_ID_STATUS_SCREEN) {
-            changeScreen(SCREEN_ID_BREW_SCREEN);
+            changeScreen(screenForMode(mode)); // a refill profile can run in standby or water mode
         }
     });
     pluginManager->on("controller:bluetooth:waiting", [this](Event const &) {

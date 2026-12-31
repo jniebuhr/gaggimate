@@ -254,6 +254,16 @@ void Settings::setStartupFillTime(int startup_fill_time) { startupFillTime.set(s
 
 void Settings::setSteamFillTime(int steam_fill_time) { steamFillTime.set(steam_fill_time); }
 
+void Settings::setStartupFillTrigger(int startup_fill_trigger) { startupFillTrigger.set(startup_fill_trigger); }
+
+void Settings::setStartupFillPressure(float startup_fill_pressure) { startupFillPressure.set(startup_fill_pressure); }
+
+void Settings::setSteamFillPressure(float steam_fill_pressure) { steamFillPressure.set(steam_fill_pressure); }
+
+void Settings::setStartupFillProfile(const String &startup_fill_profile) { startupFillProfile.set(startup_fill_profile); }
+
+void Settings::setSteamFillProfile(const String &steam_fill_profile) { steamFillProfile.set(steam_fill_profile); }
+
 void Settings::setSmartGrindActive(bool smart_grind_active) { smartGrindActive.set(smart_grind_active); }
 
 void Settings::setSetupDone(bool setup_done) { setupDone.set(setup_done); }

@@ -50,6 +50,10 @@ constexpr int ALT_RELAY_NONE = 0;
 constexpr int ALT_RELAY_GRIND = 1;
 constexpr int ALT_RELAY_STEAM_BOILER = 2;
 
+// When the boiler refill plugin runs its startup refill
+constexpr int FILL_ON_BOOT = 0;
+constexpr int FILL_ON_WAKEUP = 1;
+
 constexpr int WIFI_CONNECT_TIMEOUT_MS = 30000;
 constexpr int DEFAULT_WIFI_AP_TIMEOUT_MS = 600000;
 constexpr int DEFAULT_WIFI_AP_PASSWORD_LENGTH = 10; // generated AP password length (alphanumeric)

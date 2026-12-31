@@ -3,7 +3,7 @@ import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import homekitImage from '../../assets/homekit.png';
 import { faCalendarDays } from '@fortawesome/free-solid-svg-icons/faCalendarDays';
-import { ApiServiceContext } from '../../services/ApiService.js';
+import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useProfileList } from '../../services/hooks.js';
@@ -73,6 +73,119 @@ function MahlkonigRecipeProfiles({ formData, onChange }) {
           : t`Grind once with GbS to see which recipe number your grinder reports.`}{' '}
         <Trans>The profile's dose is saved to the shot history.</Trans>
       </p>
+    </div>
+  );
+}
+
+// One refill: the pump for a fixed time, or a profile run in its place.
+function RefillFields({ prefix, formData, onChange, profiles }) {
+  const { t } = useLingui();
+  const [timeKey, pressureKey, profileKey] = ['Time', 'Pressure', 'Profile'].map(
+    name => `${prefix}Fill${name}`,
+  );
+  const profileId = formData[profileKey] || '';
+  const missing = profileId && profiles.length > 0 && !profiles.some(p => p.id === profileId);
+
+  return (
+    <>
+      <div className='form-control'>
+        <label htmlFor={profileKey} className='mb-2 block text-sm font-medium'>
+          <Trans>Refill with</Trans>
+        </label>
+        <select
+          id={profileKey}
+          name={profileKey}
+          className='select select-bordered w-full'
+          value={profileId}
+          onChange={onChange(profileKey)}
+        >
+          <option value=''>{t`Simple refill`}</option>
+          {missing && <option value={profileId}>{t`Deleted profile`}</option>}
+          {profiles.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {t`Profile: ${label}`}
+            </option>
+          ))}
+        </select>
+      </div>
+      {!profileId && (
+        <div className='form-control'>
+          <label htmlFor={timeKey} className='mb-2 block text-sm font-medium'>
+            <Trans>Duration (s)</Trans>
+          </label>
+          <input
+            id={timeKey}
+            name={timeKey}
+            type='number'
+            min='0'
+            className='input input-bordered w-full'
+            placeholder='0'
+            value={formData[timeKey]}
+            onChange={onChange(timeKey)}
+          />
+        </div>
+      )}
+      {!profileId && machine.value.capabilities.pressure && (
+        <div className='form-control'>
+          <label htmlFor={pressureKey} className='mb-2 block text-sm font-medium'>
+            <Trans>Pressure limit (bar, 0 = no limit)</Trans>
+          </label>
+          <input
+            id={pressureKey}
+            name={pressureKey}
+            type='number'
+            min='0'
+            max='12'
+            step='any'
+            className='input input-bordered w-full'
+            placeholder='0'
+            value={formData[pressureKey]}
+            onChange={onChange(pressureKey)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+function BoilerRefillSettings({ formData, onChange }) {
+  const { t } = useLingui();
+  const { profiles } = useProfileList();
+
+  return (
+    <div className='border-base-300 mt-4 grid grid-cols-1 gap-6 border-t pt-4 sm:grid-cols-2'>
+      <fieldset className='space-y-4'>
+        <legend className='mb-2 font-medium'>
+          <Trans>Startup refill</Trans>
+        </legend>
+        <div className='form-control'>
+          <label htmlFor='startupFillTrigger' className='mb-2 block text-sm font-medium'>
+            <Trans>When</Trans>
+          </label>
+          <select
+            id='startupFillTrigger'
+            name='startupFillTrigger'
+            className='select select-bordered w-full'
+            value={String(formData.startupFillTrigger ?? 0)}
+            onChange={onChange('startupFillTrigger')}
+          >
+            <option value='0'>{t`When the machine is switched on`}</option>
+            <option value='1'>{t`When leaving standby`}</option>
+          </select>
+        </div>
+        <RefillFields
+          prefix='startup'
+          formData={formData}
+          onChange={onChange}
+          profiles={profiles}
+        />
+      </fieldset>
+      <fieldset className='space-y-4'>
+        <legend className='mb-2 font-medium'>
+          <Trans>Refill after steaming</Trans>
+        </legend>
+        <RefillFields prefix='steam' formData={formData} onChange={onChange} profiles={profiles} />
+      </fieldset>
     </div>
   );
 }
@@ -281,36 +394,7 @@ export function PluginCard({
           />
         </div>
         {formData.boilerFillActive && (
-          <div className='border-base-300 mt-4 grid grid-cols-2 gap-4 border-t pt-4'>
-            <div className='form-control'>
-              <label htmlFor='startupFillTime' className='mb-2 block text-sm font-medium'>
-                <Trans>On startup (s)</Trans>
-              </label>
-              <input
-                id='startupFillTime'
-                name='startupFillTime'
-                type='number'
-                className='input input-bordered w-full'
-                placeholder='0'
-                value={formData.startupFillTime}
-                onChange={onChange('startupFillTime')}
-              />
-            </div>
-            <div className='form-control'>
-              <label htmlFor='steamFillTime' className='mb-2 block text-sm font-medium'>
-                <Trans>On steam deactivate (s)</Trans>
-              </label>
-              <input
-                id='steamFillTime'
-                name='steamFillTime'
-                type='number'
-                className='input input-bordered w-full'
-                placeholder='0'
-                value={formData.steamFillTime}
-                onChange={onChange('steamFillTime')}
-              />
-            </div>
-          </div>
+          <BoilerRefillSettings formData={formData} onChange={onChange} />
         )}
       </div>
 

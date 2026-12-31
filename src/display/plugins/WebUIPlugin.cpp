@@ -570,6 +570,16 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                 settings->setStartupFillTime(request->arg("startupFillTime").toInt() * 1000);
             if (request->hasArg("steamFillTime"))
                 settings->setSteamFillTime(request->arg("steamFillTime").toInt() * 1000);
+            if (request->hasArg("startupFillTrigger"))
+                settings->setStartupFillTrigger(request->arg("startupFillTrigger").toInt());
+            if (request->hasArg("startupFillPressure"))
+                settings->setStartupFillPressure(request->arg("startupFillPressure").toFloat());
+            if (request->hasArg("steamFillPressure"))
+                settings->setSteamFillPressure(request->arg("steamFillPressure").toFloat());
+            if (request->hasArg("startupFillProfile"))
+                settings->setStartupFillProfile(request->arg("startupFillProfile"));
+            if (request->hasArg("steamFillProfile"))
+                settings->setSteamFillProfile(request->arg("steamFillProfile"));
             if (request->hasArg("smartDoseActive"))
                 settings->setSmartDoseActive(parseBoolArg(request->arg("smartDoseActive")));
             if (request->hasArg("smartDoseAutomagic"))
@@ -790,6 +800,11 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
     doc["boilerFillActive"] = settings.isBoilerFillActive();
     doc["startupFillTime"] = settings.getStartupFillTime() / 1000;
     doc["steamFillTime"] = settings.getSteamFillTime() / 1000;
+    doc["startupFillTrigger"] = settings.getStartupFillTrigger();
+    doc["startupFillPressure"] = settings.getStartupFillPressure();
+    doc["steamFillPressure"] = settings.getSteamFillPressure();
+    doc["startupFillProfile"] = settings.getStartupFillProfile();
+    doc["steamFillProfile"] = settings.getSteamFillProfile();
     doc["smartDoseActive"] = settings.isSmartDoseActive();
     doc["smartDoseAutomagic"] = settings.isSmartDoseAutomagic();
     doc["dosingCupEnabled"] = settings.isDosingCupEnabled();

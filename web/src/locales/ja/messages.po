@@ -1631,6 +1631,7 @@ msgstr "プロファイルを複製"
 msgid "Duration"
 msgstr "時間"
 
+#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3372,14 +3373,6 @@ msgstr "古いファームウェア"
 msgid "Oldest First"
 msgstr "古い順"
 
-#: src/pages/Settings/PluginCard.jsx
-msgid "On startup (s)"
-msgstr "起動時 (s)"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "On steam deactivate (s)"
-msgstr "スチーム解除時 (s)"
-
 #: src/app/MachineSetup.jsx
 msgid "On this network"
 msgstr "このネットワーク上"
@@ -3807,6 +3800,10 @@ msgstr "圧力 (bar)"
 msgid "Pressure Limit"
 msgstr "圧力制限"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Pressure limit (bar, 0 = no limit)"
+msgstr "圧力上限（bar、0 = 上限なし）"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
 msgstr "圧力オフセット"
@@ -3980,6 +3977,10 @@ msgstr "プロファイルの値"
 #: src/pages/ShotHistory/index.jsx
 msgid "Profile Z-A"
 msgstr "プロファイル Z-A"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Profile: {label}"
+msgstr "プロファイル: {label}"
 
 #: src/pages/Settings/tabs/PhysicalButtonsSection.jsx
 msgid "Profile: {profileLabel}"
@@ -4254,6 +4255,14 @@ msgstr "リプレイを録画中..."
 #: src/pages/ShotAnalyzer/components/library/LibraryRow.jsx
 msgid "Reference shot"
 msgstr "基準ショット"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill after steaming"
+msgstr "スチーム後の補給"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Refill with"
+msgstr "補給方法"
 
 #: src/pages/Statistics/components/StatisticsSearchHelp.jsx
 msgid "Relative time: <0>h</0> (now), <1>h-7d</1> (7 days ago)"
@@ -5075,6 +5084,10 @@ msgstr "シンプルプロファイル"
 msgid "Simple Profile"
 msgstr "シンプルプロファイル"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Simple refill"
+msgstr "シンプルな補給"
+
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Since the last update"
 msgstr "前回のアップデート以降"
@@ -5275,6 +5288,10 @@ msgstr "起動時のモード"
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Startup Profile"
 msgstr "起動時のプロファイル"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Startup refill"
+msgstr "起動時の補給"
 
 #: src/components/Navigation.jsx
 #: src/pages/ProfileList/index.jsx
@@ -6605,6 +6622,18 @@ msgstr "GaggiMate へようこそ"
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "What percentage to run the pump at during steaming"
 msgstr "スチーム中にポンプを動かす割合（%）"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When"
+msgstr "タイミング"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When leaving standby"
+msgstr "スタンバイ解除時"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "When the machine is switched on"
+msgstr "マシンの電源を入れたとき"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "When the toggle is off, brightness will be set to 0"
