@@ -1631,7 +1631,6 @@ msgstr "プロファイルを複製"
 msgid "Duration"
 msgstr "時間"
 
-#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3457,6 +3456,10 @@ msgctxt "stop condition separator"
 msgid "OR"
 msgstr "または"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Or at pressure (bar, 0 = off)"
+msgstr "または圧力到達時（bar、0 = オフ）"
+
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "Or every"
 msgstr "または毎"
@@ -3799,10 +3802,6 @@ msgstr "圧力 (bar)"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "Pressure Limit"
 msgstr "圧力制限"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "Pressure limit (bar, 0 = no limit)"
-msgstr "圧力上限（bar、0 = 上限なし）"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
@@ -5386,6 +5385,10 @@ msgstr "停止"
 msgctxt "shot stop"
 msgid "Stop"
 msgstr "停止"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Stop after (s)"
+msgstr "停止までの時間（秒）"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableChrome.jsx
 msgid "Stop reason"

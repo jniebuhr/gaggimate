@@ -8,7 +8,8 @@
 // (CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL, fixed in its prebuilt libraries), the 1.5 KB TCP segments of a page load can use up
 // the internal heap, and Wi-Fi cannot send again until a restart. Not lower: the I2C driver's state and the reference
 // counts of shared_ptr are smaller blocks that have to stay in internal RAM.
-constexpr size_t MALLOC_PSRAM_FROM = 256;
+// Above LittleFS's 512-byte caches: in PSRAM, every flash read walks the heap for a bounce buffer and trips the watchdog.
+constexpr size_t MALLOC_PSRAM_FROM = 1024;
 
 // AsyncWebSocket queues every outgoing message as a
 // std::shared_ptr<std::vector<uint8_t>> with no allocator hook, so

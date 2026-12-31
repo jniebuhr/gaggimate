@@ -1631,7 +1631,6 @@ msgstr "复制曲线"
 msgid "Duration"
 msgstr "时长"
 
-#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3457,6 +3456,10 @@ msgctxt "stop condition separator"
 msgid "OR"
 msgstr "或"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Or at pressure (bar, 0 = off)"
+msgstr "或达到压力时（bar，0 = 关闭）"
+
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "Or every"
 msgstr "或每"
@@ -3799,10 +3802,6 @@ msgstr "压力（bar）"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "Pressure Limit"
 msgstr "压力限制"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "Pressure limit (bar, 0 = no limit)"
-msgstr "压力上限（bar，0 = 无限制）"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
@@ -5386,6 +5385,10 @@ msgstr "停止"
 msgctxt "shot stop"
 msgid "Stop"
 msgstr "停止"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Stop after (s)"
+msgstr "停止时间（秒）"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableChrome.jsx
 msgid "Stop reason"

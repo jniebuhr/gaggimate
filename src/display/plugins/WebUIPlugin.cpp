@@ -16,6 +16,7 @@
 #include <esp_core_dump.h>
 #include <esp_err.h>
 #include <esp_heap_caps.h>
+#include <esp_littlefs.h>
 #include <esp_partition.h>
 #include <esp_system.h>
 #include <esp_timer.h>
@@ -985,8 +986,10 @@ void WebUIPlugin::updateOTAStatus(const String &version) {
     doc["updating"] = updating;
     // LittleFS usage metrics
     {
-        size_t total = LittleFS.totalBytes();
-        size_t used = LittleFS.usedBytes();
+        // totalBytes() and usedBytes() each scan the whole filesystem, this does it once.
+        size_t total = 0;
+        size_t used = 0;
+        esp_littlefs_info("spiffs", &total, &used);
         size_t freeBytes = total > used ? (total - used) : 0;
         doc["spiffsTotal"] = static_cast<uint32_t>(total);
         doc["spiffsUsed"] = static_cast<uint32_t>(used);

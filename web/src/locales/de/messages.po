@@ -1631,7 +1631,6 @@ msgstr "Profil duplizieren"
 msgid "Duration"
 msgstr "Dauer"
 
-#: src/pages/Settings/PluginCard.jsx
 #: src/pages/ShotAnalyzer/utils/columns.js
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Duration (s)"
@@ -3457,6 +3456,10 @@ msgctxt "stop condition separator"
 msgid "OR"
 msgstr "ODER"
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Or at pressure (bar, 0 = off)"
+msgstr "Oder bei Druck (bar, 0 = aus)"
+
 #: src/pages/Settings/tabs/CleaningSection.jsx
 msgid "Or every"
 msgstr "Oder alle"
@@ -3799,10 +3802,6 @@ msgstr "Druck in bar"
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgid "Pressure Limit"
 msgstr "Druckgrenze"
-
-#: src/pages/Settings/PluginCard.jsx
-msgid "Pressure limit (bar, 0 = no limit)"
-msgstr "Druckgrenze (bar, 0 = keine Grenze)"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Pressure Offset"
@@ -5386,6 +5385,10 @@ msgstr "Stopp"
 msgctxt "shot stop"
 msgid "Stop"
 msgstr "Stopp"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Stop after (s)"
+msgstr "Stoppen nach (s)"
 
 #: src/pages/ShotAnalyzer/components/analysisTable/AnalysisTableChrome.jsx
 msgid "Stop reason"

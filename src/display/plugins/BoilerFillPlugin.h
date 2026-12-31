@@ -16,6 +16,7 @@ class BoilerFillPlugin : public Plugin {
     enum class Refill { NONE, STARTUP, STEAM };
 
     void request(Refill refill);
+    void stopAtPressure();
     void run(int durationMs, float pressureLimit, const String &profileId);
 
     Controller *controller = nullptr;

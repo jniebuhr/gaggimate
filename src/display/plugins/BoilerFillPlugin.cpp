@@ -6,6 +6,8 @@
 
 // Lets the mode change and its screen switch finish before the refill starts.
 constexpr unsigned long REFILL_DELAY_MS = 500;
+// The pump eases off close to its limit, so the exact value may never be read.
+constexpr float PRESSURE_REACHED_RATIO = 0.95f;
 
 void BoilerFillPlugin::setup(Controller *controller, PluginManager *pluginManager) {
     this->controller = controller;
@@ -34,7 +36,22 @@ void BoilerFillPlugin::request(Refill refill) {
     pending = refill;
 }
 
+// A refill with a pressure limit ends at that pressure or after its duration, whichever comes first.
+void BoilerFillPlugin::stopAtPressure() {
+    float limit = 0.0f;
+    {
+        std::lock_guard<std::recursive_mutex> guard(controller->getProcessLock());
+        Process *process = controller->getProcess();
+        if (process != nullptr)
+            limit = process->getPressureLimit();
+    }
+    if (limit > 0.0f && controller->getSystemInfo().capabilities.pressure &&
+        controller->getCurrentPressure() >= limit * PRESSURE_REACHED_RATIO)
+        controller->deactivate();
+}
+
 void BoilerFillPlugin::loop() {
+    stopAtPressure();
     if (pending == Refill::NONE || millis() - requestedAt < REFILL_DELAY_MS)
         return;
     const Refill refill = pending.exchange(Refill::NONE);

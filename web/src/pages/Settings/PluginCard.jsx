@@ -111,7 +111,7 @@ function RefillFields({ prefix, formData, onChange, profiles }) {
       {!profileId && (
         <div className='form-control'>
           <label htmlFor={timeKey} className='mb-2 block text-sm font-medium'>
-            <Trans>Duration (s)</Trans>
+            <Trans>Stop after (s)</Trans>
           </label>
           <input
             id={timeKey}
@@ -128,7 +128,7 @@ function RefillFields({ prefix, formData, onChange, profiles }) {
       {!profileId && machine.value.capabilities.pressure && (
         <div className='form-control'>
           <label htmlFor={pressureKey} className='mb-2 block text-sm font-medium'>
-            <Trans>Pressure limit (bar, 0 = no limit)</Trans>
+            <Trans>Or at pressure (bar, 0 = off)</Trans>
           </label>
           <input
             id={pressureKey}
