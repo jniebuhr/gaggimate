@@ -11,6 +11,9 @@
 constexpr const char *BACKFLUSH_PROFILE_ID = "flush";
 constexpr const char *DESCALING_PROFILE_ID = "descale";
 
+// Built from settings, never stored as a file or listed; the pad drives its pump targets.
+constexpr const char *MANUAL_PROFILE_ID = "manual";
+
 constexpr size_t MAX_FAVORITED_PROFILES = 10; // the web UI enforces the same limit
 
 class ProfileManager {

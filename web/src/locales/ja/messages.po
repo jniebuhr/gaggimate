@@ -5262,6 +5262,10 @@ msgstr "圧力テストを開始"
 msgid "Start Ramp from"
 msgstr "ランプの開始値"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "マニュアル抽出はディスプレイで開始してください"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "容量制御を開始"

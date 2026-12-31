@@ -1,6 +1,7 @@
 #pragma once
 #ifndef SYSTEM_PROFILES_H
 #define SYSTEM_PROFILES_H
+#include <display/core/constants.h>
 #include <display/models/profile.h>
 
 // Seeds for the system profiles; only written when missing, so user edits are kept.
@@ -49,6 +50,20 @@ inline Profile makeDescalingProfile(const char *id) {
     profile.phases.push_back(systemPhase("300ml Steam Flush", PhaseType::PHASE_TYPE_BREW, 0, 40.0f, 100, 300.0f));
     profile.phases.push_back(systemPhase("Rinse and Refill", PhaseType::PHASE_TYPE_PREINFUSION, 0, 120.0f, 0));
     profile.phases.push_back(systemPhase("1lt Flush", PhaseType::PHASE_TYPE_BREW, 0, 120.0f, 100, 1000.0f));
+    return profile;
+}
+
+inline Profile makeManualProfile(const char *id, float temperature, float weight) {
+    Profile profile{};
+    profile.id = id;
+    profile.label = "Manual Shot";
+    profile.type = "pro";
+    profile.temperature = temperature;
+    Phase phase = systemPhase("Manual", PhaseType::PHASE_TYPE_BREW, 1, BREW_MAX_DURATION_MS / 1000.0f, 0);
+    phase.pumpIsSimple = false;
+    phase.pumpAdvanced = PumpAdvanced{PumpTarget::PUMP_TARGET_PRESSURE, 0.0f, 0.0f};
+    phase.targets.push_back(Target{TargetType::TARGET_TYPE_VOLUMETRIC, TargetOperator::GTE, weight});
+    profile.phases.push_back(phase);
     return profile;
 }
 

@@ -5262,6 +5262,10 @@ msgstr "Drucktest starten"
 msgid "Start Ramp from"
 msgstr "Rampe starten ab"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "Starte den manuellen Shot am Display"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "Volumetrisch starten"

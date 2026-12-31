@@ -5262,6 +5262,10 @@ msgstr "开始压力测试"
 msgid "Start Ramp from"
 msgstr "渐变起点"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "请在显示屏上开始手动冲煮"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "开始定量"

@@ -52,6 +52,8 @@ convert "refresh.svg" 20
 convert "dropdown-bar.svg" 40
 convert "tap.svg" 60
 convert "tap.svg" 48
+convert "joystick.svg" 40
+convert "joystick.svg" 80
 convert "settings.svg" 40
 convert "settings.svg" 80
 convert "tachometer-fast.svg" 40

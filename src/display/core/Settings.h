@@ -322,6 +322,8 @@ class Settings {
     bool isClock24hFormat() const { return clock24hFormat.get(); }
     String getSelectedProfile() const { return selectedProfile.get(); }
     String getStartupProfile() const { return startupProfile.get(); }
+    float getManualTemperature() const { return manualTemperature.get(); }
+    float getManualWeight() const { return manualWeight.get(); }
     const std::vector<String> &getFavoritedProfiles() const { return favoritedProfiles.get(); }
     std::vector<String> getProfileOrder() const { return profileOrder.get(); }
     int getMainBrightness() const { return mainBrightness.get(); }
@@ -461,6 +463,8 @@ class Settings {
     void setTimezone(String timezone);
     void setClockFormat(bool format_24h);
     void setSelectedProfile(String selected_profile);
+    void setManualTemperature(float temperature);
+    void setManualWeight(float weight);
     void setStartupProfile(String startup_profile);
     void setFavoritedProfiles(const std::vector<String> &favorited_profiles);
     void addFavoritedProfile(String profile);
@@ -532,6 +536,8 @@ class Settings {
 
     Property<String> selectedProfile{registry, "sp", ""};
     Property<String> startupProfile{registry, "sup", ""}; // Empty = last used profile, otherwise profile ID
+    Property<float> manualTemperature{registry, "mp_t", 93.0f};
+    Property<float> manualWeight{registry, "mp_w", 36.0f};
     Property<int> targetSteamTemp{registry, "ts", 145};
     Property<int> targetWaterTemp{registry, "tw", 80};
     Property<int> temperatureOffset{registry, "to", DEFAULT_TEMPERATURE_OFFSET};

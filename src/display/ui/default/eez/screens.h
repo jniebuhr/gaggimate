@@ -21,7 +21,8 @@ enum ScreensEnum {
     SCREEN_ID_INFO_SCREEN = 8,
     SCREEN_ID_NEW_PROFILE_SCREEN = 9,
     SCREEN_ID_WELCOME_SCREEN = 10,
-    _SCREEN_ID_LAST = 10
+    SCREEN_ID_MANUAL_SCREEN = 11,
+    _SCREEN_ID_LAST = 11
 };
 
 typedef struct _objects_t {
@@ -35,6 +36,7 @@ typedef struct _objects_t {
     lv_obj_t *info_screen;
     lv_obj_t *new_profile_screen;
     lv_obj_t *welcome_screen;
+    lv_obj_t *manual_screen;
     lv_obj_t *brew_dials;
     lv_obj_t *brew_dials__temp_gauge;
     lv_obj_t *brew_dials__temp_gauge_full;
@@ -139,6 +141,17 @@ typedef struct _objects_t {
     lv_obj_t *profile_dials_1__pressure_text;
     lv_obj_t *profile_dials_1__temp_text;
     lv_obj_t *profile_dials_1__temp_text_full;
+    lv_obj_t *manual_dials;
+    lv_obj_t *manual_dials__temp_gauge;
+    lv_obj_t *manual_dials__temp_gauge_full;
+    lv_obj_t *manual_dials__pressure_gauge;
+    lv_obj_t *manual_dials__standby_icon;
+    lv_obj_t *manual_dials__menu_icon;
+    lv_obj_t *manual_dials__temp_icon;
+    lv_obj_t *manual_dials__pressure_icon;
+    lv_obj_t *manual_dials__pressure_text;
+    lv_obj_t *manual_dials__temp_text;
+    lv_obj_t *manual_dials__temp_text_full;
     lv_obj_t *obj3;
     lv_obj_t *touch_icon;
     lv_obj_t *time;
@@ -152,6 +165,7 @@ typedef struct _objects_t {
     lv_obj_t *obj5;
     lv_obj_t *obj6;
     lv_obj_t *start_button;
+    lv_obj_t *manual_profile_select_button;
     lv_obj_t *control_container;
     lv_obj_t *mode_switch;
     lv_obj_t *bluetooth_scale_icon;
@@ -289,15 +303,20 @@ typedef struct _objects_t {
     lv_obj_t *obj36;
     lv_obj_t *obj37;
     lv_obj_t *profile_chart;
+    lv_obj_t *manual_preview;
+    lv_obj_t *manual_preview_icon;
     lv_obj_t *obj38;
     lv_obj_t *obj39;
-    lv_obj_t *image_preview;
-    lv_obj_t *profile_preview;
     lv_obj_t *obj40;
     lv_obj_t *obj41;
-    lv_obj_t *list_view;
+    lv_obj_t *manual_preview_hint;
+    lv_obj_t *profile_image_toggle;
     lv_obj_t *obj42;
+    lv_obj_t *image_preview;
+    lv_obj_t *profile_preview;
+    lv_obj_t *profile_details_toggle;
     lv_obj_t *obj43;
+    lv_obj_t *list_view;
     lv_obj_t *obj44;
     lv_obj_t *obj45;
     lv_obj_t *obj46;
@@ -323,11 +342,14 @@ typedef struct _objects_t {
     lv_obj_t *obj66;
     lv_obj_t *obj67;
     lv_obj_t *obj68;
-    lv_obj_t *select_profile_1;
-    lv_obj_t *previous_profile_1;
-    lv_obj_t *next_profile_1;
     lv_obj_t *obj69;
     lv_obj_t *obj70;
+    lv_obj_t *select_profile_1;
+    lv_obj_t *previous_profile_1;
+    lv_obj_t *manual_profile_1;
+    lv_obj_t *next_profile_1;
+    lv_obj_t *obj71;
+    lv_obj_t *obj72;
     lv_obj_t *welcome_icon;
     lv_obj_t *standby_icons_2;
     lv_obj_t *wifi_icon_2;
@@ -335,7 +357,17 @@ typedef struct _objects_t {
     lv_obj_t *update_icon_2;
     lv_obj_t *status_1;
     lv_obj_t *qrcode_welcome;
-    lv_obj_t *obj71;
+    lv_obj_t *obj73;
+    lv_obj_t *manual_status;
+    lv_obj_t *manual_time;
+    lv_obj_t *manual_weight;
+    lv_obj_t *manual_targets;
+    lv_obj_t *manual_pressure;
+    lv_obj_t *manual_flow;
+    lv_obj_t *manual_pad;
+    lv_obj_t *manual_hint;
+    lv_obj_t *manual_hint_detail;
+    lv_obj_t *manual_stop_button;
 } objects_t;
 
 extern objects_t objects;
@@ -387,6 +419,10 @@ typedef struct {
     user_widget_dials_state_t profile_dials_1;
 } screen_new_profile_screen_state_t;
 
+typedef struct {
+    user_widget_dials_state_t manual_dials;
+} screen_manual_screen_state_t;
+
 extern screen_brew_screen_state_t screen_brew_screen_state;
 extern screen_status_screen_state_t screen_status_screen_state;
 extern screen_menu_screen_new_state_t screen_menu_screen_new_state;
@@ -395,6 +431,7 @@ extern screen_water_screen_state_t screen_water_screen_state;
 extern screen_grind_screen_state_t screen_grind_screen_state;
 extern screen_info_screen_state_t screen_info_screen_state;
 extern screen_new_profile_screen_state_t screen_new_profile_screen_state;
+extern screen_manual_screen_state_t screen_manual_screen_state;
 
 void create_screen_standby_screen();
 void delete_screen_standby_screen();
@@ -435,6 +472,10 @@ void tick_screen_new_profile_screen();
 void create_screen_welcome_screen();
 void delete_screen_welcome_screen();
 void tick_screen_welcome_screen();
+
+void create_screen_manual_screen();
+void delete_screen_manual_screen();
+void tick_screen_manual_screen();
 
 void create_user_widget_dials(lv_obj_t *parent_obj, void *flowState, int startWidgetIndex, user_widget_dials_state_t *state);
 void tick_user_widget_dials(void *flowState, int startWidgetIndex, user_widget_dials_state_t *state);

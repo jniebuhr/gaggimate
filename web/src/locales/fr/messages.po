@@ -5262,6 +5262,10 @@ msgstr "Lancer le test de pression"
 msgid "Start Ramp from"
 msgstr "Démarrer la rampe à partir de"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "Lancez l'extraction manuelle sur l'écran"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "Lancer en volumétrique"

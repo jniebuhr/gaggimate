@@ -339,6 +339,10 @@ void Settings::setClockFormat(bool clock_24h_format) { clock24hFormat.set(clock_
 
 void Settings::setSelectedProfile(String selected_profile) { selectedProfile.set(selected_profile); }
 
+void Settings::setManualTemperature(float temperature) { manualTemperature.set(temperature); }
+
+void Settings::setManualWeight(float weight) { manualWeight.set(weight); }
+
 void Settings::setStartupProfile(String startup_profile) { startupProfile.set(startup_profile); }
 
 void Settings::setFavoritedProfiles(const std::vector<String> &favorited_profiles) { favoritedProfiles.set(favorited_profiles); }

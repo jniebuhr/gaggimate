@@ -70,6 +70,7 @@ enum ProfileInfoFlowStructureFields {
     FLOW_STRUCTURE_PROFILE_INFO_FIELD_IS_PRO = 9,
     FLOW_STRUCTURE_PROFILE_INFO_FIELD_HAS_IMAGE = 10,
     FLOW_STRUCTURE_PROFILE_INFO_FIELD_IMAGE_LOADED = 11,
+    FLOW_STRUCTURE_PROFILE_INFO_FIELD_IS_MANUAL = 12,
     FLOW_STRUCTURE_PROFILE_INFO_NUM_FIELDS
 };
 
@@ -96,6 +97,8 @@ enum UIFlagsFlowStructureFields {
     FLOW_STRUCTURE_UI_FLAGS_FIELD_CHART_MODE = 9,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_PROFILE_DETAILS_VISIBLE = 10,
     FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE = 11,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_BUTTON_VISIBLE = 12,
+    FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_PAD_TOUCHED = 13,
     FLOW_STRUCTURE_UI_FLAGS_NUM_FIELDS
 };
 
@@ -120,6 +123,8 @@ enum BrewProcessFlowStructureFields {
     FLOW_STRUCTURE_BREW_PROCESS_FIELD_CURRENT_FLOW = 17,
     FLOW_STRUCTURE_BREW_PROCESS_FIELD_SHOT_MAX_PRESSURE = 18,
     FLOW_STRUCTURE_BREW_PROCESS_FIELD_SHOT_AVG_FLOW = 19,
+    FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_PRESSURE = 20,
+    FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_FLOW = 21,
     FLOW_STRUCTURE_BREW_PROCESS_NUM_FIELDS
 };
 
@@ -313,6 +318,11 @@ struct ProfileInfoValue {
     void image_loaded(bool image_loaded) {
         value.getArray()->values[FLOW_STRUCTURE_PROFILE_INFO_FIELD_IMAGE_LOADED] = BooleanValue(image_loaded);
     }
+
+    bool is_manual() { return value.getArray()->values[FLOW_STRUCTURE_PROFILE_INFO_FIELD_IS_MANUAL].getBoolean(); }
+    void is_manual(bool is_manual) {
+        value.getArray()->values[FLOW_STRUCTURE_PROFILE_INFO_FIELD_IS_MANUAL] = BooleanValue(is_manual);
+    }
 };
 
 typedef ArrayOf<ProfileInfoValue, FLOW_ARRAY_OF_STRUCTURE_PROFILE_INFO> ArrayOfProfileInfoValue;
@@ -430,6 +440,18 @@ struct UIFlagsValue {
     bool steam_active() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE].getBoolean(); }
     void steam_active(bool steam_active) {
         value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_STEAM_ACTIVE] = BooleanValue(steam_active);
+    }
+
+    bool manual_button_visible() {
+        return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_BUTTON_VISIBLE].getBoolean();
+    }
+    void manual_button_visible(bool manual_button_visible) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_BUTTON_VISIBLE] = BooleanValue(manual_button_visible);
+    }
+
+    bool manual_pad_touched() { return value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_PAD_TOUCHED].getBoolean(); }
+    void manual_pad_touched(bool manual_pad_touched) {
+        value.getArray()->values[FLOW_STRUCTURE_UI_FLAGS_FIELD_MANUAL_PAD_TOUCHED] = BooleanValue(manual_pad_touched);
     }
 };
 
@@ -562,6 +584,16 @@ struct BrewProcessValue {
     float shot_avg_flow() { return value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_SHOT_AVG_FLOW].getFloat(); }
     void shot_avg_flow(float shot_avg_flow) {
         value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_SHOT_AVG_FLOW] = FloatValue(shot_avg_flow);
+    }
+
+    float manual_pressure() { return value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_PRESSURE].getFloat(); }
+    void manual_pressure(float manual_pressure) {
+        value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_PRESSURE] = FloatValue(manual_pressure);
+    }
+
+    float manual_flow() { return value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_FLOW].getFloat(); }
+    void manual_flow(float manual_flow) {
+        value.getArray()->values[FLOW_STRUCTURE_BREW_PROCESS_FIELD_MANUAL_FLOW] = FloatValue(manual_flow);
     }
 };
 

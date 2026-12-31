@@ -57,6 +57,20 @@ class BrewProcess : public Process {
 
     unsigned long getPhaseDuration() const { return static_cast<long>(currentPhase.duration) * 1000L; }
 
+    // Live targets from the manual pad. As in a profile, a limit of 0 means unlimited, so the target is the value above 0.
+    void setManualTarget(float pressure, float flow) {
+        currentPhase.pumpAdvanced.target = pressure > 0.0f ? PumpTarget::PUMP_TARGET_PRESSURE : PumpTarget::PUMP_TARGET_FLOW;
+        effectivePressure = pressure;
+        effectiveFlow = flow;
+    }
+
+    // Stopped by hand: ends the process for good instead of leaving it running as the last process.
+    void stop() {
+        lastExitReason = PhaseExitReason::ABORTED;
+        processPhase = ProcessPhase::FINISHED;
+        finished = millis();
+    }
+
     // Ends a held first phase; no-op for every other process so callers need not check.
     void release() {
         if (holdPhase && phaseIndex == 0)

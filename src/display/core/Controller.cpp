@@ -458,6 +458,14 @@ void Controller::onSystemInfo(const char *hardware, const char *version, uint32_
         settleResendAt = millis() + STATE_SETTLE_RESEND_MS;
     }
 
+    // Manual needs the pressure sensor; go back to a stored profile without one.
+    if (!mismatch && !pressure && isManualSelected()) {
+        for (const auto &id : profileManager->getFavoritedProfiles(true)) {
+            if (profileManager->selectProfile(id))
+                break;
+        }
+    }
+
     if (!loaded) {
         loaded = true;
         if (!mismatch && settings.getStartupMode() == MODE_STANDBY)
@@ -919,6 +927,7 @@ void Controller::setTargetTemp(float temperature) {
     case MODE_BREW:
     case MODE_GRIND:
         profileManager->getSelectedProfile().temperature = temperature;
+        saveManualTargets();
         break;
     case MODE_STEAM:
         settings.setTargetSteamTemp(static_cast<int>(temperature));
@@ -1035,21 +1044,59 @@ void Controller::lowerSteamTemp() {
 }
 
 void Controller::raiseBrewTarget() {
-    if (isVolumetricAvailable() && profileManager->getSelectedProfile().isVolumetric()) {
+    if (isManualSelected()) {
+        profileManager->getSelectedProfile().adjustVolumetricTarget(1);
+    } else if (isVolumetricAvailable() && profileManager->getSelectedProfile().isVolumetric()) {
         profileManager->getSelectedProfile().adjustVolumetricTarget(1);
     } else {
         profileManager->getSelectedProfile().adjustDuration(1);
     }
+    saveManualTargets();
     handleProfileUpdate();
 }
 
 void Controller::lowerBrewTarget() {
-    if (isVolumetricAvailable() && profileManager->getSelectedProfile().isVolumetric()) {
+    if (isManualSelected()) {
+        if (profileManager->getSelectedProfile().getTotalVolume() - 1 >= BREW_MIN_VOLUMETRIC)
+            profileManager->getSelectedProfile().adjustVolumetricTarget(-1);
+    } else if (isVolumetricAvailable() && profileManager->getSelectedProfile().isVolumetric()) {
         profileManager->getSelectedProfile().adjustVolumetricTarget(-1);
     } else {
         profileManager->getSelectedProfile().adjustDuration(-1);
     }
+    saveManualTargets();
     handleProfileUpdate();
+}
+
+bool Controller::isManualSelected() const { return profileManager->getSelectedProfile().id == MANUAL_PROFILE_ID; }
+
+// Manual has no save button: its temperature and weight persist as they are changed.
+void Controller::saveManualTargets() {
+    if (isManualSelected())
+        profileManager->saveProfile(profileManager->getSelectedProfile());
+}
+
+bool Controller::isManualBrew() const {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    return currentProcess != nullptr && currentProcess->getType() == MODE_BREW &&
+           static_cast<BrewProcess *>(currentProcess.get())->profile.id == MANUAL_PROFILE_ID;
+}
+
+void Controller::setManualTarget(float pressure, float flow) {
+    std::lock_guard<std::recursive_mutex> guard(processMutex);
+    if (isManualBrew())
+        static_cast<BrewProcess *>(currentProcess.get())->setManualTarget(pressure, flow);
+}
+
+void Controller::stopManualBrew() {
+    {
+        std::lock_guard<std::recursive_mutex> guard(processMutex);
+        if (!isManualBrew())
+            return;
+        static_cast<BrewProcess *>(currentProcess.get())->stop();
+        processCompleted = true; // stopped early, so there is no overshoot to learn the brew delay from
+    }
+    deactivate();
 }
 
 void Controller::raiseGrindTarget() {
@@ -1245,6 +1292,9 @@ void Controller::activate(bool ignoreWarnings) {
         ESP_LOGW(LOG_TAG, "Brew requested but profile id %s has no phases", profileManager->getSelectedProfile().id.c_str());
         return;
     }
+    // Without a pressure sensor an advanced phase falls back to full pump power.
+    if (mode == MODE_BREW && isManualSelected() && !systemInfo.capabilities.pressure)
+        return;
     // An error-level warning turns the start into a confirmation request; the UIs answer with activate(true).
     if (mode == MODE_BREW && !ignoreWarnings && warnings.hasError()) {
         pluginManager->trigger("controller:brew:confirm");

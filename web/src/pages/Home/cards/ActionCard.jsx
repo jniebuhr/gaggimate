@@ -16,6 +16,7 @@ export function ActionCard({
   isBrewing,
   isGrinding,
   isFlushing,
+  isManual = false,
   activate,
   deactivate,
   clear,
@@ -36,7 +37,8 @@ export function ActionCard({
 }) {
   const { t } = useLingui();
   const [preheated, setPreheated] = useState(false);
-  const showPrimary = mode === 1 || mode === 3 || mode === 4;
+  const startsAtMachine = isBrewing && isManual && !isActive && !isFinished; // a manual shot needs the pad
+  const showPrimary = (mode === 1 || mode === 3 || mode === 4) && !startsAtMachine;
   const showStandby = mode === 0;
   const showSteam = mode === 2;
 
@@ -79,6 +81,11 @@ export function ActionCard({
           />
         </div>
       )}
+      {startsAtMachine && (
+        <span className='text-base-content/70 col-span-full pb-2 text-center text-sm'>
+          {t`Start the manual shot on the display`}
+        </span>
+      )}
       {!showStandby && (
         <div className='flex items-center justify-start gap-2' aria-label={t`Active warnings`}>
           {shownWarnings.map(w => (
@@ -113,7 +120,7 @@ export function ActionCard({
         </span>
       )}
       {!showStandby && (
-        <div className='flex justify-end'>
+        <div className='col-start-3 flex justify-end'>
           {showFlush && (
             <FlushButton
               className='btn btn-ghost btn-sm text-base-content/60 hover:text-base-content rounded-full text-sm'
@@ -136,6 +143,7 @@ ActionCard.propTypes = {
   isGrinding: PropTypes.bool.isRequired,
   isGrindAvailable: PropTypes.bool.isRequired,
   isFlushing: PropTypes.bool.isRequired,
+  isManual: PropTypes.bool,
   activate: PropTypes.func.isRequired,
   deactivate: PropTypes.func.isRequired,
   clear: PropTypes.func.isRequired,

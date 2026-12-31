@@ -23,6 +23,8 @@ constexpr unsigned long SHOT_CHART_SAMPLE_INTERVAL = 250; // ms per point
 constexpr int SHOT_HISTORY_POINTS = 480;                  // 2 min of samples, shown whole once the shot ends
 constexpr int PROFILE_CHART_POINTS = 100;                 // pro profile preview chart resolution
 
+constexpr int MANUAL_PROFILE_IDX = -1;
+
 enum ShotChartSeries {
     SHOT_PRESSURE,
     SHOT_TARGET_PRESSURE,
@@ -150,6 +152,15 @@ class DefaultUI {
     float shotFlowSum = 0.0f;
     uint16_t shotFlowSamples = 0;
 
+    // Manual profiling pad (GM-350)
+    void updateManualPad();
+    void applyManualPadColors();
+    static void onManualPadChange(float flow, float pressure, void *userData);
+    lv_obj_t *manualPad = nullptr;
+    float manualPressure = 0.0f;
+    float manualFlow = 0.0f;
+    unsigned long manualPadStarted = 0;
+
     // Profile preview: SD card image and pro profile chart on the new profile screen
     void updateProfilePreview();
     void setupProfileChart(lv_obj_t *chart);
@@ -236,7 +247,7 @@ class DefaultUI {
     Value grindTimeTarget = StringValue("0:15");
 
     int profileDirty = 0;
-    int currentProfileIdx = 0;
+    int currentProfileIdx = 0;         // MANUAL_PROFILE_IDX = the Manual card left of the first profile
     std::atomic<int> profileLoaded{0}; // cleared from event callbacks on arbitrary tasks
     // The profile task (core 0) rebuilds these while the UI task reads them (GM-147).
     std::mutex profilesMutex;

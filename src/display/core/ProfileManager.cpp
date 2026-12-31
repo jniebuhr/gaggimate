@@ -177,6 +177,11 @@ std::vector<String> ProfileManager::listProfiles() {
 }
 
 bool ProfileManager::loadProfile(const String &uuid, Profile &outProfile) {
+    if (uuid == MANUAL_PROFILE_ID) {
+        outProfile = makeManualProfile(MANUAL_PROFILE_ID, _settings.getManualTemperature(), _settings.getManualWeight());
+        outProfile.selected = _settings.getSelectedProfile() == MANUAL_PROFILE_ID;
+        return true;
+    }
     File file = _fs->open(profilePath(uuid), "r");
     if (!file)
         return false;
@@ -197,6 +202,12 @@ bool ProfileManager::loadProfile(const String &uuid, Profile &outProfile) {
 }
 
 bool ProfileManager::saveProfile(Profile &profile) {
+    if (profile.id == MANUAL_PROFILE_ID) {
+        _settings.setManualTemperature(profile.temperature);
+        if (profile.getTotalVolume() >= BREW_MIN_VOLUMETRIC)
+            _settings.setManualWeight(profile.getTotalVolume());
+        return true;
+    }
     if (!ensureDirectory())
         return false;
     bool isNew = false;

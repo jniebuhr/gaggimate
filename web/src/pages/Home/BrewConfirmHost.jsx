@@ -25,7 +25,8 @@ export function BrewConfirmHost() {
     if (processActive) setWarnings(null);
   }, [processActive]);
 
-  if (!warnings) return null;
+  // A manual shot can only be confirmed on the display.
+  if (!warnings || machine.value.status.selectedProfileId === 'manual') return null;
   return (
     <BrewConfirmModal
       warnings={warnings}
