@@ -13,6 +13,7 @@ export const CHECKBOX_KEYS = [
   'dosingCupEnabled',
   'portafilterEnabled',
   'mahlkonigActive',
+  'mahlkonigRealStatus',
   'homeAssistant',
   'momentaryButtons',
   'heaterCoordinationEnabled',

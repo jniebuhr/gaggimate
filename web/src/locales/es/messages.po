@@ -1178,6 +1178,7 @@ msgstr "No se pudo importar {importName}: {importMessage}"
 msgid "Could not load release notes"
 msgstr "No se pudieron cargar las notas de la versión"
 
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "No se pudo cargar el perfil guardado."
@@ -3580,6 +3581,10 @@ msgstr "O cada"
 msgid "Other network…"
 msgstr "Otra red…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "Otros parámetros"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "Agrupar arriba"
@@ -4537,6 +4542,7 @@ msgstr "Reanudar reproducción"
 
 #: src/components/MachineProfileControl.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 #: src/pages/SetupWizard/PluginsStep.jsx
 msgid "Retry"
@@ -4911,6 +4917,10 @@ msgstr "Al seleccionar un perfil se rellenan los valores. Guarda para aplicarlos
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Selecting calibration profile..."
 msgstr "Seleccionando perfil de calibración..."
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "Enviar el estado real de la máquina"
 
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
@@ -6885,6 +6895,10 @@ msgstr "Ayer"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "Rendimiento:"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "Puedes enviar al molino el estado real o un estado simulado que indique que la máquina siempre está lista. Un molino conectado solo muele si la máquina está lista y a temperatura."
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

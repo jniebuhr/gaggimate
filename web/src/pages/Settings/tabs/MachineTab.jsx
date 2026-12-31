@@ -411,7 +411,16 @@ export function MachineTab({ formData, onChange, setField, applyFields, profiles
                     />
                   </InputGroupField>
                 )}
-                {!machine.value.capabilities.dualBoiler && (
+              </div>
+            </fieldset>
+          </details>
+          {!machine.value.capabilities.dualBoiler && (
+            <details className='border-base-content/10 border-t pt-4'>
+              <summary className='cursor-pointer font-medium'>
+                <Trans>Other Parameters</Trans>
+              </summary>
+              <fieldset className='mt-4'>
+                <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                   <SettingsFormField
                     label={t`Alt Relay / SSR2 Function`}
                     htmlFor='altRelayFunction'
@@ -433,10 +442,10 @@ export function MachineTab({ formData, onChange, setField, applyFields, profiles
                       </option>
                     </select>
                   </SettingsFormField>
-                )}
-              </div>
-            </fieldset>
-          </details>
+                </div>
+              </fieldset>
+            </details>
+          )}
         </div>
       </Section>
 

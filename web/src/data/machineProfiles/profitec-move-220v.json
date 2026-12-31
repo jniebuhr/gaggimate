@@ -34,7 +34,8 @@
     "systemLedMinBrightness": 0,
     "systemLedCycleTimeMs": 3000,
     "baristaLedMinBrightness": 0,
-    "baristaLedCycleTimeMs": 3000
+    "baristaLedCycleTimeMs": 3000,
+    "pumpModelCoeffs": "5.9,3.55"
   },
   "locks": {
     "targetSteamTemp": true

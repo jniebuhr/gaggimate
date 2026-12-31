@@ -107,7 +107,7 @@ platformio run -e display-sim -t run
 
 ## Code Style
 
-- Format C/C++ sources using `scripts/format.sh` which applies the project's `clang-format` settings.
+- Format C/C++ sources using `scripts/format.sh` which applies the project's `clang-format` settings. It needs `clang-format` 23.1.8 (`pip install clang-format==23.1.8`), as other versions format differently.
 - For web code, use `npm run format` to apply Prettier.
 - Run static analysis with `platformio check -e display` and `platformio check -e controller`.
 - For markdown files, use `npx prettier -w <file>.md`

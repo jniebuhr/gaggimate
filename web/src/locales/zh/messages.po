@@ -1178,6 +1178,7 @@ msgstr "无法导入 {importName}：{importMessage}"
 msgid "Could not load release notes"
 msgstr "无法加载发行说明"
 
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "无法加载已保存的曲线。"
@@ -3580,6 +3581,10 @@ msgstr "或每"
 msgid "Other network…"
 msgstr "其他网络…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "其他参数"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "靠顶部排列"
@@ -4537,6 +4542,7 @@ msgstr "继续回放"
 
 #: src/components/MachineProfileControl.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 #: src/pages/SetupWizard/PluginsStep.jsx
 msgid "Retry"
@@ -4911,6 +4917,10 @@ msgstr "选择配置会预填参数，保存后生效。选择“自定义”可
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Selecting calibration profile..."
 msgstr "正在选择校准曲线..."
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "发送咖啡机的真实状态"
 
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
@@ -5950,7 +5960,7 @@ msgstr "控制器报告了错误。"
 
 #: src/utils/pumpFlowCalibration.js
 msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
-msgstr "当前系数 \"{raw}\" 是多项式模型。本工具只能调整两值形式：1 bar 流量、9 bar 流量。"
+msgstr "当前系数“{raw}”是多项式模型。此工具仅调整双值形式：1 bar 时的流量，9 bar 时的流量。"
 
 #: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
 msgid "The factor at {pressure} bar is {factor}, outside the plausible range of 0.5 to 2. Check the weights, and that the steam valve was not moved between the runs."
@@ -6885,6 +6895,10 @@ msgstr "昨天"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "出液量："
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "你可以选择向磨豆机发送真实状态，或发送模拟状态，表示咖啡机始终就绪。只有在咖啡机就绪且达到温度时，已连接的磨豆机才会研磨。"
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

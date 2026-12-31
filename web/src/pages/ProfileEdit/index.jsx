@@ -41,6 +41,8 @@ export function ProfileEdit() {
   const { invalidate: invalidateProfiles } = useProfileList();
   const location = useLocation();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0); // Retry loads again
   const [saving, setSaving] = useState(false);
   const { params } = useRoute();
   const [data, setData] = useState(null);
@@ -58,8 +60,10 @@ export function ProfileEdit() {
     newId.current = uuidv4().replaceAll('-', '').slice(0, 10);
   }, [params.id]);
   useEffect(() => {
+    let cancelled = false; // a late reply must not replace what a newer load shows
     async function fetchData() {
       if (edited.current) return;
+      setLoadFailed(false);
       if (params.id === 'new') {
         setData({
           label: 'New Profile',
@@ -115,7 +119,8 @@ export function ProfileEdit() {
         setLoading(false);
       } else if (connected.value) {
         const response = await apiService.request({ tp: 'req:profiles:load', id: params.id });
-        if (edited.current) return;
+        if (cancelled || edited.current) return;
+        if (response.error) throw new Error(response.error);
         setData({
           ...response.profile,
           phases: Array.isArray(response.profile?.phases) ? response.profile.phases : [],
@@ -123,8 +128,15 @@ export function ProfileEdit() {
         setLoading(false);
       }
     }
-    fetchData();
-  }, [params.id, setData, connected.value, apiService]);
+    fetchData().catch(error => {
+      if (cancelled) return;
+      console.error('Failed to load profile:', error);
+      setLoadFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id, setData, connected.value, apiService, loadAttempt]);
   const onSave = useCallback(
     async data => {
       setSaving(true);
@@ -161,6 +173,18 @@ export function ProfileEdit() {
   const onConvert = () => edit({ ...data, type: 'pro' });
 
   const label = data?.label;
+
+  // A failed reload keeps an already loaded profile on screen.
+  if (loadFailed && loading) {
+    return (
+      <div className='alert alert-error flex justify-between'>
+        <Trans>Could not load the saved profile.</Trans>
+        <button type='button' className='btn btn-sm' onClick={() => setLoadAttempt(n => n + 1)}>
+          <Trans>Retry</Trans>
+        </button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

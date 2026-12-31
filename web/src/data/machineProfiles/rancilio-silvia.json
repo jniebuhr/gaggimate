@@ -8,7 +8,11 @@
   },
   "settings": {
     "pid": "112.315,0.658,1436.887,0",
-    "temperatureOffset": 5
+    "temperatureOffset": 5,
+    "steamPumpPercentage": 0,
+    "steamPumpCutoff": 0,
+    "altRelayFunction": 0,
+    "targetSteamTemp": 135
   },
   "plugins": ["boilerFillActive"]
 }

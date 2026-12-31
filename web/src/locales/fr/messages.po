@@ -1178,6 +1178,7 @@ msgstr "Impossible d'importer {importName} : {importMessage}"
 msgid "Could not load release notes"
 msgstr "Impossible de charger les notes de version"
 
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "Impossible de charger le profil enregistré."
@@ -3580,6 +3581,10 @@ msgstr "Ou tous les"
 msgid "Other network…"
 msgstr "Autre réseau…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "Autres paramètres"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "Regrouper en haut"
@@ -4537,6 +4542,7 @@ msgstr "Reprendre la relecture"
 
 #: src/components/MachineProfileControl.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 #: src/pages/SetupWizard/PluginsStep.jsx
 msgid "Retry"
@@ -4911,6 +4917,10 @@ msgstr "Sélectionner un profil préremplit les valeurs. Enregistrez pour les ap
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Selecting calibration profile..."
 msgstr "Sélection du profil d'étalonnage..."
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "Envoyer l'état réel de la machine"
 
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
@@ -5950,7 +5960,7 @@ msgstr "Le contrôleur a signalé une erreur."
 
 #: src/utils/pumpFlowCalibration.js
 msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
-msgstr "Les coefficients actuels \"{raw}\" sont un modèle polynomial. Cet outil n'ajuste que la forme à deux valeurs : débit à 1 bar, débit à 9 bar."
+msgstr "Les coefficients actuels « {raw} » sont un modèle polynomial. Cet outil ajuste uniquement la forme à deux valeurs : débit à 1 bar, débit à 9 bar."
 
 #: src/components/PumpFlowCalibration/useKitchenScaleCalibration.js
 msgid "The factor at {pressure} bar is {factor}, outside the plausible range of 0.5 to 2. Check the weights, and that the steam valve was not moved between the runs."
@@ -6885,6 +6895,10 @@ msgstr "Hier"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "Rendement :"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "Vous pouvez envoyer au moulin l'état réel ou un état simulé indiquant que la machine est toujours prête. Un moulin connecté ne moud que si la machine est prête et à température."
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

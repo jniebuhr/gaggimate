@@ -302,6 +302,7 @@ class Settings {
     bool isSetupDone() const { return setupDone.get(); }
     bool isMahlkonigActive() const { return mahlkonigActive.get(); }
     String getMahlkonigRecipeProfiles() const { return mahlkonigRecipeProfiles.get(); }
+    bool isMahlkonigRealStatus() const { return mahlkonigRealStatus.get(); }
     int getSmartGrindMode() const { return smartGrindMode.get(); }
     String getSmartGrindIp() const { return smartGrindIp.get(); }
     bool isHomeAssistant() const { return homeAssistant.get(); }
@@ -420,6 +421,7 @@ class Settings {
     void setSetupDone(bool setup_done);
     void setMahlkonigActive(bool mahlkonig_active);
     void setMahlkonigRecipeProfiles(String profiles);
+    void setMahlkonigRealStatus(bool mahlkonig_real_status);
     void setSmartGrindIp(String smart_grind_ip);
     void setSmartGrindMode(int smart_grind_mode);
     void setHomeAssistant(bool homeAssistant);
@@ -571,6 +573,7 @@ class Settings {
     Property<String> smartGrindIp{registry, "sg_i", ""};
     Property<bool> mahlkonigActive{registry, "mk_a", false};
     Property<String> mahlkonigRecipeProfiles{registry, "mk_rp", ""}; // profile id per grinder recipe slot, "r1,r2,..."
+    Property<bool> mahlkonigRealStatus{registry, "mk_rs", true}; // whether to return the actual machine status or always ready
     Property<bool> homeAssistant{registry, "ha_a", false};
     Property<String> homeAssistantUser{registry, "ha_u", ""};
     Property<String> homeAssistantPassword{registry, "ha_pw", ""};

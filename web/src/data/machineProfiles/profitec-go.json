@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "profitec-go",
+  "name": "Profitec Go",
+  "revision": 1,
+  "requires": {
+    "dualBoiler": false
+  },
+  "settings": {
+    "pid": "44.551,0.267,977.106,0.83",
+    "pumpModelCoeffs": "5.9,3.55",
+    "temperatureOffset": 15,
+    "steamPumpPercentage": 0,
+    "steamPumpCutoff": 0,
+    "altRelayFunction": 0,
+    "targetSteamTemp": 140
+  }
+}

@@ -1,6 +1,4 @@
 #include "WebUIPlugin.h"
-#include <esp_system.h>
-#include <esp_timer.h>
 #include <DNSServer.h>
 #include <LittleFS.h>
 #include <SD_MMC.h>
@@ -19,6 +17,8 @@
 #include <esp_err.h>
 #include <esp_heap_caps.h>
 #include <esp_partition.h>
+#include <esp_system.h>
+#include <esp_timer.h>
 #include <mbedtls/platform.h>
 #include <vector>
 #include <version.h>
@@ -596,6 +596,8 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
                 settings->setMahlkonigActive(parseBoolArg(request->arg("mahlkonigActive")));
             if (request->hasArg("mahlkonigRecipeProfiles"))
                 settings->setMahlkonigRecipeProfiles(request->arg("mahlkonigRecipeProfiles"));
+            if (request->hasArg("mahlkonigRealStatus"))
+                settings->setMahlkonigRealStatus(parseBoolArg(request->arg("mahlkonigRealStatus")));
             if (request->hasArg("homeAssistant"))
                 settings->setHomeAssistant(parseBoolArg(request->arg("homeAssistant")));
             if (request->hasArg("haUser"))
@@ -803,6 +805,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
     doc["smartGrindMode"] = settings.getSmartGrindMode();
     doc["mahlkonigActive"] = settings.isMahlkonigActive();
     doc["mahlkonigRecipeProfiles"] = settings.getMahlkonigRecipeProfiles();
+    doc["mahlkonigRealStatus"] = settings.isMahlkonigRealStatus();
     doc["apMode"] = apMode; // read-only, the setup wizard offers Wi-Fi setup in AP mode
     doc["deviceIp"] = apMode ? WIFI_AP_IP.toString() : WiFi.localIP().toString(); // read-only, for plugin setup hints
     doc["momentaryButtons"] = settings.isMomentaryButtons();

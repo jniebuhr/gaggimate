@@ -78,7 +78,8 @@ runs:
         # The manifest binds exactly these files to this channel, version and target. It is signed here,
         # by the build that produced the files; the update server only stores and hands out the result.
         if [[ -n "${RELEASE_SIGNING_KEY:-}" ]]; then
-          python3 -m pip install --quiet --disable-pip-version-check "cryptography>=46,<47"
+          python3 -m pip install --quiet --disable-pip-version-check \
+            --require-hashes --only-binary :all: -r .github/requirements/signing.txt
           sign_dir="$(mktemp -d)"
           python3 scripts/sign_release.py sign \
             --private-key-env RELEASE_SIGNING_KEY \

@@ -38,3 +38,11 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # Hash-locked build tools, see .github/requirements.
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore(ci)

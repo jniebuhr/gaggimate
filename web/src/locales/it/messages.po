@@ -1182,6 +1182,7 @@ msgstr "Impossibile importare {importName}: {importMessage}"
 msgid "Could not load release notes"
 msgstr "Impossibile caricare le note di rilascio"
 
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "Impossibile caricare il profilo salvato."
@@ -3584,6 +3585,10 @@ msgstr "Oppure ogni"
 msgid "Other network…"
 msgstr "Altra rete…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "Altri parametri"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "Raggruppa in alto"
@@ -4541,6 +4546,7 @@ msgstr "Riprendi replay"
 
 #: src/components/MachineProfileControl.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 #: src/pages/SetupWizard/PluginsStep.jsx
 msgid "Retry"
@@ -4915,6 +4921,10 @@ msgstr "Selezionando un profilo i valori vengono precompilati. Salva per applica
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Selecting calibration profile..."
 msgstr "Selezione profilo di calibrazione..."
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "Invia lo stato reale della macchina"
 
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
@@ -6889,6 +6899,10 @@ msgstr "Ieri"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "Resa:"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "Puoi inviare al macinacaffè lo stato reale oppure uno stato simulato che indica che la macchina è sempre pronta. Un macinacaffè connesso macina solo se la macchina è pronta e in temperatura."
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

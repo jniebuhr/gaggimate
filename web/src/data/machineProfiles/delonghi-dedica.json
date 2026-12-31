@@ -8,6 +8,9 @@
   },
   "settings": {
     "pid": "10,0.006,140,0.55",
-    "temperatureOffset": 10
+    "temperatureOffset": 10,
+    "steamPumpPercentage": 10,
+    "steamPumpCutoff": 4,
+    "altRelayFunction": 0
   }
 }

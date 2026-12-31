@@ -76,6 +76,24 @@ export async function fetchProfileImage(id) {
   return response.ok ? response.arrayBuffer() : null;
 }
 
+const pictures = new Map();
+let lastLoad = Promise.resolve();
+
+// Picture as a data URL, kept until it changes; loaded one at a time to go easy on the device.
+export function loadProfilePicture(id) {
+  if (!pictures.has(id)) {
+    const load = lastLoad.then(async () => {
+      const buffer = await fetchProfileImage(id);
+      return buffer ? deviceImageToCanvas(buffer).toDataURL() : null;
+    });
+    pictures.set(id, load);
+    lastLoad = load.catch(() => pictures.get(id) === load && pictures.delete(id));
+  }
+  return pictures.get(id);
+}
+
+export const clearProfilePictures = () => pictures.clear();
+
 export async function uploadProfileImage(id, buffer) {
   const response = await fetch(imageUrl(id), {
     method: 'POST',
@@ -84,11 +102,13 @@ export async function uploadProfileImage(id, buffer) {
     body: new File([buffer], 'image.bin', { type: 'application/octet-stream' }),
   });
   if (!response.ok) throw new Error((await response.text()) || t`Upload failed`);
+  pictures.delete(id);
 }
 
 export async function deleteProfileImage(id) {
   const response = await fetch(imageUrl(id), { method: 'DELETE' });
   if (!response.ok) throw new Error((await response.text()) || t`Could not remove image`);
+  pictures.delete(id);
 }
 
 // Export format: the "image" field of a profile, as a PNG data URL. Returns null when the profile has no image.
