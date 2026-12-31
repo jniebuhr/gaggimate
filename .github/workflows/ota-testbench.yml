@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
+        run: 'pip install --require-hashes --only-binary :all: -r .github/requirements/platformio.txt'
       - name: OTA download unit tests and chaos load test
         env:
           OTA_LOAD_ITERATIONS: 60

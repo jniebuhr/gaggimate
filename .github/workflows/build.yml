@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
+        run: 'pip install --require-hashes --only-binary :all: -r .github/requirements/platformio.txt'
       - uses: actions/setup-node@v7
         with:
           node-version: 22

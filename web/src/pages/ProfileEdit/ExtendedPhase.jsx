@@ -564,8 +564,8 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
           >
             {availableTargetTypes.map(tt => (
               <li key={`${tt.type}-${tt.operator}`}>
-                <span
-                  role='button'
+                <button
+                  type='button'
                   onClick={() =>
                     onTargetAdd({
                       type: tt.type,
@@ -575,14 +575,14 @@ export function ExtendedPhase({ phase, index, onChange, pressureAvailable }) {
                   }
                 >
                   {i18n._(tt.label)}
-                </span>
+                </button>
               </li>
             ))}
             {availableTargetTypes.length === 0 && (
               <li className='italic'>
-                <a>
+                <span>
                   <Trans>No more types available</Trans>
-                </a>
+                </span>
               </li>
             )}
           </ul>

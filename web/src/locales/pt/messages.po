@@ -1136,6 +1136,7 @@ msgstr "Não foi possível importar {importName}: {importMessage}"
 msgid "Could not load release notes"
 msgstr "Não foi possível carregar as notas de versão"
 
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "Não foi possível carregar o perfil salvo."
@@ -4420,6 +4421,7 @@ msgstr "Retomar replay"
 
 #: src/components/MachineProfileControl.jsx
 #: src/components/PumpFlowCalibration/Footer.jsx
+#: src/pages/ProfileEdit/index.jsx
 #: src/pages/Settings/tabs/CalibrationTab.jsx
 #: src/pages/SetupWizard/PluginsStep.jsx
 msgid "Retry"

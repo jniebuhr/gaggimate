@@ -180,4 +180,21 @@ async function boot() {
   if (isApp) onAppRendered(apiService);
 }
 
-boot();
+// Plain DOM and English: the UI or its language file may be what failed to load.
+function showBootError(error) {
+  console.error('Startup failed:', error);
+  const message = document.createElement('p');
+  message.textContent = 'GaggiMate could not start.';
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.className = 'btn btn-primary';
+  reload.textContent = 'Reload';
+  reload.addEventListener('click', () => globalThis.location.reload());
+  const box = document.createElement('div');
+  box.setAttribute('role', 'alert');
+  box.className = 'flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center';
+  box.append(message, reload);
+  document.getElementById('app').replaceChildren(box);
+}
+
+boot().catch(showBootError);
