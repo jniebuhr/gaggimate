@@ -73,6 +73,7 @@ class AsyncWebServerRequest {
     AsyncWebServerRequest(int fd, AsyncWebServer *server) : _fd(fd), _server(server) {}
 
     const String &url() const { return _url; }
+    const String &host() const { return _host; }
     int method() const { return _method; }
     bool hasArg(const char *name) const { return _args.count(name) > 0; }
     bool hasArg(const String &name) const { return hasArg(name.c_str()); }
@@ -93,6 +94,7 @@ class AsyncWebServerRequest {
 
     // Populated by the server before dispatch.
     String _url;
+    String _host;
     int _method = HTTP_GET;
     std::map<std::string, std::string> _args;
     std::string _body;

@@ -11,6 +11,7 @@
 #include <display/models/profile.h>
 #include <display/plugins/BLEScalePlugin.h>
 #include <display/plugins/ShotHistoryPlugin.h>
+#include <display/util/CaptivePortal.h>
 #include <display/webassets/web_ui_manifest.h>
 #include <esp32-hal-psram.h>
 #include <esp_core_dump.h>
@@ -138,6 +139,10 @@ static const WebAsset *findWebAsset(const String &path) {
 }
 
 void WebUIPlugin::serveWebAsset(AsyncWebServerRequest *request) {
+    if (apMode && isForeignHost(request->host().c_str())) {
+        request->redirect(LOCAL_URL);
+        return;
+    }
     String path = request->url();
     if (path.isEmpty() || path == "/") {
         path = WEB_UI_INDEX_PATH;
