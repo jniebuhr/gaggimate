@@ -14918,7 +14918,7 @@
               "group": "",
               "groupIndex": 0,
               "imageReleased": "angle-left-40x40",
-              "hiddenFlag": "ui_flags.manual_button_visible"
+              "hiddenFlag": "ui_flags.manual_button_visible || preview_profile.is_manual"
             },
             {
               "objID": "36d32ef2-8365-4f94-89fa-a8539800bb78",
