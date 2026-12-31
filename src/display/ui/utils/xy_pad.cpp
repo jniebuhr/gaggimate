@@ -5,8 +5,8 @@
 
 namespace {
 
-constexpr lv_coord_t THUMB_RADIUS = 21;
-constexpr lv_coord_t THUMB_RADIUS_PRESSED = 25;
+constexpr lv_coord_t THUMB_RADIUS = 18;
+constexpr lv_coord_t THUMB_RADIUS_PRESSED = 22;
 constexpr lv_coord_t MARKER_RADIUS = 4;
 constexpr lv_coord_t FRAME_RADIUS = 14;
 constexpr lv_coord_t TOUCH_MARGIN = 24; // a press may start this far outside the plot
