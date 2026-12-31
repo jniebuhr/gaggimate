@@ -22,6 +22,7 @@ const pressureAvailable = computed(() => machine.value.capabilities.pressure);
 const headless = computed(() => !!machine.value.capabilities.headless);
 
 const FLUSH_DURATION_STEPS = [0, 5, 10, 15, 20];
+const WIFI_TX_POWER_STEPS = [20, 18, 15, 11];
 
 function WarningLevelSelect({ id, label, icon, value, onChange }) {
   const { t } = useLingui();
@@ -473,6 +474,60 @@ export function GeneralTab({
               ))}
             </select>
           </SettingsFormField>
+        </div>
+
+        {/* Wi-Fi Connection */}
+        <div className='border-base-content/5 mt-6 border-t pt-6'>
+          <h3 className='text-md text-base-content mb-2 font-semibold'>
+            <Trans>Wi-Fi Connection</Trans>
+          </h3>
+          <div className='mb-4 grid grid-cols-1 gap-4 md:grid-cols-2'>
+            <InputGroupField
+              label={t`Connection Timeout`}
+              htmlFor='wifiConnectTimeout'
+              unit='s'
+              unitAriaLabel={t`seconds`}
+              helpText={t`How long the display tries to join your Wi-Fi at startup before it opens its own hotspot. If only the IP address is missing, it waits up to twice as long. The machine can't be used during this wait.`}
+              noMargin
+            >
+              <input
+                id='wifiConnectTimeout'
+                name='wifiConnectTimeout'
+                type='number'
+                min={10}
+                max={30}
+                value={formData.wifiConnectTimeout}
+                onChange={onChange('wifiConnectTimeout')}
+              />
+            </InputGroupField>
+            <SettingsFormField
+              label={t`Transmit Power`}
+              htmlFor='wifiTxPower'
+              helpText={t`Lower values shorten the range.`}
+              noMargin
+            >
+              <select
+                id='wifiTxPower'
+                name='wifiTxPower'
+                className='select select-bordered w-full'
+                value={formData.wifiTxPower}
+                onChange={onChange('wifiTxPower')}
+              >
+                {WIFI_TX_POWER_STEPS.map(dbm => (
+                  <option key={dbm} value={dbm}>
+                    {dbm === 20 ? t`20 dBm (maximum)` : `${dbm} dBm`}
+                  </option>
+                ))}
+              </select>
+            </SettingsFormField>
+          </div>
+          <ToggleField
+            label={t`Use 802.11n`}
+            htmlFor='wifi11n'
+            checked={!!formData.wifi11n}
+            onChange={onChange('wifi11n')}
+            helpText={t`Leave this on unless your router has trouble with it. When it's off, the display uses the older, slower 802.11b/g.`}
+          />
         </div>
 
         {/* Clock */}

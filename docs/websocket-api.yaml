@@ -723,9 +723,9 @@ components:
         required: [tp, test, state, phase]
     WifiScanRequest:
       summary: >-
-        Scan for Wi-Fi networks for the setup wizard. Only available in the AP fallback (APSTA, the station never
-        connects) and not while a setup test runs. The scan returns to the AP channel between channels. Results arrive
-        as evt:wifi:scan.
+        Scan for Wi-Fi networks for the setup wizard. Only available in the AP fallback (APSTA, whose station joins the
+        saved network only in background retries while no client is on the hotspot) and not while a setup test runs.
+        The scan returns to the AP channel between channels. Results arrive as evt:wifi:scan.
       payload:
         type: object
         properties:

@@ -27,12 +27,15 @@ void WifiStaWatchdogPlugin::loop() {
     if (!armed || updating)
         return;
 
-    // AP-fallback mode (AP or APSTA, whose station only scans) is its own world; skip rather than thrash WiFi.begin().
+    const unsigned long now = millis();
     const wifi_mode_t mode = WiFi.getMode();
-    if (mode == WIFI_MODE_AP || mode == WIFI_MODE_APSTA || mode == WIFI_MODE_NULL)
+    if (mode == WIFI_MODE_APSTA) {
+        retryFromHotspot(now);
+        return;
+    }
+    if (mode == WIFI_MODE_AP || mode == WIFI_MODE_NULL)
         return;
 
-    const unsigned long now = millis();
     if (WiFi.status() == WL_CONNECTED) {
         lastConnectedMs = now;
         return;
@@ -62,5 +65,29 @@ void WifiStaWatchdogPlugin::forceReassoc() {
 
     WiFi.disconnect(false); // reset state machine, keep stored wifi_config_t
     delay(50);
+    WiFi.begin(ssid.c_str(), pass.c_str());
+}
+
+void WifiStaWatchdogPlugin::retryFromHotspot(unsigned long now) {
+    // A retry got an IP, so the network works again. Switch to it once that interrupts nobody on the hotspot.
+    if (WiFi.status() == WL_CONNECTED) {
+        if (!controller->isActive() && !controller->isAutotuning() && WiFi.softAPgetStationNum() == 0)
+            controller->switchToStation();
+        return;
+    }
+
+    if (lastApRetryMs == 0)
+        lastApRetryMs = now;
+    // A try that has joined may take up to twice as long: it only waits for its IP address.
+    const unsigned long sinceRetry = now - lastApRetryMs;
+    wifi_ap_record_t ap;
+    if (sinceRetry < AP_RETRY_MS || (sinceRetry < 2 * AP_RETRY_MS && esp_wifi_sta_get_ap_info(&ap) == ESP_OK))
+        return;
+    // A join moves the hotspot to the router's channel and takes radio time from the controller link.
+    if (controller->isActive() || controller->isAutotuning() || WiFi.softAPgetStationNum() > 0)
+        return;
+
+    lastApRetryMs = now;
+    ESP_LOGI(LOG_TAG, "On the hotspot; retrying %s", ssid.c_str());
     WiFi.begin(ssid.c_str(), pass.c_str());
 }

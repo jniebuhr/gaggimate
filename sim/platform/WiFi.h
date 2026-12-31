@@ -134,6 +134,7 @@ class WiFiClass {
         return true;
     }
     bool softAPConfig(IPAddress, IPAddress, IPAddress) { return true; }
+    bool softAPdisconnect(bool = false) { return true; }
     IPAddress softAPIP() { return IPAddress(4, 4, 4, 1); }
     int softAPgetStationNum() { return 0; }
     String macAddress() { return String("AA:BB:CC:DD:EE:FF"); }

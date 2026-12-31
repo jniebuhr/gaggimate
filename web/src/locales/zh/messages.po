@@ -156,6 +156,10 @@ msgstr "<0>配对：</0>GaggiMate 在磨豆机上显示为 Xenia 咖啡机。在
 msgid "1 year ago"
 msgstr "1 年前"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "20 dBm (maximum)"
+msgstr "20 dBm（最大）"
+
 #: src/app/appSettings.js
 msgid "A brew started on the machine."
 msgstr "咖啡机上已开始冲煮。"
@@ -1062,6 +1066,10 @@ msgstr "连接中..."
 #: src/app/MachineSetup.jsx
 msgid "Connecting…"
 msgstr "连接中…"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Connection Timeout"
+msgstr "连接超时"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Control Column Style"
@@ -2423,6 +2431,10 @@ msgstr "HomeKit 设置代码"
 msgid "Hostname"
 msgstr "主机名"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "How long the display tries to join your Wi-Fi at startup before it opens its own hotspot. If only the IP address is missing, it waits up to twice as long. The machine can't be used during this wait."
+msgstr "启动时显示屏尝试连接 Wi-Fi 的时长，超过后会开启自己的热点。如果只差 IP 地址，最多会等待两倍的时间。等待期间无法使用咖啡机。"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "How many ml/s to pump into the boiler during steaming"
 msgstr "打蒸汽时向锅炉泵入的流量 (ml/s)"
@@ -2619,6 +2631,10 @@ msgstr "上周"
 msgid "Last: {lastTime} · {shotsSince, plural, one {# shot since} other {# shots since}}"
 msgstr "上次：{lastTime} · {shotsSince, plural, other {此后 # 次萃取}}"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Leave this on unless your router has trouble with it. When it's off, the display uses the older, slower 802.11b/g."
+msgstr "除非路由器与其不兼容，否则请保持开启。关闭后，显示屏将使用较旧、较慢的 802.11b/g。"
+
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
 msgid "Length (Long)"
 msgstr "长度（长）"
@@ -2741,6 +2757,10 @@ msgstr "正在查找咖啡机… 如果你的咖啡机没有出现，请通过�
 #: src/utils/metricDefinitions.js
 msgid "Low"
 msgstr "低"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Lower values shorten the range."
+msgstr "数值越低，覆盖范围越小。"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Lowest ID first"
@@ -6012,6 +6032,10 @@ msgstr "触摸屏指南"
 msgid "Transition duration in {rampUnit}"
 msgstr "过渡时长（{rampUnit}）"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Transmit Power"
+msgstr "发射功率"
+
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Trend bucket size"
 msgstr "趋势分组大小"
@@ -6246,6 +6270,10 @@ msgstr "使用 <0>></0>、<1>>=</1>、<2><</2>、<3><=</3>、<4>=</4>"
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Use 24h Format"
 msgstr "使用 24 小时制"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Use 802.11n"
+msgstr "使用 802.11n"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Use a different ID for a customized built-in profile."
@@ -6607,6 +6635,10 @@ msgstr "GaggiMate 在后台运行时会持续监控你的咖啡机，并显示�
 #: src/pages/SetupWizard/index.jsx
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Wi-Fi Connection"
+msgstr "Wi-Fi 连接"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Wi-Fi Password"

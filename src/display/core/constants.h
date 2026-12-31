@@ -33,7 +33,6 @@ constexpr char DEFAULT_TIMEZONE[] = "Europe/Rome";
 constexpr char DEFAULT_HOME_ASSISTANT_TOPIC[] = "homeassistant";
 constexpr float DEFAULT_STEAM_PUMP_PERCENTAGE = 4.f;
 constexpr float DEFAULT_STEAM_PUMP_CUTOFF = 2.f;
-constexpr int WIFI_CONNECT_ATTEMPTS = 20;
 
 constexpr float DEFAULT_COMMUTATION_GAIN = 0.7f;
 constexpr float DEFAULT_CONVERGENCE_GAIN = 1.0f;
@@ -50,7 +49,12 @@ constexpr int ALT_RELAY_NONE = 0;
 constexpr int ALT_RELAY_GRIND = 1;
 constexpr int ALT_RELAY_STEAM_BOILER = 2;
 
-constexpr int WIFI_CONNECT_TIMEOUT_MS = 30000;
+constexpr int DEFAULT_WIFI_CONNECT_TIMEOUT_S = 10; // boot join; twice as long once only the IP address is missing
+constexpr int MIN_WIFI_CONNECT_TIMEOUT_S = 10;
+constexpr int MAX_WIFI_CONNECT_TIMEOUT_S = 30;
+constexpr int DEFAULT_WIFI_TX_POWER_DBM = 20; // the driver rounds Arduino's WIFI_POWER_19_5dBm down to 18
+constexpr int MIN_WIFI_TX_POWER_DBM = 11;
+constexpr int MAX_WIFI_TX_POWER_DBM = 20;
 constexpr int DEFAULT_WIFI_AP_TIMEOUT_MS = 600000;
 constexpr int DEFAULT_WIFI_AP_PASSWORD_LENGTH = 10; // generated AP password length (alphanumeric)
 constexpr int WIFI_AP_PASSWORD_MIN_LENGTH = 8;      // WPA2 minimum passphrase length

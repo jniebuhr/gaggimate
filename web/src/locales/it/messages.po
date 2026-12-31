@@ -160,6 +160,10 @@ msgstr "<0>Abbinamento:</0> GaggiMate si presenta al macinacaffè come una macch
 msgid "1 year ago"
 msgstr "1 anno fa"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "20 dBm (maximum)"
+msgstr "20 dBm (massimo)"
+
 #: src/app/appSettings.js
 msgid "A brew started on the machine."
 msgstr "Un'erogazione è stata avviata sulla macchina."
@@ -1066,6 +1070,10 @@ msgstr "Connessione..."
 #: src/app/MachineSetup.jsx
 msgid "Connecting…"
 msgstr "Connessione…"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Connection Timeout"
+msgstr "Timeout di connessione"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Control Column Style"
@@ -2427,6 +2435,10 @@ msgstr "Codice di configurazione HomeKit"
 msgid "Hostname"
 msgstr "Nome host"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "How long the display tries to join your Wi-Fi at startup before it opens its own hotspot. If only the IP address is missing, it waits up to twice as long. The machine can't be used during this wait."
+msgstr "Per quanto tempo il display prova a connettersi al tuo Wi-Fi all'avvio prima di aprire il proprio hotspot. Se manca solo l'indirizzo IP, attende fino al doppio. Durante questa attesa la macchina non può essere usata."
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "How many ml/s to pump into the boiler during steaming"
 msgstr "Quanti ml/s pompare in caldaia durante l'erogazione di vapore"
@@ -2623,6 +2635,10 @@ msgstr "Settimana scorsa"
 msgid "Last: {lastTime} · {shotsSince, plural, one {# shot since} other {# shots since}}"
 msgstr "Ultima: {lastTime} · {shotsSince, plural, one {# estrazione fatta } other {# estrazioni fatte }}"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Leave this on unless your router has trouble with it. When it's off, the display uses the older, slower 802.11b/g."
+msgstr "Lascialo attivo, a meno che il tuo router non abbia problemi. Se è disattivato, il display usa 802.11b/g, più vecchio e più lento."
+
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
 msgid "Length (Long)"
 msgstr "Durata (lunghi)"
@@ -2745,6 +2761,10 @@ msgstr "Ricerca macchine in corso… Se la tua non compare, aggiungila tramite i
 #: src/utils/metricDefinitions.js
 msgid "Low"
 msgstr "Basso"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Lower values shorten the range."
+msgstr "Valori più bassi riducono la portata."
 
 #: src/pages/ShotHistory/index.jsx
 msgid "Lowest ID first"
@@ -6016,6 +6036,10 @@ msgstr "Guida al touchscreen"
 msgid "Transition duration in {rampUnit}"
 msgstr "Durata della transizione in {rampUnit}"
 
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Transmit Power"
+msgstr "Potenza di trasmissione"
+
 #: src/pages/Statistics/components/TrendChart.jsx
 msgid "Trend bucket size"
 msgstr "Dimensione intervallo del trend"
@@ -6250,6 +6274,10 @@ msgstr "Usa <0>></0>, <1>>=</1>, <2><</2>, <3><=</3>, <4>=</4>"
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Use 24h Format"
 msgstr "Usa formato 24h"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Use 802.11n"
+msgstr "Usa 802.11n"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Use a different ID for a customized built-in profile."
@@ -6611,6 +6639,10 @@ msgstr "Mentre GaggiMate è in background continua a monitorare le tue macchine 
 #: src/pages/SetupWizard/index.jsx
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+#: src/pages/Settings/tabs/GeneralTab.jsx
+msgid "Wi-Fi Connection"
+msgstr "Connessione Wi-Fi"
 
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Wi-Fi Password"

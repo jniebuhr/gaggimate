@@ -2,6 +2,7 @@
 #include "ArduinoJson.h"
 #include "esp_coexist.h"
 #include "esp_sntp.h"
+#include "esp_wifi.h"
 #include <LittleFS.h>
 #include <SD_MMC.h>
 #include <algorithm>
@@ -489,6 +490,36 @@ void Controller::onIncompatibleController(const String &infoJson) {
     systemInfo.capabilities.hwScale = doc["cp"]["hs"].as<bool>();
 }
 
+// The driver keeps the protocol in flash, so turning 802.11n back on has to be explicit too.
+static void applyWifiRadioSettings(const Settings &settings) {
+    const uint8_t n = settings.isWifi11n() ? WIFI_PROTOCOL_11N : 0;
+    esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | n);
+    esp_wifi_set_max_tx_power(settings.getWifiTxPower() * 4); // unit: 0.25 dBm
+}
+
+// Waits for the boot join. Once joined, waits up to twice as long for an IP address rather than leaving the network again.
+static bool waitForWifi(int timeoutSeconds) {
+    const int maxAttempts = timeoutSeconds * 2; // one every 500 ms
+    wifi_ap_record_t ap;
+    for (int attempts = 0; attempts < maxAttempts || (attempts < 2 * maxAttempts && esp_wifi_sta_get_ap_info(&ap) == ESP_OK);
+         attempts++) {
+        if (WiFi.status() == WL_CONNECTED)
+            break;
+        delay(500);
+        Serial.print(".");
+    }
+    Serial.println("");
+    return WiFi.status() == WL_CONNECTED;
+}
+
+// Arduino tries again after some reasons only: not after a failed login (202), or when a router uses an unusual code to drop
+// the display. Asks for another try after all of them, except when the display left by itself. The driver refuses it while
+// it's already trying.
+static void rejoinAfter(uint8_t reason) {
+    if (reason != WIFI_REASON_ASSOC_LEAVE)
+        esp_wifi_connect();
+}
+
 void Controller::setupWifi() {
     // Generate and persist a WPA2 AP password on first start
     if (settings.getWifiApPassword().isEmpty()) {
@@ -509,7 +540,9 @@ void Controller::setupWifi() {
                 ESP_LOGI(LOG_TAG, "STA got IP: %u.%u.%u.%u gw=%u.%u.%u.%u", (unsigned)(ip & 0xff), (unsigned)((ip >> 8) & 0xff),
                          (unsigned)((ip >> 16) & 0xff), (unsigned)((ip >> 24) & 0xff), (unsigned)(gw & 0xff),
                          (unsigned)((gw >> 8) & 0xff), (unsigned)((gw >> 16) & 0xff), (unsigned)((gw >> 24) & 0xff));
-                wifiConnectedPending = true;
+                // In the AP fallback only a WifiStaWatchdog retry joins; switchToStation() tells the plugins once it may.
+                if (!isApConnection)
+                    wifiConnectedPending = true;
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
         WiFi.onEvent(
@@ -527,7 +560,11 @@ void Controller::setupWifi() {
                 ESP_LOGW(LOG_TAG, "STA disconnected: reason=%u (%s) bssid=%02x:%02x:%02x:%02x:%02x:%02x ssid=%.*s", d.reason,
                          name && *name ? name : "vendor/unknown", d.bssid[0], d.bssid[1], d.bssid[2], d.bssid[3], d.bssid[4],
                          d.bssid[5], (int)d.ssid_len, d.ssid);
-                wifiDisconnectedPending = true;
+                // In the AP fallback the plugins run on the hotspot, which a failed WifiStaWatchdog retry doesn't affect.
+                if (!isApConnection) {
+                    wifiDisconnectedPending = true;
+                    rejoinAfter(d.reason);
+                }
             },
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
         WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { ESP_LOGW(LOG_TAG, "STA lost IP"); },
@@ -540,25 +577,12 @@ void Controller::setupWifi() {
             WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE);
         WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
         WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+        applyWifiRadioSettings(settings);
         WiFi.begin(settings.getWifiSsid(), settings.getWifiPassword());
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
-        for (int attempts = 0; attempts < WIFI_CONNECT_ATTEMPTS; attempts++) {
-            if (WiFi.status() == WL_CONNECTED) {
-                break;
-            }
-            delay(500);
-            Serial.print(".");
-        }
-        Serial.println("");
-        if (WiFi.status() == WL_CONNECTED) {
+        if (waitForWifi(settings.getWifiConnectTimeout())) {
             ESP_LOGI(LOG_TAG, "Connected to %s with IP address %s", settings.getWifiSsid().c_str(),
                      WiFi.localIP().toString().c_str());
-            configTzTime(resolve_timezone(settings.getTimezone()), NTP_SERVER);
-            setenv("TZ", resolve_timezone(settings.getTimezone()), 1);
-            tzset();
-            sntp_set_sync_mode(SNTP_SYNC_MODE_SMOOTH);
-            sntp_setservername(0, NTP_SERVER);
-            sntp_init();
+            startTimeSync();
         } else {
             WiFi.disconnect(true, true);
             ESP_LOGI(LOG_TAG, "Timed out while connecting to WiFi");
@@ -571,12 +595,12 @@ void Controller::setupWifi() {
         const String apPassword = settings.getWifiApPassword();
         // WPA2 requires >= 8 chars; fall back to an open AP if somehow shorter.
         const bool secured = apPassword.length() >= WIFI_AP_PASSWORD_MIN_LENGTH;
-        // APSTA keeps an idle station for setup-wizard network scans; it never connects until the next boot
+        // APSTA keeps a station for setup-wizard scans and WifiStaWatchdog's background retries of the network above
         WiFi.setAutoReconnect(false);
         WiFi.mode(WIFI_AP_STA);
         WiFi.softAPConfig(WIFI_AP_IP, WIFI_AP_IP, WIFI_SUBNET_MASK);
         radioReady = WiFi.softAP(WIFI_AP_SSID, secured ? apPassword.c_str() : nullptr);
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
+        applyWifiRadioSettings(settings);
         // Credentials block so headless users can read the AP login from serial.
         ESP_LOGI(LOG_TAG, "========================================");
         ESP_LOGI(LOG_TAG, "  WiFi Access Point started");
@@ -603,6 +627,26 @@ void Controller::setupWifi() {
     if (isApConnection) {
         pluginManager->trigger("controller:wifi:connect", "AP", 1);
     }
+}
+
+void Controller::startTimeSync() {
+    configTzTime(resolve_timezone(settings.getTimezone()), NTP_SERVER);
+    setenv("TZ", resolve_timezone(settings.getTimezone()), 1);
+    tzset();
+    sntp_set_sync_mode(SNTP_SYNC_MODE_SMOOTH);
+    sntp_setservername(0, NTP_SERVER);
+    sntp_init();
+}
+
+void Controller::switchToStation() {
+    if (!isApConnection || WiFi.status() != WL_CONNECTED)
+        return;
+    ESP_LOGI(LOG_TAG, "Joined %s from the hotspot; switching to station mode", settings.getWifiSsid().c_str());
+    WiFi.softAPdisconnect(true); // APSTA -> STA; the station stays associated
+    WiFi.setAutoReconnect(true);
+    startTimeSync();
+    isApConnection = false;
+    wifiConnectedPending = true; // loop() starts the plugins in station mode (AP=0)
 }
 
 void Controller::loop() {

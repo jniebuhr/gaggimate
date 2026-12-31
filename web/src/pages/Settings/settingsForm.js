@@ -6,6 +6,7 @@ export const CHECKBOX_KEYS = [
   'steamLevelEnabled',
   'albaRefillInterlock',
   'homekit',
+  'wifi11n',
   'boilerFillActive',
   'smartGrindActive',
   'smartDoseActive',
