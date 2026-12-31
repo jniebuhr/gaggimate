@@ -149,12 +149,14 @@ export function startCalibrationShot(
   { profile, record, log, prepare = async () => {}, onStep = () => {} },
 ) {
   const listeners = [];
+  let disposeGapEffect = () => {};
   let stopRequested = false;
   let activated = false;
   let own = false; // the machine reported this run's process active
   let lastOwnAt = null; // ... and when it last did
   let lastOwnElapsed = null; // ... with this elapsed time (ms)
   let ended = false; // ... and then no longer
+  let gap = false; // the connection was lost since the machine last reported whether a process is active
   let other = false; // the machine reported another process active
   let stopSent = false;
   let brewModeSet = false;
@@ -167,6 +169,7 @@ export function startCalibrationShot(
   const detach = () => {
     for (const [type, id] of listeners) apiService.off(type, id);
     listeners.length = 0;
+    disposeGapEffect();
   };
 
   const sendStop = () => {
@@ -257,11 +260,20 @@ export function startCalibrationShot(
       listen('evt:brew:confirm:cancel', () =>
         endWait?.reject(new Error(t`Shot start was cancelled on the machine.`)),
       );
+      disposeGapEffect = effect(() => {
+        if (!machine.value.connected) gap = true;
+      });
       listen('evt:status', m => {
         // State-only frames carry no process key; only telemetry frames say whether it's active.
         let seen = processInFrame(m, profile);
         if (seen === null) return;
-        if (seen === 'own' && (ended || restarted(m.process))) seen = 'other';
+        // Without a lost connection, a report that seems to start later is only a late one.
+        if (
+          seen === 'own' &&
+          (ended || restarted(m.process) || (gap && startedAfterOwn(m.process)))
+        )
+          seen = 'other';
+        gap = false;
         if (seen === 'own') {
           own = true;
           lastOwnAt = Date.now();
@@ -365,7 +377,12 @@ export function startCalibrationShot(
       });
     }
     activated = true;
-    apiService.send({ tp: 'req:process:activate' });
+    try {
+      apiService.send({ tp: 'req:process:activate' });
+    } catch (e) {
+      endWait?.resolve(); // else its timeout rejects later, with nobody waiting
+      throw e;
+    }
     await end;
     if (stopRequested || !record) {
       return { stopped: stopRequested, shot: null };

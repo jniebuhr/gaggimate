@@ -10,11 +10,14 @@ const stubs = {
   '@lingui/core/macro':
     'export const t = (strings, ...values) => String.raw({ raw: strings }, ...values);',
   '../services/ApiService.js': 'export const machine = globalThis.testMachineSignal;',
-  // Warnings arrive in the test already parsed, as { key, level, label }.
+  // As in warnings.js, which needs Vite for its icons.
   './warnings.js': [
     'export const WARNING_LEVEL = { IGNORE: 0, WARN: 1, ERROR: 2 };',
-    'export const parseWarningStates = raw => raw ?? [];',
-    'export const activeWarnings = states => states.filter(s => s.level > 0);',
+    "const labels = { temperature: 'Hot', water: 'Water tank low' };",
+    'export const parseWarningStates = raw =>',
+    '  raw.map(w => ({ key: w.k, level: w.l ?? 0, active: w.a ?? true }));',
+    'export const activeWarnings = states =>',
+    '  states.filter(s => s.level > 0 && s.active).map(s => ({ ...s, label: labels[s.key] }));',
   ].join('\n'),
   '../components/PumpFlowCalibration/api.js': [
     'export const fetchShotIndex = async () => globalThis.testShotIndex;',
@@ -725,14 +728,14 @@ test('a second run does not start while the first one is in progress, even befor
 test('the start is confirmed over a warning, but not over a low water tank', async () => {
   const { run, logs } = recordedRun();
   await until(() => activated(api));
-  api.emit({ tp: 'evt:brew:confirm', warn: [{ key: 'temperature', level: 2, label: 'Hot' }] });
+  api.emit({ tp: 'evt:brew:confirm', warn: [{ k: 'temperature', l: 2, a: true }] });
   assert.deepEqual(api.sent.at(-1), { tp: 'req:process:activate', ignoreWarnings: true });
   assert.deepEqual(logs, [['Starting despite warnings: Hot', 'warn']]);
   api.emit({
     tp: 'evt:brew:confirm',
     warn: [
-      { key: 'water', level: 2, label: 'Water tank low' },
-      { key: 'temperature', level: 2, label: 'Hot' },
+      { k: 'water', l: 2, a: true },
+      { k: 'temperature', l: 2, a: true },
     ],
   });
   await assert.rejects(run.done, /The run did not start: Water tank low\./);
@@ -747,8 +750,8 @@ test('a low water tank at the Warn level does not stop the start', async () => {
   api.emit({
     tp: 'evt:brew:confirm',
     warn: [
-      { key: 'water', level: 1, label: 'Water tank low' },
-      { key: 'temperature', level: 2, label: 'Hot' },
+      { k: 'water', l: 1, a: true },
+      { k: 'temperature', l: 2, a: true },
     ],
   });
   assert.deepEqual(api.sent.at(-1), { tp: 'req:process:activate', ignoreWarnings: true });
@@ -761,7 +764,7 @@ test("a confirmation for a start that is not this run's is left alone", async ()
   await until(() => activated(api));
   const confirm = {
     tp: 'evt:brew:confirm',
-    warn: [{ key: 'temperature', level: 2, label: 'Hot' }],
+    warn: [{ k: 'temperature', l: 2, a: true }],
   };
   api.status(own);
   api.status(null);
@@ -778,7 +781,7 @@ test('a Stop pressed before the confirmation cancels it instead of starting', as
   run.stop();
   api.emit({
     tp: 'evt:brew:confirm',
-    warn: [{ key: 'temperature', level: 2, label: 'Hot' }],
+    warn: [{ k: 'temperature', l: 2, a: true }],
   });
   assert.equal((await run.done).stopped, true);
   const types = api.types();
@@ -807,6 +810,48 @@ test('a report that arrives late is still of this run', async t => {
   assert.ok(api.types().includes('req:process:deactivate'));
   api.status(null);
   assert.equal((await run.done).leftToOther, false);
+});
+
+test('a later run of the same profile is not taken for this one after a lost connection', async () => {
+  const run = startCalibrationShot(api, { profile, record: false, log: () => {} });
+  await until(() => activated(api));
+  api.status({ ...own, e: 1000 });
+  api.disconnect();
+  // Started 10 s after the last report, and running for longer than this run had.
+  const { now } = Date;
+  Date.now = () => now() + 12_000;
+  try {
+    api.reconnect({ ...own, e: 2000 });
+  } finally {
+    Date.now = now;
+  }
+  run.stop();
+  assert.equal((await run.done).leftToOther, true);
+  assert.ok(!api.types().includes('req:process:deactivate'));
+});
+
+test('a run that goes on over a lost connection is still this run', async () => {
+  const run = startCalibrationShot(api, { profile, record: false, log: () => {} });
+  await until(() => activated(api));
+  api.status({ ...own, e: 1000 });
+  api.disconnect();
+  api.reconnect({ ...own, e: 1500 });
+  run.stop();
+  assert.ok(api.types().includes('req:process:deactivate'));
+  api.status(null);
+  assert.equal((await run.done).leftToOther, false);
+});
+
+test('a start that cannot be sent leaves no wait behind', async t => {
+  const clears = t.mock.method(globalThis, 'clearTimeout');
+  const send = api.send.bind(api);
+  api.send = message => {
+    if (message.tp === 'req:process:activate') throw new Error('WebSocket is not connected');
+    send(message);
+  };
+  const run = startCalibrationShot(api, { profile, record: false, log: () => {} });
+  await assert.rejects(run.done, /WebSocket is not connected/);
+  assert.equal(clears.mock.callCount(), 1);
 });
 
 test('a report with less elapsed time is of another run', async () => {
