@@ -3,6 +3,7 @@
 
 #include <unity.h>
 
+#include <climits>
 #include <vector>
 
 #include "display/core/ButtonHandler.cpp"
@@ -22,8 +23,8 @@ struct Rig {
     void linkUp() { handler.onLinkUp(now); }
     // Advance time in 50 ms ticks like the main loop does.
     void advance(unsigned long ms) {
-        const unsigned long until = now + ms;
-        while (now < until) {
+        const unsigned long start = now;
+        while (now - start < ms) { // holds across the wrap
             now += 50;
             handler.loop(now);
         }
@@ -334,9 +335,10 @@ void test_latching_combo_held_through_link_up_stays_the_combo() {
 
 void test_latching_link_up_window_survives_millis_wrap() {
     Rig rig(latching());
-    rig.now = 0xFFFFFFFFUL - 1000;
+    rig.now = ULONG_MAX - 1000; // unsigned long has 64 bits on most hosts, 32 on the display
     rig.linkUp();
     rig.advance(1200);
+    TEST_ASSERT_LESS_THAN(1000, rig.now); // wrapped
     rig.raw(0, true);
     rig.expect({{0, Event::FOUND_ON}});
     rig.advance(ButtonHandler::LINK_UP_WINDOW_MS);
