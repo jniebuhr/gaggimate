@@ -4,6 +4,7 @@
 #define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
 
 #include <DNSServer.h>
+#include <atomic>
 #include <memory>
 
 #include "GitHubOTA.h"
@@ -15,6 +16,7 @@
 
 constexpr size_t UPDATE_CHECK_INTERVAL = 30 * 60 * 1000;
 constexpr size_t DNS_PERIOD = 50;
+constexpr unsigned long RESTART_DELAY = 2000; // from a save's reply to the restart it asked for
 
 const String LOCAL_URL = "http://4.4.4.1/";
 const String RELEASE_URL = "https://github.com/jniebuhr/gaggimate/releases/";
@@ -50,7 +52,7 @@ class WebUIPlugin : public Plugin {
     // (catch-all for any path not claimed by an explicit route). [GM-106]
     void serveWebAsset(AsyncWebServerRequest *request);
     void handleMachineProfiles(AsyncWebServerRequest *request);
-    void handleSettings(AsyncWebServerRequest *request) const;
+    void handleSettings(AsyncWebServerRequest *request);
     void handleBLEScaleList(AsyncWebServerRequest *request);
     void handleBLEScaleScan(AsyncWebServerRequest *request);
     void handleBLEScaleConnect(AsyncWebServerRequest *request);
@@ -77,6 +79,9 @@ class WebUIPlugin : public Plugin {
 
     long lastUpdateCheck = 0;
     long lastDns = 0;
+    // Set on the AsyncTCP task by a settings save that asks for a restart.
+    std::atomic<unsigned long> restartRequestedAt{0};
+    std::atomic<bool> restartRequested{false};
     bool updating = false;
     bool apMode = false;
     bool serverRunning = false;

@@ -2273,6 +2273,13 @@ msgstr "克"
 msgid "grams per second"
 msgstr "克/秒"
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Graphite"
+msgstr "石墨"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
 msgstr "研磨"
@@ -2996,6 +3003,20 @@ msgstr "最小亮度"
 msgctxt "column type"
 msgid "Min/Max"
 msgstr "最小/最大"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Dark"
+msgstr "极简深色"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Light"
+msgstr "极简浅色"
 
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Minimum Pump Power (0 - 1)"
@@ -5786,6 +5807,10 @@ msgstr "控制器尚未连接。"
 #: src/app/notifications.js
 msgid "The controller reported an error."
 msgstr "控制器报告了错误。"
+
+#: src/utils/pumpFlowCalibration.js
+msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
+msgstr ""
 
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."

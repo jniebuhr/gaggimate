@@ -54,8 +54,15 @@ export function analyze(samples, targetPressure) {
   return { volume, time, actualFlow, estimatedFlow, factor };
 }
 
+// Only the two-value pump model (flow at 1 bar, flow at 9 bar) can be calibrated here.
 export function parseCoeffs(raw) {
-  const [c1, c9] = (raw || '').split(',').map(Number.parseFloat);
+  const parts = (raw || '').split(',');
+  if (parts.length > 2) {
+    throw new TypeError(
+      t`The current coefficients "${raw}" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar.`,
+    );
+  }
+  const [c1, c9] = parts.map(Number.parseFloat);
   if (!Number.isFinite(c1) || !Number.isFinite(c9)) {
     throw new TypeError(t`Current coefficients are not numeric: "${raw}"`);
   }
