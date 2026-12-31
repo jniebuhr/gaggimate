@@ -3,6 +3,7 @@
 
 import { parseBinaryIndex } from '../../pages/ShotHistory/parseBinaryIndex.js';
 import { parseBinaryShot } from '../../pages/ShotHistory/parseBinaryShot.js';
+import { requestSettings } from '../../utils/settingsRequest.js';
 import { SLOG_FETCH_DELAY_MS, SLOG_FETCH_RETRIES } from './constants.js';
 import { t } from '@lingui/core/macro';
 
@@ -55,6 +56,11 @@ async function fetchShotReady(id, onWait) {
 export async function fetchAndParseShot(id, onWait) {
   const buf = await fetchShotReady(id, onWait);
   return parseBinaryShot(buf, String(id));
+}
+
+// The pump model the machine measures with now. The Settings form may hold an unsaved edit or an older value.
+export async function fetchCoefficients() {
+  return (await requestSettings()).pumpModelCoeffs;
 }
 
 // Partial POST: the firmware only changes the fields a request carries (GM-214).
