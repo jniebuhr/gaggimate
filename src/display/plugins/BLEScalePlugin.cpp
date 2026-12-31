@@ -84,8 +84,8 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
     manager->on("controller:bluetooth:connect", [this](Event const &) {
         if (this->controller != nullptr && this->controller->getMode() != MODE_STANDBY) {
             ESP_LOGI("BLEScalePlugin", "Resuming scanning");
+            active = true; // before scan(): loop() drops a scan request while inactive
             scan();
-            active = true;
         }
     });
     manager->on("controller:bluetooth:disconnect", [this](Event const &) {
@@ -93,17 +93,13 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
         active = false;
     });
     manager->on("controller:brew:prestart", [this](Event const &) { onProcessStart(); });
-    manager->on("controller:brew:end", [this](Event const &) {
-        if (scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
-            scale->stopTimer();
-        }
-    });
+    manager->on("controller:brew:end", [this](Event const &) { stopTimerRequested = true; });
     manager->on("controller:grind:start", [this](Event const &) { onProcessStart(); });
     manager->on("controller:mode:change", [this](Event const &event) {
         if (event.getInt("value") != MODE_STANDBY) {
             ESP_LOGI("BLEScalePlugin", "Resuming scanning");
+            active = true; // before scan(): loop() drops a scan request while inactive
             scan();
-            active = true;
             shutdownPending = false;
         } else {
             shutdownPending = true;
@@ -113,6 +109,25 @@ void BLEScalePlugin::setup(Controller *controller, PluginManager *manager) {
 }
 
 void BLEScalePlugin::loop() {
+    if (loopTask == nullptr) {
+        loopTask = xTaskGetCurrentTaskHandle();
+    }
+    // The previous brew's timer stop goes out before a newer tare, which also starts the timer on some scales (Bookoo).
+    // Reading the tare request first makes sure that a stop posted before it is seen here.
+    const uint32_t tareSeq = tareRequestSeq.load();
+    if (stopTimerRequested.exchange(false) && scale != nullptr && scale->isConnected() && scale->hasTimerControl()) {
+        scale->stopTimer();
+    }
+    if (tareSeq != tareDoneSeq.load()) {
+        // A request whose caller already gave up is dropped: taring then would zero the scale in the middle of a shot.
+        const unsigned long requestedAt = tareRequestedAt.load();
+        if (millis() - requestedAt < TARE_WAIT_MS) {
+            runTare(requestedAt);
+        } else {
+            ESP_LOGW("BLEScalePlugin", "Dropping a stale tare request");
+        }
+        tareDoneSeq = tareSeq;
+    }
     if (forgetRequested.exchange(false) && controller != nullptr) {
         ESP_LOGI("BLEScalePlugin", "Forgetting saved scale");
         controller->getSettings().setSavedScale("");
@@ -142,7 +157,10 @@ void BLEScalePlugin::loop() {
     }
     const unsigned long now = millis();
     if (scanRequested.exchange(false)) {
-        // No running scan (scale connected, scanner missing) closes the window right away.
+        if (active && scanner != nullptr && (scale == nullptr || !scale->isConnected())) {
+            scanner->initializeAsyncScan();
+        }
+        // No running scan (standby, scale connected, scanner missing) closes the window right away.
         const bool scanning = scanner != nullptr && scanner->isScanRunning();
         scanWindowOpen = true;
         scanDeadline = now + (scanning ? SCAN_WINDOW_MS : 0);
@@ -250,17 +268,8 @@ void BLEScalePlugin::connect(const std::string &uuid) {
     controller->getSettings().setSavedScale(uuid.data());
 }
 
-void BLEScalePlugin::scan() {
-    scanRequested = true;
-    if (scale != nullptr && scale->isConnected()) {
-        return;
-    }
-    if (scanner == nullptr) {
-        ESP_LOGE("BLEScalePlugin", "Scanner not initialized, cannot start scan");
-        return;
-    }
-    scanner->initializeAsyncScan();
-}
+// Starts the scan from loop(): the scanner and NimBLE must not be driven from the caller's task (see TARE_WAIT_MS).
+void BLEScalePlugin::scan() { scanRequested = true; }
 
 void BLEScalePlugin::forget() { forgetRequested = true; }
 
@@ -304,11 +313,39 @@ void BLEScalePlugin::disconnect() {
     }
 }
 
-void BLEScalePlugin::onProcessStart() const {
+// Runs the tare on the loop task. Other tasks wait for it, so a brew still starts on a tared scale, but only up to
+// TARE_WAIT_MS: the loop task can sit in a blocking scale connect.
+void BLEScalePlugin::onProcessStart() {
+    if (onLoopTask()) {
+        runTare();
+        return;
+    }
+    if (loopTask == nullptr) {
+        return; // loop() never ran, so no scale is connected
+    }
+    const unsigned long start = millis();
+    tareRequestedAt = start;
+    const uint32_t seq = tareRequestSeq.fetch_add(1) + 1;
+    while (static_cast<int32_t>(tareDoneSeq.load() - seq) < 0) {
+        if (millis() - start >= TARE_WAIT_MS) {
+            ESP_LOGW("BLEScalePlugin", "Scale tare still pending after %lu ms", TARE_WAIT_MS);
+            return;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+}
+
+void BLEScalePlugin::runTare(std::optional<unsigned long> requestedAt) {
     if (scale != nullptr && scale->isConnected()) {
         // Double tare with validation
         scale->tare();
         delay(50);
+
+        // The first tare can wait long for its response. Once the caller gave up, the brew may be running.
+        if (requestedAt.has_value() && millis() - *requestedAt >= TARE_WAIT_MS) {
+            ESP_LOGW("BLEScalePlugin", "Skipping the second tare, the request expired");
+            return;
+        }
 
         // Check if scale is still connected before second tare
         if (scale != nullptr && scale->isConnected()) {
@@ -334,7 +371,7 @@ void BLEScalePlugin::pollScaleMetadata() {
     }
 }
 
-void BLEScalePlugin::tare() const { onProcessStart(); }
+void BLEScalePlugin::tare() { onProcessStart(); }
 
 void BLEScalePlugin::establishConnection() {
     doConnect = false;

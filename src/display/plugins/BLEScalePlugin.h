@@ -4,7 +4,10 @@
 #include "remote_scales.h"
 #include "remote_scales_plugin_registry.h"
 #include <atomic>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <memory>
+#include <optional>
 
 void on_ble_measurement(float value);
 
@@ -48,7 +51,8 @@ class BLEScalePlugin : public Plugin {
     };
 
     std::vector<DiscoveredDevice> getDiscoveredScales() const;
-    void tare() const;
+    // Tares on the plugin's loop task and waits up to TARE_WAIT_MS for it.
+    void tare();
 
     // Accessors for the native scale fields that drivers optionally expose
     // (see RemoteScales). Each returns a sentinel value if not supported.
@@ -67,7 +71,10 @@ class BLEScalePlugin : public Plugin {
 
   private:
     void update();
-    void onProcessStart() const;
+    void onProcessStart();
+    // requestedAt: when another task asked for the tare; no second tare is sent once that task has stopped waiting.
+    void runTare(std::optional<unsigned long> requestedAt = std::nullopt);
+    bool onLoopTask() const { return loopTask != nullptr && xTaskGetCurrentTaskHandle() == loopTask; }
     void pollScaleMetadata();
 
     void maintainScan(unsigned long now);
@@ -75,8 +82,19 @@ class BLEScalePlugin : public Plugin {
     void emitScanComplete();
     void emitConnectError(const std::string &address, const char *reason);
 
-    bool active = false;
-    bool shutdownPending = false; // set on entering standby, consumed by loop() before disconnecting
+    // NimBLE-Arduino 1.4 waits for a write response with ulTaskNotifyTake(), which any task notification ends early. The
+    // response callback (onWriteCB) then follows a pointer into the caller's dead stack frame and crashes, as happened on
+    // the AsyncTCP task, which is notified on every TCP event. So scale writes and scan starts run on the loop task, which
+    // nothing else notifies, and the event handlers and other tasks only post requests.
+    static constexpr unsigned long TARE_WAIT_MS = 750;
+    TaskHandle_t loopTask = nullptr;
+    std::atomic<uint32_t> tareRequestSeq{0};
+    std::atomic<unsigned long> tareRequestedAt{0};
+    std::atomic<uint32_t> tareDoneSeq{0};
+    std::atomic<bool> stopTimerRequested{false};
+
+    std::atomic<bool> active{false};
+    std::atomic<bool> shutdownPending{false}; // set on entering standby, consumed by loop() before disconnecting
     bool doConnect = false;
     std::string uuid;
 
