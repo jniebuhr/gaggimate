@@ -7,7 +7,7 @@
 struct XYPadConfig {
     float maxX;
     float maxY;
-    float gridStep; // distance between grid dots
+    int gridStep;   // distance between grid dots
     int labelStep;  // distance between axis labels
     lv_area_t plot; // plot area relative to the pad; leave room for the thumb around it
     const lv_font_t *labelFont;

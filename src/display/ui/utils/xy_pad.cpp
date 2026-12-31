@@ -60,8 +60,8 @@ void drawGrid(lv_draw_ctx_t *ctx, const XYPad &pad, const lv_area_t &plot) {
     dot.bg_color = pad.colors.guide;
     dot.bg_opa = LV_OPA_30;
     dot.radius = LV_RADIUS_CIRCLE;
-    for (float x = pad.config.gridStep; x < pad.config.maxX; x += pad.config.gridStep) {
-        for (float y = pad.config.gridStep; y < pad.config.maxY; y += pad.config.gridStep)
+    for (int x = pad.config.gridStep; x < pad.config.maxX; x += pad.config.gridStep) {
+        for (int y = pad.config.gridStep; y < pad.config.maxY; y += pad.config.gridStep)
             drawCircle(ctx, dot, toPoint(pad, plot, x, y), 2);
     }
 }

@@ -240,7 +240,7 @@ void DefaultUI::init() {
         if (welcomeActive && controller->getSettings().isSetupDone())
             onWelcomeContinue();
     });
-    pluginManager->on("controller:brew:start", [this](Event const &event) {
+    pluginManager->on("controller:brew:start", [this](Event const &) {
         changeScreen(controller->isManualBrew() ? SCREEN_ID_MANUAL_SCREEN : SCREEN_ID_STATUS_SCREEN);
     });
     pluginManager->on("controller:brew:end", [this](Event const &) {
@@ -1369,7 +1369,7 @@ void DefaultUI::updateManualPad() {
     if (objects.manual_pad == nullptr)
         return;
     if (manualPad == nullptr) {
-        const XYPadConfig config = {8.0f, 12.0f, 2.0f, 4, {54, 58, 346, 308}, &lv_font_montserrat_16}; // ml/s, bar
+        const XYPadConfig config = {8.0f, 12.0f, 2, 4, {54, 58, 346, 308}, &lv_font_montserrat_16}; // ml/s, bar
         manualPad = xy_pad_create(objects.manual_pad, config, onManualPadChange, this);
         applyManualPadColors();
     }

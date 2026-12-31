@@ -358,7 +358,8 @@ typedef struct _objects_t {
     lv_obj_t *status_1;
     lv_obj_t *qrcode_welcome;
     lv_obj_t *obj73;
-    lv_obj_t *manual_status;
+    lv_obj_t *manual_current_temp;
+    lv_obj_t *manual_current_pressure;
     lv_obj_t *manual_time;
     lv_obj_t *manual_weight;
     lv_obj_t *manual_targets;
