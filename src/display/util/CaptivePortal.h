@@ -9,7 +9,9 @@
 inline bool isForeignHost(const char *host) {
     if (host[0] == '[') // an IPv6 address
         return false;
-    const size_t length = strcspn(host, ":"); // without the port
+    size_t length = strcspn(host, ":");        // without the port
+    if (length > 0 && host[length - 1] == '.') // the DNS root, as in "gaggimate.local."
+        length--;
     if (strspn(host, "0123456789.") >= length || memchr(host, '.', length) == nullptr)
         return false;
     constexpr char LOCAL[] = ".local";
