@@ -5263,6 +5263,10 @@ msgstr "Start pressure test"
 msgid "Start Ramp from"
 msgstr "Start Ramp from"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "Start the manual shot on the display"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "Start Volumetric"

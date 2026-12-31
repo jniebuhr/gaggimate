@@ -31,6 +31,8 @@
     "images/ui_image_indicator_small.c",
     "images/ui_image_indicator_small_inside.c",
     "images/ui_image_info_40x40.c",
+    "images/ui_image_joystick_40x40.c",
+    "images/ui_image_joystick_80x80.c",
     "images/ui_image_light_switch_off_20x20.c",
     "images/ui_image_link_slash_alt_20x20.c",
     "images/ui_image_list.c",

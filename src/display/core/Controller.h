@@ -126,6 +126,10 @@ class Controller {
     void lowerSteamTemp();
     void raiseBrewTarget();
     void lowerBrewTarget();
+    bool isManualSelected() const;
+    bool isManualBrew() const;                        // a manual shot is running
+    void setManualTarget(float pressure, float flow); // live pad setpoint; no-op unless a manual shot runs
+    void stopManualBrew();                            // ends the shot but keeps it on the finished screen
     void raiseGrindTarget();
     void lowerGrindTarget();
     void activate(bool ignoreWarnings = false);
@@ -214,6 +218,7 @@ class Controller {
 
     // Functional methods
     void updateControl();
+    void saveManualTargets();
     // Switch the BLE connection interval based on whether a process is running.
     // force re-applies even if the desired state is unchanged (use on connect).
     void applyConnectionPriority(bool force = false);

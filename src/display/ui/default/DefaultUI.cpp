@@ -23,6 +23,7 @@
 
 #include <display/ui/default/eez/images.h>
 #include <display/ui/default/eez/ui.h>
+#include <display/ui/utils/xy_pad.h>
 
 static EffectManager effect_mgr;
 
@@ -54,7 +55,7 @@ static void applyGaugeSetpointVisibility(lv_obj_t *obj, bool inside) {
 // Profile, menu and info screens, plus the status screen in chart mode, show shortened meter ticks.
 static bool isShortTickScreen(ScreensEnum s, bool chartMode) {
     return s == SCREEN_ID_MENU_SCREEN_NEW || s == SCREEN_ID_INFO_SCREEN || s == SCREEN_ID_NEW_PROFILE_SCREEN ||
-           (chartMode && s == SCREEN_ID_STATUS_SCREEN);
+           s == SCREEN_ID_MANUAL_SCREEN || (chartMode && s == SCREEN_ID_STATUS_SCREEN);
 }
 
 // Format a millisecond duration as "m:ss" for the brew/profile time labels.
@@ -239,9 +240,16 @@ void DefaultUI::init() {
         if (welcomeActive && controller->getSettings().isSetupDone())
             onWelcomeContinue();
     });
-    pluginManager->on("controller:brew:start", [this](Event const &event) { changeScreen(SCREEN_ID_STATUS_SCREEN); });
+    pluginManager->on("controller:brew:start", [this](Event const &event) {
+        changeScreen(controller->isManualBrew() ? SCREEN_ID_MANUAL_SCREEN : SCREEN_ID_STATUS_SCREEN);
+    });
+    pluginManager->on("controller:brew:end", [this](Event const &) {
+        if (targetScreen == SCREEN_ID_MANUAL_SCREEN)
+            changeScreen(SCREEN_ID_STATUS_SCREEN);
+    });
     pluginManager->on("controller:brew:clear", [this](Event const &event) {
-        if (eez_flow_get_current_screen() == SCREEN_ID_STATUS_SCREEN) {
+        const int screen = eez_flow_get_current_screen();
+        if (screen == SCREEN_ID_STATUS_SCREEN || screen == SCREEN_ID_MANUAL_SCREEN) {
             changeScreen(screenForMode(mode)); // a refill profile can run in standby or water mode
         }
     });
@@ -375,6 +383,7 @@ void DefaultUI::loop() {
         updateWarnings();
         updateProfileInfo();
         updateBoiler();
+        updateManualPad();
         updateBrewProcess();
         updateShotChart();
         const auto dosing = SmartDose.getUIState();
@@ -434,9 +443,11 @@ void DefaultUI::loopProfiles() {
         const auto favoritedIds = profileManager->getFavoritedProfiles();
         std::vector<String> ids;
         ids.reserve(favoritedIds.size() + 1);
-        ids.emplace_back(controller->getSettings().getSelectedProfile());
+        const String selectedId = controller->getSettings().getSelectedProfile();
+        if (selectedId != MANUAL_PROFILE_ID) // Manual has its own card
+            ids.emplace_back(selectedId);
         for (const auto &id : favoritedIds) {
-            if (std::find(ids.begin(), ids.end(), id) == ids.end())
+            if (id != MANUAL_PROFILE_ID && std::find(ids.begin(), ids.end(), id) == ids.end())
                 ids.emplace_back(id);
         }
         std::vector<Profile> profiles;
@@ -529,7 +540,7 @@ void DefaultUI::changeBrewScreenMode(BrewScreenState state) {
 }
 
 void DefaultUI::onProfileSwitch() {
-    currentProfileIdx = 0;
+    currentProfileIdx = controller->isManualSelected() ? MANUAL_PROFILE_IDX : 0;
     profileDetailsVisible = false;
     changeScreen(SCREEN_ID_NEW_PROFILE_SCREEN);
 }
@@ -544,7 +555,7 @@ void DefaultUI::onNextProfile() {
 }
 
 void DefaultUI::onPreviousProfile() {
-    if (currentProfileIdx > 0) {
+    if (currentProfileIdx > (pressureAvailable ? MANUAL_PROFILE_IDX : 0)) {
         currentProfileIdx--;
         profileDetailsVisible = false;
     }
@@ -558,7 +569,9 @@ void DefaultUI::onProfileDetailToggle() {
 
 void DefaultUI::onProfileSelect() {
     String id;
-    {
+    if (currentProfileIdx == MANUAL_PROFILE_IDX) {
+        id = MANUAL_PROFILE_ID;
+    } else {
         std::lock_guard<std::mutex> guard(profilesMutex);
         if (currentProfileIdx >= 0 && currentProfileIdx < static_cast<int>(favoritedProfileIds.size())) {
             id = favoritedProfileIds[currentProfileIdx];
@@ -789,6 +802,8 @@ void DefaultUI::updateState() {
     uiFlags.heating_flash(heatingFlash);
     uiFlags.temperature_stable(controller->getWarnings().isTemperatureStable());
     uiFlags.has_prev_profile(currentProfileIdx > 0);
+    uiFlags.manual_button_visible(currentProfileIdx == 0 && pressureAvailable);
+    uiFlags.manual_pad_touched(manualPad != nullptr && xy_pad_is_touched(manualPad));
     uiFlags.brew_confirm_visible(brewConfirmVisible);
     uiFlags.profile_details_visible(profileDetailsVisible);
     const bool chartMode = settings.getStatusDisplayMode() == STATUS_DISPLAY_CHART && pressureAvailable && isChartShot();
@@ -896,6 +911,7 @@ static void populateProfileInfo(ProfileInfoValue &info, const Profile &profile, 
     info.is_current(isCurrent);
     info.target_weight(profile.getTotalVolume());
     info.is_pro(profile.type == "pro");
+    info.is_manual(profile.id == MANUAL_PROFILE_ID);
     info.has_image(hasImage);
     info.image_loaded(imageLoaded);
 }
@@ -908,7 +924,12 @@ void DefaultUI::updateProfileInfo() {
     const auto imageLoaded = [this](const String &id) { return imageShown != nullptr && imageShownId == id; };
     bool populated = false;
     bool selectedHasImage = false;
-    {
+    if (currentProfileIdx == MANUAL_PROFILE_IDX) {
+        Profile manual{};
+        profileManager->loadProfile(MANUAL_PROFILE_ID, manual);
+        populateProfileInfo(previewProfileInfo, manual, controller->isManualSelected(), false, false);
+        populated = true;
+    } else {
         std::lock_guard<std::mutex> guard(profilesMutex);
         // The profile task always puts the selected profile first.
         selectedHasImage = !favoritedProfileIds.empty() && favoritedProfileIds[0] == selected.id && favoritedHasImage[0];
@@ -959,6 +980,8 @@ void DefaultUI::updateBrewProcess() {
     brewProcess.profile_target_weight(selected.getTotalVolume());
     brewProcess.boiler_target_temperature(controller->getTargetTemp());
     brewProcess.current_flow(controller->getCurrentPumpFlow());
+    brewProcess.manual_pressure(manualPressure);
+    brewProcess.manual_flow(manualFlow);
 
     // Hold the process lock across every deref below — the logic/AsyncTCP/BLE tasks delete
     // the process at any time (GM-147).
@@ -1334,6 +1357,49 @@ void DefaultUI::updateProfilePreview() {
         renderProfileChart(profile);
 }
 
+void DefaultUI::onManualPadChange(float flow, float pressure, void *userData) {
+    auto *ui = static_cast<DefaultUI *>(userData);
+    ui->manualFlow = flow;
+    ui->manualPressure = pressure;
+    ui->controller->setManualTarget(pressure, flow);
+    ui->rerender = true;
+}
+
+void DefaultUI::updateManualPad() {
+    if (objects.manual_pad == nullptr)
+        return;
+    if (manualPad == nullptr) {
+        const XYPadConfig config = {8.0f, 12.0f, 2.0f, 4, {54, 58, 346, 308}, &lv_font_montserrat_16}; // ml/s, bar
+        manualPad = xy_pad_create(objects.manual_pad, config, onManualPadChange, this);
+        applyManualPadColors();
+    }
+    unsigned long started = 0;
+    {
+        std::lock_guard<std::recursive_mutex> guard(controller->getProcessLock());
+        if (controller->isManualBrew())
+            started = static_cast<BrewProcess *>(controller->getProcess())->processStarted;
+    }
+    if (started == 0)
+        return;
+    if (started != manualPadStarted) {
+        manualPadStarted = started;
+        manualPressure = 0.0f;
+        manualFlow = 0.0f;
+        xy_pad_reset(manualPad);
+        uiFlags.manual_pad_touched(false);
+    }
+    xy_pad_set_measured_x(manualPad, controller->getCurrentPumpFlow());
+}
+
+void DefaultUI::applyManualPadColors() {
+    if (manualPad == nullptr)
+        return;
+    const uint32_t *theme = theme_colors[currentThemeMode >= 0 ? currentThemeMode : 0];
+    const auto color = [theme](int slot) { return lv_color_hex(theme[slot]); };
+    xy_pad_set_colors(manualPad,
+                      {color(2), color(7), color(0), color(1), color(3)}); // Progress, Pressure, NiceWhite, Dark, SemiDark
+}
+
 void DefaultUI::setupProfileChart(lv_obj_t *chart) {
     profileChart = chart;
     styleTrendChart(chart, PROFILE_CHART_POINTS);
@@ -1451,6 +1517,7 @@ void DefaultUI::applyTheme() {
         static const char *const THEME_NAMES[] = {"Dark", "Light", "AmoledDark"};
         eez_flow_set_theme(THEME_NAMES[currentThemeMode]);
         applyShotChartTheme();
+        applyManualPadColors();
         if (profileChart != nullptr) {
             for (int i = 0; i < 2; i++)
                 lv_chart_set_series_color(profileChart, profileSeries[i], lv_color_hex(PROFILE_COLORS[currentThemeMode][i]));

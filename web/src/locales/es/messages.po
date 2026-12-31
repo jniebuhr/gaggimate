@@ -5263,6 +5263,10 @@ msgstr "Iniciar prueba de presión"
 msgid "Start Ramp from"
 msgstr "Iniciar rampa desde"
 
+#: src/pages/Home/cards/ActionCard.jsx
+msgid "Start the manual shot on the display"
+msgstr "Inicia la extracción manual en la pantalla"
+
 #: src/pages/ShotAnalyzer/utils/columns.js
 msgid "Start Volumetric"
 msgstr "Iniciar volumétrico"

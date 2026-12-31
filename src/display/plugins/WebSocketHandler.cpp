@@ -238,7 +238,9 @@ void WebSocketHandler::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocke
                 } else if (msgType == "req:autotune-start") {
                     handleAutotuneStart(client->id(), doc);
                 } else if (msgType == "req:process:activate") {
-                    controller->activate(doc["ignoreWarnings"].as<bool>());
+                    // A manual shot is steered on the pad, so it only starts at the machine.
+                    if (controller->getMode() != MODE_BREW || !controller->isManualSelected())
+                        controller->activate(doc["ignoreWarnings"].as<bool>());
                 } else if (msgType == "req:brew:confirm:cancel") {
                     controller->cancelBrewConfirm();
                 } else if (msgType == "req:process:deactivate") {

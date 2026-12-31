@@ -515,7 +515,7 @@ components:
         required: [tp, warn]
 
     ProcessActivateRequest:
-      summary: Start the process for the current mode.
+      summary: Start the process for the current mode. Ignored for a manual brew, which only starts at the machine.
       payload:
         type: object
         properties:

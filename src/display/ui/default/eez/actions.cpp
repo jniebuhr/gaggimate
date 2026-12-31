@@ -262,6 +262,8 @@ void action_on_brew_cancel(lv_event_t *e) {
     controller.clear();
 }
 
+void action_on_manual_stop(lv_event_t *e) { controller.stopManualBrew(); }
+
 void action_on_standby(lv_event_t *e) { controller.activateStandby(); }
 
 void applyClickArea(lv_obj_t *obj, lv_coord_t size) {
@@ -294,8 +296,10 @@ void action_on_screen_load(lv_event_t *e) {
     applyClickArea(objects.select_profile_1, 30);
     applyClickArea(objects.previous_profile_1, 30);
     applyClickArea(objects.next_profile_1, 30);
-    applyClickArea(objects.obj47, 20); // profile image/details toggle
-    applyClickArea(objects.obj48, 20);
+    applyClickArea(objects.manual_profile_1, 30);
+    applyClickArea(objects.manual_stop_button, 15); // must not reach into the pad
+    applyClickArea(objects.profile_image_toggle, 20);
+    applyClickArea(objects.profile_details_toggle, 20);
     applyClickArea(objects.btn_brew_1, 15);
     applyClickArea(objects.btn_steam_1, 15);
     applyClickArea(objects.btn_water_1, 15);
@@ -315,6 +319,7 @@ void action_on_screen_load(lv_event_t *e) {
     applyClickArea(objects.grind_start_button, 25);
     applyClickArea(objects.profile_select_button, 25);
     applyClickArea(objects.settings_button, 25);
+    applyClickArea(objects.manual_profile_select_button, 15);
     applyClickArea(objects.up_duration_button, 15);
     applyClickArea(objects.down_duration_button, 15);
     applyClickArea(objects.up_weight_button, 15);

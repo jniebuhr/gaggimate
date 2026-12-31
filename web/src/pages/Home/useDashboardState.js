@@ -164,6 +164,7 @@ export function useDashboardState() {
     grindTargetVolume: s.grindTargetVolume,
     selectedProfile: s.selectedProfile,
     selectedProfileId: s.selectedProfileId,
+    isManual: s.selectedProfileId === 'manual',
     processInfo: p,
     tofDistance: s.tofDistance,
     warnings: s.warnings ?? [],
