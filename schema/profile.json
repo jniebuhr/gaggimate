@@ -74,6 +74,9 @@
       "minItems": 1,
       "description": "Ordered list of phases executed sequentially. Each phase's pump setpoints, duration, and stop conditions are defined in the item schema below. A profile with zero phases will crash at brew start (`BrewProcess` constructor calls `profile.phases.at(0)` — `src/display/core/process/BrewProcess.h:30`).",
       "items": { "$ref": "#/definitions/phase" }
+    },
+    "adaptive": {
+      "$ref": "#/definitions/adaptiveProfile"
     }
   },
   "definitions": {
@@ -145,6 +148,10 @@
           "type": "array",
           "description": "Stop conditions evaluated every 100 ms. Targets are OR-combined — the first target whose comparison fires ends the phase. Omit or leave empty to run the phase for its full `duration`.",
           "items": { "$ref": "#/definitions/target" }
+        },
+        "program": { "$ref": "#/definitions/brewProgram" },
+        "adaptive": {
+          "$ref": "#/definitions/adaptivePhase"
         }
       }
     },
@@ -181,6 +188,14 @@
           "type": "boolean",
           "default": false,
           "description": "If `true`, the ramp *starts from the measured value* (pressure or flow) at phase entry. If `false`, it starts from the previous phase's setpoint. Useful for smooth hand-off after preinfusion where the measured pressure may differ from the setpoint. The legacy schema declared this as `integer 0|1`; the parser reads it as a boolean via `.as<bool>()` (`src/display/models/profile.h:265`) — always write a JSON boolean."
+        },
+        "target": {
+          "type": "string",
+          "enum": [
+            "time",
+            "volumetric",
+            "pumped"
+          ]
         }
       },
       "required": ["type", "duration", "adaptive"]
@@ -298,6 +313,244 @@
           "description": "Threshold. Units depend on `type`: `volumetric` = grams, `ratio` = multiplier, `pressure` = bar, `flow` = ml/s, `pumped` = ml. For `volumetric` specifically, `value: 0` is treated as 'no target — run full duration'."
         }
       }
+    },
+    "brewExpression": {
+      "description": "Prefix expression. Firmware limits each output to 31 nodes and four nested operators.",
+      "oneOf": [
+        { "type": "number", "minimum": -10000, "maximum": 10000 },
+        { "enum": ["baseFlow", "pressureLimit", "temperature", "outflow", "pumpFlow", "pressure", "weight", "pumped", "retention", "phaseWeight", "phasePumped", "phaseSeconds", "shotSeconds", "firstDrop", "targetWeight", "targetShotSeconds"] },
+        {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": [{ "enum": ["+", "-", "*", "min", "max", "<", ">"] }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }]
+        },
+        {
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "items": [{ "const": "if" }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }, { "$ref": "#/definitions/brewExpression" }]
+        }
+      ]
+    },
+    "brewProgram": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "description": "Optional read-only expressions evaluated in adaptive mode. Flow, pressure limit and temperature may only lower their phase envelopes.",
+      "properties": {
+        "flow": { "$ref": "#/definitions/brewExpression" },
+        "pressureLimit": { "$ref": "#/definitions/brewExpression" },
+        "temperature": { "$ref": "#/definitions/brewExpression" },
+        "exitWhen": { "$ref": "#/definitions/brewExpression" }
+      }
+    },
+    "adaptiveProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "if": { "required": ["enabled", "mode"], "properties": { "enabled": { "const": true }, "mode": { "const": "drain" } } },
+      "then": { "required": ["pauseRetentionMl"], "properties": { "pauseRetentionMl": { "exclusiveMinimum": 0 } } },
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "mode": {
+          "enum": ["track", "drain"],
+          "default": "track",
+          "description": "Track target outflow or limit injection by drainage. Drain requires pauseRetentionMl > resumeRetentionMl."
+        },
+        "maxFlowCorrection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 0
+        },
+        "correctionSlewPerSecond": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "staleSampleMs": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 5000,
+          "default": 1500
+        },
+        "tailSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "default": 0
+        },
+        "pauseRetentionMl": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0
+        },
+        "resumeRetentionMl": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0
+        },
+        "pausePumpedMl": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500,
+          "default": 120
+        },
+        "targetShotSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 600,
+          "default": 0,
+          "description": "Track only. Aim for the final weight or ratio in this many seconds from shot start. Zero disables pacing. Must be below maxShotSeconds. Requires a pumping final brew phase with one positive >= weight or ratio and no fixed targetOutflow in brew phases. Firmware checks the final phase and cross-field limits."
+        },
+        "maxShotSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "default": 45
+        },
+        "interpolateTemperature": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "adaptivePhase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targetOutflow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 0
+        },
+        "outflowBelow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 0
+        },
+        "pressureBelow": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 16,
+          "default": -1
+        },
+        "minRetentionMl": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 100,
+          "default": -1
+        },
+        "maxRetentionMl": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 100,
+          "default": -1
+        },
+        "minimumDuration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120,
+          "default": 0
+        },
+        "holdDuration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 30,
+          "default": 0
+        },
+        "debounceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        },
+        "fallbackDuration": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300,
+          "default": 0
+        }
+      }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "adaptive"
+        ],
+        "properties": {
+          "adaptive": {
+            "required": [
+              "enabled"
+            ],
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": { "properties": { "adaptive": { "required": ["targetShotSeconds"], "properties": { "targetShotSeconds": { "exclusiveMinimum": 0 } } } } },
+            "then": {
+              "properties": {
+                "adaptive": { "properties": { "mode": { "const": "track" } } },
+                "phases": {
+                  "items": {
+                    "if": { "properties": { "phase": { "const": "brew" } } },
+                    "then": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "if": { "properties": { "adaptive": { "required": ["mode"], "properties": { "mode": { "const": "drain" } } } } },
+        "then": { "properties": { "phases": { "items": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } } } } },
+        "properties": {
+          "adaptive": {
+            "properties": {
+              "pausePumpedMl": {
+                "exclusiveMinimum": 0,
+                "maximum": 500
+              },
+              "maxShotSeconds": {
+                "exclusiveMinimum": 0,
+                "maximum": 600
+              },
+              "staleSampleMs": {
+                "minimum": 500,
+                "maximum": 5000
+              }
+            }
+          },
+          "phases": {
+            "items": {
+              "properties": {
+                "pump": {
+                  "type": "object",
+                  "properties": {
+                    "target": { "const": "flow" },
+                    "pressure": { "minimum": 0 },
+                    "flow": { "minimum": 0 }
+                  },
+                  "if": { "properties": { "flow": { "exclusiveMinimum": 0 } } },
+                  "then": { "properties": { "pressure": { "exclusiveMinimum": 0 } } }
+                }
+              },
+              "if": { "required": ["program"], "properties": { "program": { "required": ["flow"] } } },
+              "then": { "properties": { "adaptive": { "properties": { "targetOutflow": { "const": 0 } } } } }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

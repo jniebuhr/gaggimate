@@ -2,7 +2,8 @@ import { t } from '@lingui/core/macro';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mergeAnalyzerNotes, rebaseAnalyzerNotes } from '../services/analyzerNotesMerge';
 import { notesService } from '../services/NotesService';
-import { cleanName, detectDoseFromProfileName, getShotStorageKey } from '../utils/analyzerUtils';
+import { calculateRatio, hydrateLoadedShotNotes } from '../services/shotDoseNotes';
+import { cleanName, getShotStorageKey } from '../utils/analyzerUtils';
 
 let notesStateOriginCounter = 0;
 
@@ -63,36 +64,6 @@ export function getAnalyzerShotDisplayName(currentShot, currentShotName = '') {
   );
 }
 
-function calculateRatio(doseIn, doseOut) {
-  if (doseIn && doseOut && Number.parseFloat(doseIn) > 0 && Number.parseFloat(doseOut) > 0) {
-    return (Number.parseFloat(doseOut) / Number.parseFloat(doseIn)).toFixed(2);
-  }
-  return '';
-}
-
-function hydrateLoadedShotNotes({ loaded, currentShot }) {
-  const nextNotes = { ...loaded };
-  let autoSave = false;
-
-  if (!nextNotes.doseIn && currentShot.profile) {
-    const extractedDose = detectDoseFromProfileName(currentShot.profile);
-    if (extractedDose !== null) {
-      nextNotes.doseIn = String(extractedDose);
-      autoSave = true;
-    }
-  }
-
-  if (!nextNotes.doseOut && currentShot.volume) {
-    nextNotes.doseOut = currentShot.volume.toFixed(1);
-    autoSave = true;
-  }
-
-  if (nextNotes.doseIn && nextNotes.doseOut) {
-    nextNotes.ratio = calculateRatio(nextNotes.doseIn, nextNotes.doseOut);
-  }
-
-  return { nextNotes, autoSave };
-}
 
 function updateNotesValue(notes, field, value) {
   const updated = { ...notes, [field]: value };

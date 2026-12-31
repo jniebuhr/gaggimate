@@ -224,6 +224,7 @@ export function ProfileEdit() {
       )}
       {data?.type === 'pro' && (
         <ExtendedProfileForm
+          key={data.id ?? params.id}
           data={data}
           onChange={edit}
           onSave={onSave}

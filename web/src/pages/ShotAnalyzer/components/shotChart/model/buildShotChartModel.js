@@ -20,6 +20,7 @@ import {
 
 export function buildShotChartModel({
   shotData,
+  adaptiveSettings,
   results,
   visibility,
   colors,
@@ -35,7 +36,15 @@ export function buildShotChartModel({
     sampleTimesSec,
     cumulativeWaterTotalBySample,
   );
-  const series = buildSeries(samples);
+  const settings = shotData?.profile?.adaptive || shotData?.adaptive || adaptiveSettings || {};
+  const series = buildSeries(samples, settings);
+  if (!(settings.tailSeconds > 0)) series.predictedEndWeight = [];
+  // A missing cumulative counter can be reconstructed from flow, but never
+  // infer an empty basket from an absent water source.
+  if (!samples.some(sample => sample.wp > 0 || sample.fl > 0 || sample.f > 0)) {
+    series.retention = [];
+    series.retentionGuard = [];
+  }
   const {
     hasWeight,
     mainAxisMax,
@@ -44,7 +53,7 @@ export function buildShotChartModel({
     liquidResistanceAxisMax,
     tempAxisMin,
     tempAxisMax,
-  } = buildAxisRanges(series);
+  } = buildAxisRanges(series, visibility);
   const phaseLabelOverlays = [];
   const phaseBackgroundRanges = [];
   const extendedStartX = getExtendedRecordingStartX(samples, maxTime);

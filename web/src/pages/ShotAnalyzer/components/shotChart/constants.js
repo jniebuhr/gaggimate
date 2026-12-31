@@ -175,6 +175,10 @@ export const TOOLTIP_GROUP_BY_LABEL = {
 };
 
 export const VISIBILITY_KEY_BY_LABEL = {
+  'Scale outflow': 'actualOutflow',
+  'Retained water': 'retention',
+  'Estimated pause': 'retentionGuard',
+  'Predicted yield': 'predictedEndWeight',
   Phases: 'phaseNames',
   Stops: 'stops',
   Temp: 'temp',

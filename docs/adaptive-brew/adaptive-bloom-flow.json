@@ -1,0 +1,113 @@
+{
+  "type": "pro",
+  "description": "Illustrative 16 g in / 80 g out low-temperature Sey-style profile. Cup-weight targets are 6 g prewet, 62 g rapid-extraction handoff and 80 g finish.",
+  "temperature": 85,
+  "dose": 16,
+  "label": "Sey Style Low Temp 80g",
+  "adaptive": {
+    "enabled": true,
+    "mode": "track",
+    "maxFlowCorrection": 0.7,
+    "correctionSlewPerSecond": 0.3,
+    "staleSampleMs": 1500,
+    "tailSeconds": 1.5,
+    "pauseRetentionMl": 45,
+    "resumeRetentionMl": 35,
+    "pausePumpedMl": 150,
+    "maxShotSeconds": 35,
+    "interpolateTemperature": true
+  },
+  "phases": [
+    {
+      "name": "Prewet",
+      "phase": "preinfusion",
+      "valve": 1,
+      "duration": 7,
+      "temperature": 85,
+      "pump": {
+        "target": "flow",
+        "pressure": 3,
+        "flow": 2.8
+      },
+      "transition": {
+        "type": "ease-in",
+        "duration": 1,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 1.5,
+        "outflowBelow": 0.08,
+        "minimumDuration": 2,
+        "holdDuration": 0.4,
+        "fallbackDuration": 7
+      },
+      "targets": [
+        {
+          "type": "volumetric",
+          "operator": "gte",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "name": "Rapid extraction",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 20,
+      "temperature": 84,
+      "pump": {
+        "target": "flow",
+        "pressure": 9,
+        "flow": 4.5
+      },
+      "transition": {
+        "type": "ease-in-out",
+        "duration": 2,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 3.5,
+        "minimumDuration": 2,
+        "fallbackDuration": 20
+      },
+      "targets": [
+        {
+          "type": "volumetric",
+          "operator": "gte",
+          "value": 62
+        }
+      ]
+    },
+    {
+      "name": "Finish",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 8,
+      "temperature": 82,
+      "pump": {
+        "target": "flow",
+        "pressure": 7,
+        "flow": 2.8
+      },
+      "transition": {
+        "type": "linear",
+        "duration": 1,
+        "adaptive": false,
+        "target": "time"
+      },
+      "adaptive": {
+        "targetOutflow": 2.8,
+        "fallbackDuration": 8
+      },
+      "targets": [
+        {
+          "type": "volumetric",
+          "operator": "gte",
+          "value": 80
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "type": "pro",
+  "label": "Timed espresso 36g",
+  "description": "Aim for 36 g in 30 s including preinfusion. A restrictive puck may finish late or hit a limit.",
+  "temperature": 93,
+  "dose": 18,
+  "adaptive": {
+    "enabled": true,
+    "mode": "track",
+    "targetShotSeconds": 30,
+    "correctionSlewPerSecond": 1,
+    "staleSampleMs": 1500,
+    "pauseRetentionMl": 45,
+    "resumeRetentionMl": 35,
+    "pausePumpedMl": 120,
+    "maxShotSeconds": 45
+  },
+  "phases": [
+    {
+      "name": "Prewet",
+      "phase": "preinfusion",
+      "valve": 1,
+      "duration": 4,
+      "pump": { "target": "flow", "pressure": 3, "flow": 3 },
+      "transition": { "type": "instant", "duration": 0, "adaptive": false, "target": "time" },
+      "targets": []
+    },
+    {
+      "name": "Extraction",
+      "phase": "brew",
+      "valve": 1,
+      "duration": 42,
+      "pump": { "target": "flow", "pressure": 9, "flow": 4 },
+      "transition": { "type": "instant", "duration": 0, "adaptive": false, "target": "time" },
+      "targets": [{ "type": "volumetric", "operator": "gte", "value": 36 }]
+    }
+  ]
+}
