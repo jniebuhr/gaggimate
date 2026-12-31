@@ -7,6 +7,8 @@
 #include <display/core/Plugin.h>
 #include <display/core/utils.h>
 #include <display/models/shot_log_format.h>
+#include <display/util/PsramStlAllocator.h>
+#include <vector>
 
 constexpr size_t SHOT_HISTORY_INTERVAL = 100;
 constexpr size_t MIN_FREE_SPACE_BYTES = 500 * 1024;         // 500 KB reserved free space
@@ -78,7 +80,9 @@ class ShotHistoryPlugin : public Plugin {
     File currentFile;
     ShotLogHeader header{};
     uint32_t sampleCount = 0;
-    uint8_t ioBuffer[4096];
+    static constexpr size_t IO_BUFFER_SIZE = 4096;
+    // Sized in setup(): PSRAM is not available yet when this global object is constructed.
+    std::vector<uint8_t, PsramStlAllocator<uint8_t>> ioBuffer;
     size_t ioBufferPos = 0; // bytes used
 
     bool recording = false;
