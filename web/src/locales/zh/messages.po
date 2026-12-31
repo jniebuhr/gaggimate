@@ -1128,15 +1128,21 @@ msgstr "无法导入 {importName}：{importMessage}"
 msgid "Could not load release notes"
 msgstr "无法加载发行说明"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Could not load the current logo."
+msgstr "无法加载当前徽标。"
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "无法加载已保存的曲线。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/utils/standbyLogo.js
 msgid "Could not read this image."
 msgstr "无法读取此图片。"
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Could not remove image"
 msgstr "无法移除图片"
 
@@ -2579,6 +2585,10 @@ msgstr "无效的萃取数据：samples 数组为空"
 msgid "Invalid value for {field}: {valueError}"
 msgstr "{field} 的值无效：{valueError}"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Invert"
+msgstr "反色"
+
 #: src/app/AppSettings.jsx
 msgid "iOS only lets GaggiMate stay connected to your machines while the app is open. Notifications stop a few seconds after you switch to another app or lock your phone."
 msgstr "iOS 仅允许 GaggiMate 在应用打开时与咖啡机保持连接。切换到其他应用或锁屏几秒后，通知将停止。"
@@ -3682,6 +3692,10 @@ msgstr "插件"
 msgid "PNG, JPEG, WebP or BMP. GIFs are not supported. The image is cropped to a square and scaled to 300×300 pixels for the display."
 msgstr "PNG、JPEG、WebP 或 BMP。不支持 GIF。图片将被裁剪为正方形，并缩放为 300×300 像素用于显示屏。"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "PNG, JPEG, WebP or BMP. The logo is shown in one color that follows the display theme. Simple shapes on a transparent or plain background work best. Changes apply right away."
+msgstr "支持 PNG、JPEG、WebP 或 BMP。徽标以单色显示，颜色随显示屏主题变化。透明或纯色背景上的简单图形效果最佳。更改会立即生效。"
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"
@@ -4320,6 +4334,7 @@ msgid "Rendering PNG export..."
 msgstr "正在渲染 PNG 导出..."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Replace image"
 msgstr "更换图片"
 
@@ -4397,6 +4412,10 @@ msgstr "恢复默认"
 #: src/pages/SetupWizard/index.jsx
 msgid "Restart"
 msgstr "重启"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Restore default"
+msgstr "恢复默认"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Restore profile defaults"
@@ -5181,6 +5200,14 @@ msgstr "待机亮度 (0-16)"
 msgid "Standby Brightness Timeout"
 msgstr "待机亮度超时"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby logo"
+msgstr "待机徽标"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby Logo"
+msgstr "待机徽标"
+
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Standby Timeout"
 msgstr "待机超时"
@@ -5901,6 +5928,10 @@ msgstr "此功能可连接到 Home Assistant 或 MQTT 服务并推送当前状�
 msgid "This feature controls a Tasmota Plug to turn off your grinder after the target has been reached."
 msgstr "此功能可控制 Tasmota 插座，在达到目标后关闭磨豆机。"
 
+#: src/utils/standbyLogo.js
+msgid "This image is empty."
+msgstr "此图片为空。"
+
 #: src/utils/machineProfiles.js
 msgid "This profile includes settings outside machine configuration. Remove them from the profile before importing it."
 msgstr "此配置包含咖啡机配置以外的设置。请先将其从配置中移除，然后再导入。"
@@ -6037,6 +6068,7 @@ msgid "Trends"
 msgstr "趋势"
 
 #: src/app/ConnectionGate.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Try again"
 msgstr "重试"
 
@@ -6146,6 +6178,7 @@ msgid "Unsupported date expression. Use DD.MM.YYYY, optional HH:MM, or h-7d."
 msgstr "不支持的日期表达式。请使用 DD.MM.YYYY、可选的 HH:MM，或 h-7d。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Unsupported file type. Please use PNG, JPEG, WebP or BMP."
 msgstr "不支持的文件类型。请使用 PNG、JPEG、WebP 或 BMP。"
 
@@ -6215,6 +6248,7 @@ msgid "Upload"
 msgstr "上传"
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Upload failed"
 msgstr "上传失败"
 
@@ -6223,6 +6257,7 @@ msgid "Upload failed: {errorMessage}"
 msgstr "上传失败：{errorMessage}"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Upload image"
 msgstr "上传图片"
 

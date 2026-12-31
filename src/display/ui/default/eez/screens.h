@@ -139,7 +139,7 @@ typedef struct _objects_t {
     lv_obj_t *profile_dials_1__pressure_text;
     lv_obj_t *profile_dials_1__temp_text;
     lv_obj_t *profile_dials_1__temp_text_full;
-    lv_obj_t *obj3;
+    lv_obj_t *standby_logo;
     lv_obj_t *touch_icon;
     lv_obj_t *time;
     lv_obj_t *standby_icons;

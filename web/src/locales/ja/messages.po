@@ -1128,15 +1128,21 @@ msgstr "{importName} をインポートできませんでした: {importMessage}
 msgid "Could not load release notes"
 msgstr "リリースノートを読み込めませんでした"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Could not load the current logo."
+msgstr "現在のロゴを読み込めませんでした。"
+
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
 msgstr "保存済みのプロファイルを読み込めませんでした。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/utils/standbyLogo.js
 msgid "Could not read this image."
 msgstr "この画像を読み込めませんでした。"
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Could not remove image"
 msgstr "画像を削除できませんでした"
 
@@ -2579,6 +2585,10 @@ msgstr "無効なショットデータ: samples 配列が空です"
 msgid "Invalid value for {field}: {valueError}"
 msgstr "{field} の値が無効です: {valueError}"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Invert"
+msgstr "反転"
+
 #: src/app/AppSettings.jsx
 msgid "iOS only lets GaggiMate stay connected to your machines while the app is open. Notifications stop a few seconds after you switch to another app or lock your phone."
 msgstr "iOS では、アプリを開いている間しか GaggiMate がマシンとの接続を維持できません。別のアプリに切り替えたりスマートフォンをロックしたりすると、数秒後に通知が停止します。"
@@ -3682,6 +3692,10 @@ msgstr "プラグイン"
 msgid "PNG, JPEG, WebP or BMP. GIFs are not supported. The image is cropped to a square and scaled to 300×300 pixels for the display."
 msgstr "PNG、JPEG、WebP、BMP に対応しています。GIF には対応していません。画像は正方形に切り抜かれ、ディスプレイ用に 300×300 ピクセルに縮小されます。"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "PNG, JPEG, WebP or BMP. The logo is shown in one color that follows the display theme. Simple shapes on a transparent or plain background work best. Changes apply right away."
+msgstr "PNG、JPEG、WebP、BMP に対応しています。ロゴはディスプレイのテーマに合わせた単色で表示されます。透明または無地の背景にシンプルな形の画像が最適です。変更はすぐに反映されます。"
+
 #: src/pages/ProfileEdit/ExtendedPhase.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
 msgctxt "pump mode"
@@ -4320,6 +4334,7 @@ msgid "Rendering PNG export..."
 msgstr "PNG エクスポートをレンダリング中..."
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Replace image"
 msgstr "画像を置き換え"
 
@@ -4397,6 +4412,10 @@ msgstr "デフォルトに戻す"
 #: src/pages/SetupWizard/index.jsx
 msgid "Restart"
 msgstr "再起動"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Restore default"
+msgstr "デフォルトに戻す"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Restore profile defaults"
@@ -5181,6 +5200,14 @@ msgstr "スタンバイ時の輝度（0-16）"
 msgid "Standby Brightness Timeout"
 msgstr "スタンバイ輝度のタイムアウト"
 
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby logo"
+msgstr "スタンバイロゴ"
+
+#: src/pages/Settings/StandbyLogoUpload.jsx
+msgid "Standby Logo"
+msgstr "スタンバイロゴ"
+
 #: src/pages/Settings/tabs/GeneralTab.jsx
 msgid "Standby Timeout"
 msgstr "スタンバイまでの時間"
@@ -5901,6 +5928,10 @@ msgstr "この機能は Home Assistant または MQTT に接続し、現在の�
 msgid "This feature controls a Tasmota Plug to turn off your grinder after the target has been reached."
 msgstr "この機能は Tasmota プラグを制御し、目標に達した後にグラインダーをオフにします。"
 
+#: src/utils/standbyLogo.js
+msgid "This image is empty."
+msgstr "この画像は空です。"
+
 #: src/utils/machineProfiles.js
 msgid "This profile includes settings outside machine configuration. Remove them from the profile before importing it."
 msgstr "このプロファイルにはマシン設定以外の設定が含まれています。インポートする前にプロファイルから削除してください。"
@@ -6037,6 +6068,7 @@ msgid "Trends"
 msgstr "トレンド"
 
 #: src/app/ConnectionGate.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Try again"
 msgstr "再試行"
 
@@ -6146,6 +6178,7 @@ msgid "Unsupported date expression. Use DD.MM.YYYY, optional HH:MM, or h-7d."
 msgstr "サポートされていない日付式です。DD.MM.YYYY（HH:MM は任意）または h-7d を使用してください。"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Unsupported file type. Please use PNG, JPEG, WebP or BMP."
 msgstr "サポートされていないファイル形式です。PNG、JPEG、WebP、BMP を使用してください。"
 
@@ -6215,6 +6248,7 @@ msgid "Upload"
 msgstr "アップロード"
 
 #: src/utils/profileImage.js
+#: src/utils/standbyLogo.js
 msgid "Upload failed"
 msgstr "アップロードに失敗しました"
 
@@ -6223,6 +6257,7 @@ msgid "Upload failed: {errorMessage}"
 msgstr "アップロードに失敗しました: {errorMessage}"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
+#: src/pages/Settings/StandbyLogoUpload.jsx
 msgid "Upload image"
 msgstr "画像をアップロード"
 

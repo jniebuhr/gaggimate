@@ -1,6 +1,7 @@
 #ifndef DEFAULTUI_H
 #define DEFAULTUI_H
 
+#include <array>
 #include <atomic>
 #include <display/core/PluginManager.h>
 #include <display/core/ProfileManager.h>
@@ -9,6 +10,8 @@
 #include <display/models/profile.h>
 #include <display/ui/default/eez/screens.h>
 #include <display/ui/default/eez/structs.h>
+#include <esp_heap_caps.h>
+#include <memory>
 #include <mutex>
 
 class Controller;
@@ -179,6 +182,27 @@ class DefaultUI {
     uint8_t imageDscIndex = 0;
     uint8_t *imageShown = nullptr; // UI-only
     String imageShownId;
+
+    // Custom standby logo: same hand-over; no pixels means the built-in logo.
+    struct HeapCapsDeleter {
+        void operator()(uint8_t *pointer) const { heap_caps_free(pointer); }
+    };
+    struct StandbyLogo {
+        std::unique_ptr<uint8_t, HeapCapsDeleter> pixels;
+        lv_img_dsc_t image = {}; // points at pixels
+    };
+    static bool readStandbyLogo(StandbyLogo &logo); // false if reading failed and may work later
+    void loadStandbyLogo();
+    void updateStandbyLogo();
+    std::atomic<int> standbyLogoGeneration{0}; // bumped when a logo is uploaded or removed
+    int standbyLogoLoadedGeneration = 0;       // loader-only, like the retry state
+    int standbyLogoFailedReads = 0;
+    unsigned long standbyLogoLastRead = 0;
+    std::mutex standbyLogoMutex;
+    bool standbyLogoHasPending = false;
+    StandbyLogo standbyLogoPending;          // loader → UI
+    std::array<StandbyLogo, 2> standbyLogos; // UI-only, alternated so LVGL sees a new source
+    uint8_t standbyLogoIndex = 0;
     String getErrorMessage();
 
     void adjustDials(lv_obj_t *dials);

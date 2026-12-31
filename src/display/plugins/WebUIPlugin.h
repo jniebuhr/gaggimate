@@ -68,6 +68,10 @@ class WebUIPlugin : public Plugin {
     void handleProfileImage(AsyncWebServerRequest *request);
     void handleProfileImageBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total);
 
+    // Custom standby logo in LittleFS (pre-converted 8-bit alpha image from the web UI)
+    void handleStandbyLogo(AsyncWebServerRequest *request);
+    void handleStandbyLogoBody(AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index, size_t total);
+
     GitHubOTA *ota = nullptr;
     AsyncWebServer server;
     WebSocketHandler wsHandler;
@@ -89,6 +93,7 @@ class WebUIPlugin : public Plugin {
     String updateComponent = "";
 
     // One upload at a time; a new upload takes over a stale one whose client went away.
+    // Shared by the image uploads; only the most recent one is accepted
     AsyncWebServerRequest *imageUploadRequest = nullptr;
     File imageUploadFile;
     String imageUploadError;

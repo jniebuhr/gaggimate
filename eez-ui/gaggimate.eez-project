@@ -1155,7 +1155,7 @@
               "hiddenInEditor": false,
               "timeline": [],
               "eventHandlers": [],
-              "identifier": "",
+              "identifier": "standbyLogo",
               "leftUnit": "px",
               "topUnit": "px",
               "widthUnit": "content",

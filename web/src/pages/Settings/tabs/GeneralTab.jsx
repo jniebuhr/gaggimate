@@ -17,6 +17,7 @@ import {
   SettingsFormField,
   ToggleField,
 } from '../../../components/SettingsFormField.jsx';
+import { StandbyLogoUpload } from '../StandbyLogoUpload.jsx';
 
 const pressureAvailable = computed(() => machine.value.capabilities.pressure);
 const headless = computed(() => !!machine.value.capabilities.headless);
@@ -341,6 +342,9 @@ export function GeneralTab({
                   onChange={onChange('standbyBrightnessTimeout')}
                 />
               </InputGroupField>
+            </div>
+            <div className='mt-6'>
+              <StandbyLogoUpload themeMode={formData.themeMode} />
             </div>
           </div>
         </Section>

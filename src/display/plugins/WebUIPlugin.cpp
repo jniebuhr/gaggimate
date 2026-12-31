@@ -8,6 +8,7 @@
 #include <display/core/MachineProfiles.h>
 #include <display/core/ProfileImage.h>
 #include <display/core/ProfileManager.h>
+#include <display/core/StandbyLogo.h>
 #include <display/models/profile.h>
 #include <display/plugins/BLEScalePlugin.h>
 #include <display/plugins/ShotHistoryPlugin.h>
@@ -257,6 +258,11 @@ void WebUIPlugin::setupServer() {
         "/api/profiles/image", HTTP_ANY, [this](AsyncWebServerRequest *request) { handleProfileImage(request); }, nullptr,
         [this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
             handleProfileImageBody(request, data, len, index, total);
+        });
+    server.on(
+        "/api/standby-logo", HTTP_ANY, [this](AsyncWebServerRequest *request) { handleStandbyLogo(request); }, nullptr,
+        [this](AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index, size_t total) {
+            handleStandbyLogoBody(request, data, len, index, total);
         });
     // The web UI is embedded in firmware flash and served from the memory-mapped blob (see serveWebAsset). It is no
     // longer in LittleFS, so OTA never touches the partition holding profiles/shots. The catch-all onNotFound handles
@@ -1110,6 +1116,102 @@ void WebUIPlugin::handleProfileImage(AsyncWebServerRequest *request) {
         request->send(200, "application/json", "{}");
         return;
     }
+    default:
+        request->send(405);
+    }
+}
+
+// Checks what reached the storage before it replaces the current logo: close() hides write errors, and the header may
+// arrive split over chunks. Returns an error message, or an empty string.
+static String activateUploadedStandbyLogo(size_t expectedSize) {
+    String error;
+    uint32_t header = 0;
+    File file = LittleFS.open(standby_logo::TEMP_PATH, "r");
+    if (!file || file.size() != expectedSize || file.read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) != sizeof(header))
+        error = "Could not write to storage";
+    else if (!standby_logo::isValid(header, expectedSize))
+        error = "Invalid logo";
+    if (file)
+        file.close();
+    // LittleFS replaces an existing target atomically, so a power cut keeps either the old or the new logo.
+    if (error.isEmpty() && !LittleFS.rename(standby_logo::TEMP_PATH, standby_logo::PATH))
+        error = "Could not write to storage";
+    if (!error.isEmpty())
+        LittleFS.remove(standby_logo::TEMP_PATH);
+    return error;
+}
+
+void WebUIPlugin::handleStandbyLogoBody(AsyncWebServerRequest *request, const uint8_t *data, size_t len, size_t index,
+                                        size_t total) {
+    if (request->method() != HTTP_POST)
+        return;
+    if (index == 0) {
+        if (imageUploadFile)
+            imageUploadFile.close();
+        imageUploadRequest = request;
+        imageUploadError = "";
+        if (controller->isUpdating())
+            imageUploadError = "Update in progress";
+        else if (total <= standby_logo::HEADER_BYTES || total > standby_logo::MAX_FILE_BYTES)
+            imageUploadError = "Invalid logo";
+        else {
+            imageUploadFile = LittleFS.open(standby_logo::TEMP_PATH, FILE_WRITE);
+            if (!imageUploadFile)
+                imageUploadError = "Could not write to storage";
+        }
+    }
+    if (request != imageUploadRequest || !imageUploadError.isEmpty() || !imageUploadFile)
+        return;
+    if (imageUploadFile.write(data, len) != len) {
+        imageUploadError = "Could not write to storage";
+        imageUploadFile.close();
+        LittleFS.remove(standby_logo::TEMP_PATH);
+        return;
+    }
+    if (index + len == total) {
+        imageUploadFile.close();
+        imageUploadError = activateUploadedStandbyLogo(total);
+    }
+}
+
+void WebUIPlugin::handleStandbyLogo(AsyncWebServerRequest *request) {
+    if (controller->isUpdating()) {
+        request->send(503, "text/plain", "Update in progress");
+        return;
+    }
+    switch (request->method()) {
+    case HTTP_GET:
+        if (LittleFS.exists(standby_logo::PATH))
+            request->send(LittleFS, standby_logo::PATH, "application/octet-stream");
+        else
+            request->send(404, "text/plain", "No custom logo");
+        return;
+    case HTTP_DELETE:
+        if (LittleFS.exists(standby_logo::PATH) && !LittleFS.remove(standby_logo::PATH)) {
+            request->send(500, "text/plain", "Could not remove the logo");
+            return;
+        }
+        pluginManager->trigger("standby:logo:change");
+        request->send(200, "application/json", "{}");
+        return;
+    case HTTP_POST:
+        if (request != imageUploadRequest) {
+            request->send(400, "text/plain", "Invalid logo");
+            return;
+        }
+        imageUploadRequest = nullptr;
+        if (imageUploadFile) {
+            imageUploadFile.close(); // body ended short of Content-Length
+            LittleFS.remove(standby_logo::TEMP_PATH);
+            imageUploadError = "Incomplete upload";
+        }
+        if (!imageUploadError.isEmpty()) {
+            request->send(400, "text/plain", imageUploadError);
+            return;
+        }
+        pluginManager->trigger("standby:logo:change");
+        request->send(200, "application/json", "{}");
+        return;
     default:
         request->send(405);
     }
