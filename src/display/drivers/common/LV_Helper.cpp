@@ -9,6 +9,8 @@
  */
 #include "LV_Helper.h"
 
+#include <display/ui/utils/DisplayRotation.h>
+
 #if LV_VERSION_CHECK(9, 0, 0)
 #error "Currently not supported 9.x"
 #endif
@@ -20,9 +22,14 @@ static lv_color_t *buf = NULL;
 static lv_color_t *buf1 = NULL;
 
 /* Display flushing */
-static void disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p) {
+static void push(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p) {
     static_cast<Display *>(disp_drv->user_data)
         ->pushColors(area->x1, area->y1, area->x2 + 1, area->y2 + 1, reinterpret_cast<uint16_t *>(color_p));
+}
+
+static void disp_flush(lv_disp_drv_t *disp_drv, const lv_area_t *area, lv_color_t *color_p) {
+    if (!DisplayRotation::flush(disp_drv, area, color_p, push))
+        push(disp_drv, area, color_p);
     lv_disp_flush_ready(disp_drv);
 }
 
@@ -33,6 +40,7 @@ static void touchpad_read(lv_indev_drv_t *indev_driver, lv_indev_data_t *data) {
     if (touched) {
         data->point.x = x;
         data->point.y = y;
+        DisplayRotation::toLogical(data->point);
         data->state = LV_INDEV_STATE_PR;
         return;
     }

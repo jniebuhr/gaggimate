@@ -55,6 +55,8 @@ IDE (CLion/VSCode) it shows up under the `display-sim` environment as the
 
 - **SD card**: start with `GAGGIMATE_SIM_SD=1` to mount a simulated card backed by `sim_data/sdcard`
   (profile images, history on SD). Without it the sim behaves like a panel without a card.
+- **Display rotation**: the arrow keys turn the UI by 1° (with Shift: 10°), `r` resets it.
+  This changes the display rotation offset setting, just like the WebUI does.
 - **Bluetooth scale**: keys `3` (empty scale), `4` (empty dosing cup, 62.4 g), `5` / `6` (cup with 18.0 g / 20.5 g),
   `t` (tare) and `0` (scale off) drive a simulated scale, so weight-based features and Smart Dose can be tried.
 - **AP mode**: `--ap` clears the Wi-Fi credentials, so the display falls back to

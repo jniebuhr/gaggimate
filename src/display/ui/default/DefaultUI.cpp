@@ -15,6 +15,7 @@
 #include <cmath>
 #include <display/main.h>
 #include <display/plugins/SmartDosePlugin.h>
+#include <display/ui/utils/DisplayRotation.h>
 #include <display/ui/utils/effects.h>
 #include <esp32-hal-psram.h>
 #include <utility>
@@ -237,6 +238,7 @@ void DefaultUI::init() {
             changeScreen(screenForMode(mode));
     });
     pluginManager->on("settings:changed", [this](Event const &) {
+        rerender = true; // apply display settings (e.g. rotation) right away
         if (welcomeActive && controller->getSettings().isSetupDone())
             onWelcomeContinue();
     });
@@ -374,6 +376,7 @@ void DefaultUI::loop() {
         rerender = false;
         lastRender = now;
         applyTheme();
+        DisplayRotation::setAngle(controller->getSettings().getDisplayRotationOffset()); // no-op unless changed
         if (controller->isErrorState()) {
             changeScreen(SCREEN_ID_STANDBY_SCREEN);
         }
@@ -592,6 +595,7 @@ void DefaultUI::onVolumetricDelete() {
 
 void DefaultUI::setupPanel() {
     ui_init();
+    DisplayRotation::setAngle(controller->getSettings().getDisplayRotationOffset());
     gaugeSetpointsInside = controller->areGaugeSetpointsInside();
     applyGaugeSetpointStyle(gaugeSetpointsInside);
     setupState();

@@ -4,6 +4,7 @@
 #include <SD_MMC.h>
 #include <cstdlib>
 #include <display/main.h>
+#include <display/ui/utils/DisplayRotation.h>
 #include <lvgl.h>
 #include <vector>
 
@@ -32,16 +33,30 @@ static int s_mouseY = 0;
 static bool s_mousePressed = false;
 static bool s_quit = false;
 
-static void disp_flush(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_p) {
+static void push(lv_disp_drv_t *, const lv_area_t *area, lv_color_t *color_p) {
     SDL_Rect r{area->x1, area->y1, area->x2 - area->x1 + 1, area->y2 - area->y1 + 1};
     SDL_UpdateTexture(s_texture, &r, color_p, r.w * (int)sizeof(lv_color_t));
+}
+
+static void disp_flush(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_p) {
+    if (!DisplayRotation::flush(drv, area, color_p, push))
+        push(drv, area, color_p);
     lv_disp_flush_ready(drv);
+}
+
+// Stores the display rotation offset like the web UI does and applies it at once
+// (the UI would only pick the setting up at its next rerender).
+static void setDisplayRotation(int degrees) {
+    Settings &settings = controller.getSettings();
+    settings.setDisplayRotationOffset(degrees);
+    DisplayRotation::setAngle(settings.getDisplayRotationOffset());
 }
 
 static void mouse_read(lv_indev_drv_t *drv, lv_indev_data_t *data) {
     (void)drv;
     data->point.x = s_mouseX;
     data->point.y = s_mouseY;
+    DisplayRotation::toLogical(data->point);
     data->state = s_mousePressed ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
 }
 
@@ -136,6 +151,15 @@ void SdlDriver::pumpAndRender() {
                     break;
                 case SDLK_6:
                     g_simScaleTarget = SIM_CUP_WEIGHT + 20.5f;
+                    break;
+                case SDLK_LEFT: // display rotation offset: arrows ±1°, Shift+arrows ±10°, r resets
+                case SDLK_RIGHT: {
+                    const int step = (e.key.keysym.mod & KMOD_SHIFT) ? 10 : 1;
+                    setDisplayRotation(DisplayRotation::getAngle() + (e.key.keysym.sym == SDLK_RIGHT ? step : -step));
+                    break;
+                }
+                case SDLK_r:
+                    setDisplayRotation(0);
                     break;
                 default:
                     break;

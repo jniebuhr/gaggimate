@@ -350,6 +350,8 @@ class Settings {
     float getSteamPumpCutoff() const { return steamPumpCutoff.get(); }
     int getThemeMode() const { return themeMode.get(); }
     int getStatusDisplayMode() const { return statusDisplayMode.get(); } // STATUS_DISPLAY_*
+    // Degrees, clockwise
+    int getDisplayRotationOffset() const { return displayRotationOffset.get(); }
     int getHistoryIndex() const { return historyIndex.get(); }
 
     [[deprecated]]
@@ -478,6 +480,7 @@ class Settings {
     void setSteamPumpCutoff(float steam_pump_cutoff);
     void setThemeMode(int theme_mode);
     void setStatusDisplayMode(int status_display_mode);
+    void setDisplayRotationOffset(int degrees); // clamped to [MIN_DISPLAY_ROTATION_OFFSET, MAX_DISPLAY_ROTATION_OFFSET]
     void setHistoryIndex(int history_index);
     [[deprecated]]
     void setSunriseR(int sunrise_r);
@@ -627,6 +630,7 @@ class Settings {
     Property<int> wifiApTimeout{registry, "wifi_apt", DEFAULT_WIFI_AP_TIMEOUT_MS};
     Property<int> themeMode{registry, "theme", 0};
     Property<int> statusDisplayMode{registry, "sdm", STATUS_DISPLAY_PROGRESS};
+    Property<int> displayRotationOffset{registry, "disp_rot", 0};
 
     // Warning levels (WarningLevel)
     Property<int> warnWaterLevel{registry, "wl_water", WARNING_LEVEL_WARN};
