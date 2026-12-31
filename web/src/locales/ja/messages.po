@@ -3471,6 +3471,10 @@ msgstr "または毎"
 msgid "Other network…"
 msgstr "その他のネットワーク…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "その他のパラメーター"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "上詰め"
@@ -4767,6 +4771,10 @@ msgstr "プロファイルを選択すると値が入力されます。保存す
 msgid "Selecting calibration profile..."
 msgstr "キャリブレーションプロファイルを選択中..."
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "実際のマシン状態を送信"
+
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
 msgstr "サーバーエラー - API がこのデータ形式またはアカウントの種類に対応していない可能性があります"
@@ -5766,7 +5774,7 @@ msgstr "コントローラーがエラーを報告しました。"
 
 #: src/utils/pumpFlowCalibration.js
 msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
-msgstr ""
+msgstr "現在の係数「{raw}」は多項式モデルです。このツールで調整できるのは 2 つの値の形式（1 bar 時の流量、9 bar 時の流量）のみです。"
 
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."
@@ -6637,6 +6645,10 @@ msgstr "昨日"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "抽出量:"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "グラインダーに実際の状態を送信するか、マシンが常に準備完了であることを示す擬似的な状態を送信するかを選択できます。接続されたグラインダーは、マシンの準備が完了し、設定温度に達していないと挽きません。"
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

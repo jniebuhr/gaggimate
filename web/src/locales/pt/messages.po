@@ -126,7 +126,7 @@ msgstr "{scaleName} desconectada"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "{total, plural, one {# commit} other {# commits}}"
-msgstr ""
+msgstr "{total, plural, one {# commit} other {# commits}}"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "{totalFilteredItems, plural, one {Delete # shot} other {Delete # shots}}"
@@ -337,7 +337,7 @@ msgstr "Todas as métricas"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "All nightly changes"
-msgstr ""
+msgstr "Todas as alterações do Nightly"
 
 #: src/pages/ShotHistory/index.jsx
 msgid "All Shots"
@@ -1134,7 +1134,7 @@ msgstr "Não foi possível importar {importName}: {importMessage}"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Could not load release notes"
-msgstr ""
+msgstr "Não foi possível carregar as notas de versão"
 
 #: src/pages/ProfileEdit/ProfileImageUpload.jsx
 msgid "Could not load the saved profile."
@@ -1482,7 +1482,7 @@ msgstr "Desmarcar {itemName}"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Details"
-msgstr ""
+msgstr "Detalhes"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Detected board"
@@ -2257,6 +2257,13 @@ msgstr "gramas"
 msgid "grams per second"
 msgstr "gramas por segundo"
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Graphite"
+msgstr "Grafite"
+
 #: src/pages/ShotAnalyzer/components/shotDetails/ShotDetailsCard.jsx
 msgid "Grind"
 msgstr "Moagem"
@@ -2977,6 +2984,20 @@ msgctxt "column type"
 msgid "Min/Max"
 msgstr "Mín./Máx."
 
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Dark"
+msgstr "Minimalista escuro"
+
+#: src/app/AppSettings.jsx
+#: src/pages/Settings/tabs/GeneralTab.jsx
+#: src/utils/themeManager.js
+msgctxt "theme"
+msgid "Minimal Light"
+msgstr "Minimalista claro"
+
 #: src/pages/Settings/tabs/MachineTab.jsx
 msgid "Minimum Pump Power (0 - 1)"
 msgstr "Potência mínima da bomba (0 - 1)"
@@ -3178,7 +3199,7 @@ msgstr "Não há mais tipos disponíveis"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "No new commits since the installed version"
-msgstr ""
+msgstr "Nenhum commit novo desde a versão instalada"
 
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "No notes added"
@@ -3457,6 +3478,10 @@ msgstr "Ou a cada"
 #: src/pages/SetupWizard/WifiStep.jsx
 msgid "Other network…"
 msgstr "Outra rede…"
+
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "Outros parâmetros"
 
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
@@ -4243,7 +4268,7 @@ msgstr "Tempo relativo: <0>h</0> (agora), <1>h-7d</1> (há 7 dias)"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Release notes"
-msgstr ""
+msgstr "Notas de versão"
 
 #: src/components/MachineProfileControl.jsx
 msgid "Reload updated profile"
@@ -4754,6 +4779,10 @@ msgstr "Selecionar um perfil preenche os valores. Salve para aplicar. Escolha Pe
 msgid "Selecting calibration profile..."
 msgstr "Selecionando perfil de calibração..."
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "Enviar o status real da máquina"
+
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
 msgstr "Erro do servidor - a API pode não ser compatível com este formato de dados ou tipo de conta"
@@ -5020,7 +5049,7 @@ msgstr "Mostra os painéis da coluna de controle como cartões separados ou os a
 #. placeholder {0}: commits.length
 #: src/pages/Settings/PatchNotes.jsx
 msgid "showing the newest {0}"
-msgstr ""
+msgstr "mostrando os {0} mais recentes"
 
 #: src/pages/Statistics/components/StatisticsShotCompareSection.jsx
 msgid "Showing up to 100 latest shots. Refine with filters."
@@ -5054,7 +5083,7 @@ msgstr "Perfil simples"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Since the last update"
-msgstr ""
+msgstr "Desde a última atualização"
 
 #: src/pages/SetupWizard/MachineStep.jsx
 msgid "Single boiler"
@@ -5753,7 +5782,7 @@ msgstr "O controlador relatou um erro."
 
 #: src/utils/pumpFlowCalibration.js
 msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
-msgstr ""
+msgstr "Os coeficientes atuais \"{raw}\" são um modelo polinomial. Esta ferramenta ajusta apenas a forma de dois valores: fluxo a 1 bar, fluxo a 9 bar."
 
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."
@@ -5765,7 +5794,7 @@ msgstr "O arquivo não contém um objeto de configurações."
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "The firmware version is not known yet"
-msgstr ""
+msgstr "A versão do firmware ainda não é conhecida"
 
 #: src/pages/Home/BrewConfirmModal.jsx
 msgid "The following warnings are currently active:"
@@ -6343,7 +6372,7 @@ msgstr "VER"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "View on GitHub"
-msgstr ""
+msgstr "Ver no GitHub"
 
 #: src/pages/ProfileList/index.jsx
 msgid "View statistics for {label} profile"
@@ -6624,6 +6653,10 @@ msgstr "Ontem"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "Rendimento:"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "Você pode enviar ao moedor o status real ou um status simulado que indica que a máquina está sempre pronta. Um moedor conectado só mói se a máquina estiver pronta e na temperatura."
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

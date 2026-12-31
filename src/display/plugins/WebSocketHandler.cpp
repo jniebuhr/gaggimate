@@ -1,5 +1,4 @@
 #include "WebSocketHandler.h"
-#include <esp_timer.h>
 #include <algorithm>
 #include <display/core/Controller.h>
 #include <display/core/ProfileManager.h>
@@ -11,6 +10,7 @@
 #include <display/util/PsramStlAllocator.h>
 #include <display/util/PsramWsBuffer.h>
 #include <display/util/mathutils.h>
+#include <esp_timer.h>
 #include <string>
 #include <unordered_map>
 #include <vector>

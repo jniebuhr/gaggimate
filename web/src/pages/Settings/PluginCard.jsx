@@ -7,6 +7,7 @@ import { ApiServiceContext } from '../../services/ApiService.js';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useProfileList } from '../../services/hooks.js';
+import { ToggleField } from '../../components/SettingsFormField.jsx';
 
 const MAHLKONIG_MIN_RECIPES = 4;
 
@@ -431,6 +432,21 @@ export function PluginCard({
               </div>
             </div>
             <MahlkonigRecipeProfiles formData={formData} onChange={onChange} />
+            <fieldset className='mb-4'>
+              <ToggleField
+                label={t`Send real machine status`}
+                htmlFor='mahlkonigRealStatus'
+                checked={!!formData.mahlkonigRealStatus}
+                onChange={onChange('mahlkonigRealStatus')}
+              />
+            </fieldset>
+            <p className='mt-2 text-sm opacity-70'>
+              <Trans>
+                You can opt to send the real status to the grinder or send a fake status to signal
+                the machine is always ready. A connected grinder will not grind unless the machine
+                is ready and at temperature.
+              </Trans>
+            </p>
             <div className='text-xs opacity-50'>
               <Trans>
                 GaggiMate is not affiliated with, endorsed by or supported by Mahlkönig or its

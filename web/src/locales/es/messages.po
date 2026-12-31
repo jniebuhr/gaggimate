@@ -3471,6 +3471,10 @@ msgstr "O cada"
 msgid "Other network…"
 msgstr "Otra red…"
 
+#: src/pages/Settings/tabs/MachineTab.jsx
+msgid "Other Parameters"
+msgstr "Otros parámetros"
+
 #: src/pages/DashboardSettings/index.jsx
 msgid "Pack to top"
 msgstr "Agrupar arriba"
@@ -4767,6 +4771,10 @@ msgstr "Al seleccionar un perfil se rellenan los valores. Guarda para aplicarlos
 msgid "Selecting calibration profile..."
 msgstr "Seleccionando perfil de calibración..."
 
+#: src/pages/Settings/PluginCard.jsx
+msgid "Send real machine status"
+msgstr "Enviar el estado real de la máquina"
+
 #: src/services/VisualizerService.js
 msgid "Server error - the API may not support this data format or account type"
 msgstr "Error del servidor: puede que la API no admita este formato de datos o tipo de cuenta"
@@ -5766,7 +5774,7 @@ msgstr "El controlador ha informado de un error."
 
 #: src/utils/pumpFlowCalibration.js
 msgid "The current coefficients \"{raw}\" are a polynomial model. This tool only adjusts the two-value form: flow at 1 bar, flow at 9 bar."
-msgstr ""
+msgstr "Los coeficientes actuales \"{raw}\" son un modelo polinómico. Esta herramienta solo ajusta la forma de dos valores: flujo a 1 bar, flujo a 9 bar."
 
 #: src/pages/Settings/index.jsx
 msgid "The file contains no known settings."
@@ -6637,6 +6645,10 @@ msgstr "Ayer"
 #: src/components/VisualizerUploadModal.jsx
 msgid "Yield:"
 msgstr "Rendimiento:"
+
+#: src/pages/Settings/PluginCard.jsx
+msgid "You can opt to send the real status to the grinder or send a fake status to signal the machine is always ready. A connected grinder will not grind unless the machine is ready and at temperature."
+msgstr "Puedes enviar al molino el estado real o un estado simulado que indique que la máquina siempre está lista. Un molino conectado solo muele si la máquina está lista y a temperatura."
 
 #: src/pages/SetupWizard/index.jsx
 msgid "You can run this wizard again any time from Settings → System."

@@ -7,9 +7,9 @@
 #include <cerrno>
 #include <cstdint>
 #include <fstream>
+#include <string>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <string>
 
 typedef uint32_t nvs_handle_t;
 typedef enum { NVS_READONLY, NVS_READWRITE } nvs_open_mode_t;

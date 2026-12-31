@@ -126,6 +126,7 @@ void MahlkonigPlugin::handleIdentity(AsyncWebServerRequest *request) {
 
 void MahlkonigPlugin::handleStatus(AsyncWebServerRequest *request) {
     const int mode = controller->getMode();
+    const bool realStatus = controller->getSettings().isMahlkonigRealStatus();
     const SystemState state = controller->getSystemState();
     // Outside brew mode the boiler may sit at steam/water temp; the grinder only cares about the brew setpoint
     const float setTemp =
@@ -158,6 +159,8 @@ void MahlkonigPlugin::handleStatus(AsyncWebServerRequest *request) {
             extraction = gbs::SHOT_ACTIVE;
             break;
         case Phase::IDLE:
+            if (!realStatus)
+                break;
             if (state == SYSTEM_ERROR || state == SYSTEM_PROTOCOL_MISMATCH)
                 status = gbs::MachineState::Error;
             else if (state == SYSTEM_UPDATING || state == SYSTEM_AUTOTUNING)
@@ -172,10 +175,11 @@ void MahlkonigPlugin::handleStatus(AsyncWebServerRequest *request) {
     doc["REAL_EXTRACTION_TIME_MS"] = timeMs;
     doc["PU_SENS_FLOW_METER_VOLUME"] = volume;
     doc["BG_SET_TEMP"] = setTemp;
-    doc["BG_SENS_TEMP"] = controller->getCurrentTemp();
-    // Same condition as GaggiMate's own water warning; without a level sensor the tank counts as full
+    // Fakes the sense temp if necessary. The grinder will not grind when the machine is not at temp...
+    doc["BG_SENS_TEMP"] = realStatus ? controller->getCurrentTemp() : setTemp;
+    // Same condition as the water warning, only active when real status is on
     const bool tankEmpty = controller->getSystemInfo().capabilities.tof && controller->isLowWaterLevel();
-    doc["TANK_LEVEL"] = tankEmpty ? gbs::WATER_EMPTY : gbs::WATER_OK;
+    doc["TANK_LEVEL"] = tankEmpty && realStatus ? gbs::WATER_EMPTY : gbs::WATER_OK;
     doc["script"] = "";
     doc["TIMESTAMP"] = "";
     doc["MA_EXTRACTION_STATUS"] = extraction;

@@ -262,6 +262,8 @@ void Settings::setMahlkonigActive(bool mahlkonig_active) { mahlkonigActive.set(m
 
 void Settings::setMahlkonigRecipeProfiles(String profiles) { mahlkonigRecipeProfiles.set(profiles); }
 
+void Settings::setMahlkonigRealStatus(bool mahlkonig_real_status) { mahlkonigRealStatus.set(mahlkonig_real_status); }
+
 void Settings::setSmartGrindIp(String smart_grind_ip) { smartGrindIp.set(smart_grind_ip); }
 
 void Settings::setSmartGrindMode(int smart_grind_mode) { smartGrindMode.set(smart_grind_mode); }
