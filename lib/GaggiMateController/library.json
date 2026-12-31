@@ -13,13 +13,13 @@
   "platforms": ["esp32"],
   "dependencies": {
     "NanoPbComm": "file://lib/NanoPbComm",
-    "nanopb/Nanopb": "^0.4.9",
+    "nanopb/Nanopb": "^0.4.93",
     "overrides": "file://lib/overrides",
     "h2zero/NimBLE-Arduino": "^1.4.0",
-    "robtillaart/MAX31855": "^0.6.1",
-    "bblanchon/ArduinoJson": "^7.2.1",
-    "PSM": "https://github.com/gaggimate/PSM.Library.git",
-    "robtillaart/ADS1X15": "^0.5.2",
+    "robtillaart/MAX31855": "^0.6.2",
+    "bblanchon/ArduinoJson": "^7.4.3",
+    "PSM": "https://github.com/gaggimate/PSM.Library.git#ae3718cb72392ea5781fce6fe4c7cf3aa288f363",
+    "robtillaart/ADS1X15": "^0.6.2",
     "Wire": "*",
     "NayrodPID": "file://lib/NayrodPID",
     "lewisxhe/SensorLib": "0.2.6"
