@@ -55,7 +55,7 @@ class BrewProcess : public Process {
 
     unsigned long getTotalDuration() const { return profile.getTotalDuration() * 1000L; }
 
-    unsigned long getPhaseDuration() const { return static_cast<long>(currentPhase.duration) * 1000L; }
+    unsigned long getPhaseDuration() const { return static_cast<unsigned long>(currentPhase.duration * 1000.0f + 0.5f); }
 
     // Live targets from the manual pad. As in a profile, a limit of 0 means unlimited, so the target is the value above 0.
     void setManualTarget(float pressure, float flow) {
