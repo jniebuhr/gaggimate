@@ -153,6 +153,7 @@ export function startCalibrationShot(
   let activated = false;
   let own = false; // the machine reported this run's process active
   let lastOwnAt = null; // ... and when it last did
+  let lastOwnElapsed = null; // ... with this elapsed time (ms)
   let ended = false; // ... and then no longer
   let other = false; // the machine reported another process active
   let stopSent = false;
@@ -260,10 +261,11 @@ export function startCalibrationShot(
         // State-only frames carry no process key; only telemetry frames say whether it's active.
         let seen = processInFrame(m, profile);
         if (seen === null) return;
-        if (seen === 'own' && (ended || startedAfterOwn(m.process))) seen = 'other';
+        if (seen === 'own' && (ended || restarted(m.process))) seen = 'other';
         if (seen === 'own') {
           own = true;
           lastOwnAt = Date.now();
+          lastOwnElapsed = m.process.e;
           if (stopRequested) sendStop();
           return;
         }
@@ -378,6 +380,9 @@ export function startCalibrationShot(
     return stopRequested ? { stopped: true, shot: null } : { stopped: false, shot };
   };
 
+  // A run's elapsed time only grows. Unlike the clock, this holds for a report that arrives late.
+  const restarted = process => lastOwnElapsed !== null && process.e < lastOwnElapsed;
+
   // The machine's first report of its process: it sends one every 500 ms while connected, after the mode and the selected
   // profile. The app's status from before a lost connection says nothing about what runs now.
   const nextReport = () =>
@@ -406,7 +411,11 @@ export function startCalibrationShot(
     // A failed wait (timeout, lost connection) may leave the pump running.
     let mayRun = activated && !ended;
     if (resumed) {
-      if (seen === 'own' && (!mayRun || startedAfterOwn(status.process))) seen = 'other';
+      if (
+        seen === 'own' &&
+        (!mayRun || restarted(status.process) || startedAfterOwn(status.process))
+      )
+        seen = 'other';
       mayRun = seen === 'own';
       // Known from here on, also to a later try and to the messages about what is still waiting.
       if (!mayRun) ended = true;

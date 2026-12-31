@@ -797,6 +797,27 @@ test('a later run of the same profile is not taken for this one', async () => {
   assert.ok(!api.types().includes(`mode ${MODE_STANDBY}`));
 });
 
+test('a report that arrives late is still of this run', async t => {
+  const run = startCalibrationShot(api, { profile, record: false, log: () => {} });
+  await until(() => activated(api));
+  api.status({ ...own, e: 1000 });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 10_000 });
+  api.status({ ...own, e: 1500 });
+  run.stop();
+  assert.ok(api.types().includes('req:process:deactivate'));
+  api.status(null);
+  assert.equal((await run.done).leftToOther, false);
+});
+
+test('a report with less elapsed time is of another run', async () => {
+  const run = startCalibrationShot(api, { profile, record: false, log: () => {} });
+  await until(() => activated(api));
+  api.status({ ...own, e: 1500 });
+  api.status({ ...own, e: 200 });
+  assert.equal((await run.done).leftToOther, true);
+  assert.ok(!api.types().includes('req:process:deactivate'));
+});
+
 test('a Stop pressed while the shot is saved gives no shot', async () => {
   const { run } = recordedRun();
   await until(() => activated(api));
