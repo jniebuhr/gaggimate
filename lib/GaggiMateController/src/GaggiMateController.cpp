@@ -11,6 +11,7 @@
 #include <peripherals/NtcThermistor.h>
 #include <utility>
 
+constexpr uint32_t ADDON_PRESSURE_DIMMER = 1;
 constexpr uint32_t ADDON_GEARPUMP = 7;
 constexpr uint32_t ADDON_HW_SCALE = 8;
 
@@ -50,7 +51,9 @@ void GaggiMateController::setup() {
             _config.maxCsPin, _config.maxMisoPin, _config.maxSckPin, [this](float temperature) { /* noop */ },
             [this]() { thermalRunawayShutdown(); });
     }
-    if (_config.capabilites.pressure || _config.capabilites.dualBoiler) {
+    if (pressureDimmerAddon) {
+        pressureSensor = std::make_unique<PressureSensor>(pressureDimmerAddon.get(), _config.pressureControlRate);
+    } else if (_config.capabilites.pressure || _config.capabilites.dualBoiler) {
         adc = std::make_unique<ADSAdc>(_config.pressureSda, _config.pressureScl, _config.adcRates,
                                        gearpumpAddon ? gearpumpAddon->sharedBusMutex() : nullptr);
         pressureSensor = std::make_unique<PressureSensor>(this->adc.get(), _config.pressureControlRate);
@@ -100,7 +103,12 @@ void GaggiMateController::setup() {
         alt = std::make_unique<SimpleRelay>(_config.altPin, _config.altOn);
     }
     valve = std::make_unique<SimpleRelay>(_config.valvePin, _config.valveOn);
-    if (_config.capabilites.dimming) {
+    if (pressureDimmerAddon) {
+        // The pump hangs on the addon; keep the onboard output off.
+        digitalWrite(_config.pumpPin, !_config.pumpOn);
+        pinMode(_config.pumpPin, OUTPUT);
+        pump = std::make_unique<DimmedPump>(pressureDimmerAddon.get(), pressureSensor.get(), _config.pressureControlRate);
+    } else if (_config.capabilites.dimming) {
         pump = std::make_unique<DimmedPump>(_config.pumpPin, _config.pumpSensePin, pressureSensor.get(),
                                             _config.pressureControlRate);
     } else {
@@ -171,6 +179,9 @@ void GaggiMateController::setup() {
         capabilities.addons[capabilities.addons_count].type = type;
         capabilities.addons_count++;
     };
+    if (this->pressureDimmerAddon != nullptr) {
+        addAddon(ADDON_PRESSURE_DIMMER);
+    }
     if (this->gearpumpAddon != nullptr) {
         addAddon(ADDON_GEARPUMP);
     }
@@ -199,7 +210,10 @@ void GaggiMateController::setup() {
     }
     if (_config.capabilites.pressure || _config.capabilites.dualBoiler) {
         pressureSensor->setup();
-        this->adc->setup();
+        if (pressureDimmerAddon)
+            pressureDimmerAddon->setup();
+        else
+            this->adc->setup();
         _comms.onPressureScale([this](float scale) { this->pressureSensor->setScale(scale); });
     }
     _comms.onLedControl(
@@ -442,6 +456,8 @@ void GaggiMateController::loop() {
         sendSensorData();
         lastSensorSend = now;
     }
+    if (pressureDimmerAddon)
+        pressureDimmerAddon->report();
     if (_config.capabilites.ledControls && now - lastLedHealthCheck >= LED_HEALTH_CHECK_INTERVAL_MS) {
         lastLedHealthCheck = now;
         ledController->healthCheck();
@@ -522,13 +538,23 @@ void GaggiMateController::detectAddon() {
         bus.beginTransmission(addr);
         if (bus.endTransmission() == 0) {
             ESP_LOGI(LOG_TAG, "Found an extension at address 0x%X", addr);
+            if (addr == 0x20 && !_config.capabilites.pressure && !_config.capabilites.dimming &&
+                !_config.capabilites.dualBoiler) {
+                ESP_LOGI(LOG_TAG, "Identified addon as Pressure + Dimmer Addon");
+                pressureDimmerAddon =
+                    std::make_unique<PressureDimmerAddon>(addr, _config.ext3Pin, _config.ext2Pin, _config.ext1Pin, bus);
+                _config.capabilites.pressure = true;
+                _config.capabilites.dimming = true;
+            }
             if (addr == 0x26) {
                 ESP_LOGI(LOG_TAG, "Identified addon as Gearpump Addon");
-                gearpumpAddon =
-                    std::make_unique<GearpumpAddon>(addr, _config.ext3Pin, _config.ext2Pin, _config.ext1Pin, bus, sharedAdcBus);
+                gearpumpAddon = std::make_unique<GearpumpAddon>(addr, _config.ext3Pin, _config.ext2Pin, _config.ext1Pin, bus,
+                                                                sharedAdcBus || pressureDimmerAddon != nullptr);
             }
         }
     }
+    if (pressureDimmerAddon && gearpumpAddon)
+        pressureDimmerAddon->setBusMutex(gearpumpAddon->sharedBusMutex());
 }
 
 void GaggiMateController::handlePing() {

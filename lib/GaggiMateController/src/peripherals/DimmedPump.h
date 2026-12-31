@@ -5,12 +5,15 @@
 #include "PressureSensor.h"
 #include "Pump.h"
 #include <Arduino.h>
+#include <memory>
+#include <peripherals/addons/PressureDimmerAddon.h>
 
 class DimmedPump : public Pump {
   public:
     enum class ControlMode { POWER, PRESSURE, FLOW };
 
     DimmedPump(uint8_t ssr_pin, uint8_t sense_pin, PressureSensor *pressureSensor, PressureControlRate controlRate);
+    DimmedPump(PressureDimmerAddon *dimmer, PressureSensor *pressureSensor, PressureControlRate controlRate);
     ~DimmedPump() = default;
 
     void setup() override;
@@ -43,9 +46,8 @@ class DimmedPump : public Pump {
     void setMinPower(float minPower);
 
   private:
-    uint8_t _ssr_pin;
-    uint8_t _sense_pin;
-    PSM _psm;
+    std::unique_ptr<PSM> _psm;              // onboard dimmer
+    PressureDimmerAddon *_dimmer = nullptr; // replaces the onboard dimmer when set
     PressureSensor *_pressureSensor;
     const PressureControlRate _controlRate;
     PressureController _pressureController;
@@ -72,6 +74,7 @@ class DimmedPump : public Pump {
     static constexpr float MAX_PRESSURE = 15.0f;
     static constexpr float MAX_FREQ = 60.0f;
 
+    void setOutput(int power);
     void updatePower(bool freshPressure, float sampleTime, float elapsed);
     int64_t _lastUpdateUs = 0;
     void onPressureUpdate(float pressure);

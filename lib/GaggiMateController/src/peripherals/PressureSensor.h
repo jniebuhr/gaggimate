@@ -1,7 +1,7 @@
 #ifndef PRESSURESENSOR_H
 #define PRESSURESENSOR_H
 
-#include "ADSAdc.h"
+#include "Adc.h"
 #include "PressureTiming.h"
 #include "TwoStateKalmanFilter/TwoStateKalmanFilter.h"
 #include <Arduino.h>
@@ -14,7 +14,7 @@ constexpr int SENSOR_READ_INTERVAL_MS = 100;
 
 class PressureSensor {
   public:
-    PressureSensor(ADSAdc *adc, PressureControlRate controlRate, float pressure_scale = 16.0f, float voltage_floor = 0.5,
+    PressureSensor(Adc *adc, PressureControlRate controlRate, float pressure_scale = 16.0f, float voltage_floor = 0.5,
                    float voltage_ceil = 4.5, uint8_t channel = 0);
     ~PressureSensor() = default;
 
@@ -40,7 +40,7 @@ class PressureSensor {
     float _pressure_scale;
     float _pressure_step;
     int16_t _adc_floor;
-    ADSAdc *_adc = nullptr;
+    Adc *_adc = nullptr;
     uint8_t _channel;
     TwoStateKalmanFilter _filter;
 };
