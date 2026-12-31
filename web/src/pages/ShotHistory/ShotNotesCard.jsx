@@ -26,6 +26,7 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
   const storedNotes = useRef(notes);
 
   const [loading, setLoading] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
 
@@ -131,12 +132,14 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
 
   const saveNotes = async () => {
     setLoading(true);
+    setSaveFailed(false);
     try {
-      await apiService.request({
+      const response = await apiService.request({
         tp: 'req:history:notes:save',
         id: shot.id,
         notes,
       });
+      if (response.error) throw new Error(response.error);
       storedNotes.current = notes;
       setIsEditing(false);
       if (onNotesUpdate) {
@@ -144,6 +147,7 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
       }
     } catch (error) {
       console.error('Failed to save notes:', error);
+      setSaveFailed(true);
     } finally {
       setLoading(false);
     }
@@ -151,6 +155,7 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
 
   const cancelEdit = () => {
     setNotes(storedNotes.current);
+    setSaveFailed(false);
     setIsEditing(false);
   };
 
@@ -245,6 +250,12 @@ export default function ShotNotesCard({ shot, onNotesUpdate, onNotesLoaded }) {
           </div>
         )}
       </div>
+
+      {saveFailed && (
+        <div role='alert' className='alert alert-error mb-4 text-sm'>
+          <Trans>Saving failed</Trans>
+        </div>
+      )}
 
       <div className='grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4'>
         {/* Rating */}

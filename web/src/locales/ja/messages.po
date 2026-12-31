@@ -4582,6 +4582,7 @@ msgstr "キャリブレーションプロファイルを保存中..."
 
 #: src/pages/SetupWizard/index.jsx
 #: src/pages/SetupWizard/MachineStep.jsx
+#: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Saving failed"
 msgstr "保存に失敗しました"
 

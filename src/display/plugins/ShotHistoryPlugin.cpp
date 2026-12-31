@@ -631,7 +631,10 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
         auto id = request["id"].as<String>();
         JsonDocument notes; // explicit document: variant->const JsonDocument& is ambiguous on clang
         notes.set(request["notes"]);
-        saveNotes(id, notes);
+        if (!saveNotes(id, notes)) {
+            response["error"] = "Save failed";
+            return;
+        }
 
         // Update rating and volume in index
         uint8_t rating = notes["rating"].as<uint8_t>();
@@ -656,14 +659,18 @@ void ShotHistoryPlugin::handleRequest(JsonDocument &request, JsonDocument &respo
     }
 }
 
-void ShotHistoryPlugin::saveNotes(const String &id, const JsonDocument &notes) {
+bool ShotHistoryPlugin::saveNotes(const String &id, const JsonDocument &notes) {
     File file = fs->open(resolveNotesPath(id.toInt()), FILE_WRITE);
+    bool saved = false;
     if (file) {
         String notesStr;
         serializeJson(notes, notesStr);
-        file.print(notesStr);
+        saved = file.print(notesStr) == notesStr.length();
         file.close();
     }
+    if (!saved)
+        ESP_LOGE("ShotHistoryPlugin", "Could not save the notes of shot %s", id.c_str());
+    return saved;
 }
 
 void ShotHistoryPlugin::loadNotes(const String &id, JsonDocument &notes) {

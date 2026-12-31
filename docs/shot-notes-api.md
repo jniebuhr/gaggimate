@@ -80,6 +80,8 @@ Requests carry a `rid` that is echoed in the response. Shot ids may be sent padd
 
 The notes object replaces the stored file. The firmware also updates the shot index: `rating` becomes the
 index rating, and a non-empty `doseOut` overrides the recorded volume.
+If the notes file cannot be written, the response carries `"error": "Save failed"` and the index is left
+untouched.
 
 ### Delete a shot
 
