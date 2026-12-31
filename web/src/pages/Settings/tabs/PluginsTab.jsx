@@ -1,4 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
+import { machine } from '../../../services/ApiService.js';
+import { McpSection } from './McpSection.jsx';
 import { PluginCard } from '../PluginCard.jsx';
 import Section from '../../../components/Card.jsx';
 
@@ -28,7 +30,9 @@ export function PluginsTab({
         removeAutoWakeupSchedule={removeAutoWakeupSchedule}
         updateAutoWakeupTime={updateAutoWakeupTime}
         updateAutoWakeupDay={updateAutoWakeupDay}
-      />
+      >
+        {!machine.value.capabilities.headless && <McpSection disabled={settingsDisabled} />}
+      </PluginCard>
     </Section>
   );
 }

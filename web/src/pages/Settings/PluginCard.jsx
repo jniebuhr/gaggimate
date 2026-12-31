@@ -191,6 +191,7 @@ function BoilerRefillSettings({ formData, onChange }) {
 }
 
 export function PluginCard({
+  children,
   formData,
   onChange,
   onSmartDoseSaved,
@@ -376,6 +377,8 @@ export function PluginCard({
           </div>
         )}
       </div>
+
+      {children}
 
       <div className='bg-base-200 rounded-lg p-4'>
         <div className='flex items-center justify-between'>
