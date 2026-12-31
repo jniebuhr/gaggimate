@@ -8,6 +8,8 @@ void ButtonHandler::setConfig(const Config &cfg) {
 void ButtonHandler::onRawState(uint8_t index, bool pressed, unsigned long now) {
     if (index >= BUTTON_COUNT)
         return;
+    if (takeLinkUpState(index, pressed, now))
+        return;
     std::vector<Pending> events;
     {
         std::lock_guard<std::mutex> guard(mutex);
@@ -93,6 +95,45 @@ void ButtonHandler::release(uint8_t index, std::vector<Pending> &out) {
     } else {
         out.push_back({index, Event::CLICK});
     }
+}
+
+void ButtonHandler::onLinkUp(unsigned long now) {
+    std::lock_guard<std::mutex> guard(mutex);
+    linkUpSeen = true;
+    linkUpAt = now;
+    for (State &s : state)
+        s.awaitingReport = true;
+}
+
+// Returns true if the report needs no further handling.
+bool ButtonHandler::takeLinkUpState(uint8_t index, bool pressed, unsigned long now) {
+    {
+        std::lock_guard<std::mutex> guard(mutex);
+        State &s = state[index];
+        const bool inWindow = linkUpSeen && now - linkUpAt < LINK_UP_WINDOW_MS;
+        // No report in the window means the controller did not restart. The switch may have been turned off while the
+        // link was down, so the next on is a real flip.
+        if (s.awaitingReport && !inWindow)
+            s.foundOn = false;
+        // Only the first report in the window is the state the switch was left in; a later one is a flip.
+        const bool initialState = s.awaitingReport && inWindow;
+        s.awaitingReport = false;
+        if (!pressed || config.momentary) {
+            s.foundOn = false;
+            return false;
+        }
+        if (s.foundOn)
+            return true;
+        if (!initialState)
+            return false;
+        s.foundOn = true;
+        s.pending = false;
+        if (s.consumed) // part of a brew + steam combo, which sends its own release
+            return true;
+        s.logical = true; // turning it off sends RELEASE
+    }
+    emit({{index, Event::FOUND_ON}});
+    return true;
 }
 
 void ButtonHandler::emit(const std::vector<Pending> &events) {
