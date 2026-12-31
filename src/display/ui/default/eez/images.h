@@ -37,8 +37,9 @@ extern const lv_img_dsc_t img_thermometer_half_40x40;
 extern const lv_img_dsc_t img_wifi_20x20;
 extern const lv_img_dsc_t img_wind_40x40;
 extern const lv_img_dsc_t img_wind_80x80;
-extern const lv_img_dsc_t img_gallery;
-extern const lv_img_dsc_t img_list;
+extern const lv_img_dsc_t img_grid;
+extern const lv_img_dsc_t img_single;
+extern const lv_img_dsc_t img_menu_dots;
 extern const lv_img_dsc_t img_clock_future_past_40x40;
 extern const lv_img_dsc_t img_settings_80x80;
 extern const lv_img_dsc_t img_info_40x40;
@@ -62,7 +63,7 @@ typedef struct _ext_img_desc_t {
 } ext_img_desc_t;
 #endif
 
-extern const ext_img_desc_t images[46];
+extern const ext_img_desc_t images[47];
 
 #ifdef __cplusplus
 }

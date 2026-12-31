@@ -4,7 +4,6 @@ import { ApiServiceContext, machine } from '../../services/ApiService.js';
 import { drawProfileCover } from '../../utils/profileCover.js';
 import {
   ACCEPTED_IMAGE_TYPES,
-  canvasToDeviceImage,
   deleteProfileImage,
   deviceImageToCanvas,
   drawToCanvas,
@@ -55,7 +54,7 @@ export function ProfileImageUpload({ profileId }) {
       setBusy(true);
       try {
         const canvas = await drawToCanvas(file);
-        await uploadProfileImage(profileId, canvasToDeviceImage(canvas));
+        await uploadProfileImage(profileId, canvas);
         setPreview(canvas.toDataURL());
       } catch (err) {
         setError(err.message || t`Could not read this image.`);
@@ -74,7 +73,7 @@ export function ProfileImageUpload({ profileId }) {
       const response = await apiService.request({ tp: 'req:profiles:load', id: profileId });
       if (!response?.profile) throw new Error(t`Could not load the saved profile.`);
       const canvas = await drawProfileCover(response.profile);
-      await uploadProfileImage(profileId, canvasToDeviceImage(canvas));
+      await uploadProfileImage(profileId, canvas);
       setPreview(canvas.toDataURL());
     } catch (err) {
       setError(err.message || t`Could not generate an image.`);
