@@ -31,6 +31,8 @@ class GearpumpAddon {
     bool setupDac();
     bool readDac(uint8_t *state);
     bool writeDac(const uint8_t *bytes, size_t size);
+    bool isDirectDac() const { return _addr == 0x60 || _addr == 0x61; }
+
     uint8_t _addr;
     uint8_t _sda;
     uint8_t _scl;
