@@ -47,7 +47,9 @@ msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# giorno} other {# giorni}}"
 
 #. placeholder {0}: phases.length
+#. placeholder {0}: profile.phases.length
 #: src/pages/ProfileList/index.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "{0, plural, one {# phase} other {# phases}}"
 msgstr "{0, plural, one {# fase} other {# fasi}}"
 
@@ -778,6 +780,7 @@ msgstr "Impossibile raggiungere {name}"
 #: src/pages/SetupWizard/MachineStep.jsx
 #: src/pages/ShotAnalyzer/components/shotChart/controls/chartReplayControls.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 #: src/pages/ShotHistory/index.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Cancel"
@@ -875,6 +878,7 @@ msgstr "Fai clic per aprire la libreria. Usa Importa qui sotto o trascina qui i 
 #: src/pages/Home/BrewConfirmModal.jsx
 #: src/pages/Settings/PatchNotes.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Close"
 msgstr "Chiudi"
 
@@ -1099,6 +1103,10 @@ msgstr "Guadagno di convergenza"
 msgid "Convert to Pro"
 msgstr "Converti in Pro"
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Could not create a profile from this shot."
+msgstr "Impossibile creare un profilo da questa estrazione."
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "Impossibile eliminare il profilo di calibrazione: {message}"
@@ -1149,6 +1157,10 @@ msgstr "Impossibile rimuovere l'immagine"
 msgid "Could not restore previous profile: {message}"
 msgstr "Impossibile ripristinare il profilo precedente: {message}"
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Could not save the profile."
+msgstr "Impossibile salvare il profilo."
+
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Couldn't connect to {errorAddress}"
 msgstr "Impossibile connettersi a {errorAddress}"
@@ -1168,6 +1180,11 @@ msgstr "Realizzato con <0>{randomIcon}</0> in Italia da <1>Caffinnova S.r.l.</1>
 #: src/pages/ProfileEdit/index.jsx
 msgid "Create Profile"
 msgstr "Crea profilo"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+#: src/pages/ShotHistory/HistoryCard.jsx
+msgid "Create profile from this shot"
+msgstr "Crea profilo da questa estrazione"
 
 #: src/utils/pumpFlowCalibration.js
 msgid "Current coefficients are not numeric: \"{raw}\""
@@ -1470,12 +1487,17 @@ msgid "Descaling due"
 msgstr "Decalcificazione da fare"
 
 #: src/pages/ProfileEdit/ProfileMainInformation.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Description"
 msgstr "Descrizione"
 
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "Deselect {itemName}"
 msgstr "Deseleziona {itemName}"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Detail"
+msgstr "Livello di dettaglio"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Details"
@@ -3084,6 +3106,7 @@ msgid "Must match the physical RATE-jumper configuration on the HX711 board. Thi
 msgstr "Deve corrispondere alla configurazione fisica del ponticello RATE sulla scheda HX711. Questa impostazione non commuta il pin RATE."
 
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Name"
 msgstr "Nome"
 
@@ -3414,6 +3437,10 @@ msgstr "Apri libreria"
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "Open or close the library."
 msgstr "Apri o chiudi la libreria."
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Open profile"
+msgstr "Apri profilo"
 
 #: src/pages/ShotAnalyzer/components/library/LibraryRow.jsx
 msgid "Open profile actions menu"
@@ -4493,6 +4520,7 @@ msgstr "Sabato"
 #: src/app/MachineSetup.jsx
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Save"
 msgstr "Salva"
@@ -5858,6 +5886,10 @@ msgstr "I plugin che hai attivato si avviano alla prossima accensione della macc
 msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
 msgstr "Il profilo è stato probabilmente aggiornato dopo la registrazione di questo shot. Puoi scegliere manualmente il profilo corretto nel selettore dei profili. Suggerimento: per modifiche importanti, duplica il profilo e aggiungi un numero di versione al nome."
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "The profile was saved."
+msgstr "Il profilo è stato salvato."
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "The profile's dose is saved to the shot history."
 msgstr "La dose del profilo viene salvata nella cronologia shot."
@@ -5893,6 +5925,10 @@ msgstr "Il sensore di temperatura ha restituito una lettura non valida. Controll
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The test was stopped before it finished."
 msgstr "Il test è stato interrotto prima del termine."
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "The thin lines show the targets of the manual shot."
+msgstr "Le linee sottili mostrano i target dell'estrazione manuale."
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "The update could not be completed and the device kept its current firmware. Check the network connection and start the update again."

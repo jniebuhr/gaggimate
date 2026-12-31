@@ -123,6 +123,7 @@ function makeChartData(
   onPhaseClick,
   isDarkMode = false,
   showPhaseLabels = true,
+  recorded = null,
 ) {
   const phases = Array.isArray(data?.phases) ? data.phases : [];
   let duration = 0;
@@ -143,6 +144,18 @@ function makeChartData(
           label: t`Flow`,
           data: prepareData(phases, 'flow'),
         },
+        // Recorded targets behind the profile, left out of the legend
+        ...(recorded
+          ? [
+              { data: recorded.pressure, borderColor: 'rgb(75, 192, 192)', borderWidth: 1 },
+              {
+                data: recorded.flow,
+                borderColor: 'rgb(255, 192, 192)',
+                borderWidth: 1,
+                yAxisID: 'y1',
+              },
+            ]
+          : []),
       ],
     },
     options: {
@@ -166,7 +179,7 @@ function makeChartData(
             },
             generateLabels(chart) {
               const original = Chart.defaults.plugins.legend.labels.generateLabels;
-              const labels = original.call(this, chart);
+              const labels = original.call(this, chart).slice(0, 2);
 
               labels.forEach((label, index) => {
                 const dataset = chart.data.datasets[index];
@@ -363,6 +376,7 @@ export function ExtendedProfileChart({
   selectedPhase = null,
   onPhaseClick = null,
   showPhaseLabels = true,
+  recorded = null, // { pressure, flow } point lists drawn as thin lines; must be stable across renders
   style,
 }) {
   const { i18n } = useLingui();
@@ -389,8 +403,9 @@ export function ExtendedProfileChart({
       key.clickable ? index => onPhaseClickRef.current?.(index) : null,
       key.darkMode,
       key.showPhaseLabels,
+      recorded,
     );
-  }, [configKey]);
+  }, [configKey, recorded]);
 
   return (
     <ChartComponent

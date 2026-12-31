@@ -11,8 +11,10 @@ import { faUpload } from '@fortawesome/free-solid-svg-icons/faUpload';
 import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
 import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
 import { faMinus } from '@fortawesome/free-solid-svg-icons/faMinus';
+import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons/faWandMagicSparkles';
 import { faMagnifyingGlassChart } from '@fortawesome/free-solid-svg-icons/faMagnifyingGlassChart';
 import ShotNotesCard from './ShotNotesCard.jsx';
+import CreateProfileModal from './CreateProfileModal.jsx';
 import { useConfirmAction } from '../../hooks/useConfirmAction.js';
 
 import VisualizerUploadModal from '../../components/VisualizerUploadModal.jsx';
@@ -21,6 +23,7 @@ import { ApiServiceContext } from '../../services/ApiService.js';
 import { Tooltip } from '../../components/Tooltip.jsx';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { round2, toExportShot } from './exportShot.js';
+import { MANUAL_PROFILE_ID } from '../../utils/systemProfiles.js';
 
 export default function HistoryCard({ shot, onDelete, onLoad, onNotesChanged }) {
   const { t } = useLingui();
@@ -29,6 +32,7 @@ export default function HistoryCard({ shot, onDelete, onLoad, onNotesChanged }) 
   const [expanded, setExpanded] = useState(false);
   const { armed: confirmDelete, armOrRun: confirmOrDelete } = useConfirmAction(4000);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
   const date = new Date(shot.timestamp * 1000);
@@ -170,6 +174,18 @@ export default function HistoryCard({ shot, onDelete, onLoad, onNotesChanged }) 
                     </button>
                   </Tooltip>
 
+                  {shot.profileId === MANUAL_PROFILE_ID && (
+                    <Tooltip content={t`Create profile from this shot`}>
+                      <button
+                        onClick={() => setShowProfileModal(true)}
+                        className='text-base-content/50 hover:text-primary hover:bg-primary/10 cursor-pointer rounded-md p-2 transition-colors'
+                        aria-label={t`Create profile from this shot`}
+                      >
+                        <FontAwesomeIcon icon={faWandMagicSparkles} className='h-4 w-4' />
+                      </button>
+                    </Tooltip>
+                  )}
+
                   {/* Analyzer Button */}
                   <Tooltip content={t`Open in Analyzer`}>
                     <a
@@ -272,6 +288,14 @@ export default function HistoryCard({ shot, onDelete, onLoad, onNotesChanged }) 
           </div>
         </div>
       </div>
+
+      {showProfileModal && (
+        <CreateProfileModal
+          shot={shot}
+          onLoad={onLoad}
+          onClose={() => setShowProfileModal(false)}
+        />
+      )}
 
       <VisualizerUploadModal
         isOpen={showUploadModal}

@@ -43,7 +43,9 @@ msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, other {# 日}}"
 
 #. placeholder {0}: phases.length
+#. placeholder {0}: profile.phases.length
 #: src/pages/ProfileList/index.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "{0, plural, one {# phase} other {# phases}}"
 msgstr "{0, plural, other {# フェーズ}}"
 
@@ -774,6 +776,7 @@ msgstr "{name} に接続できません"
 #: src/pages/SetupWizard/MachineStep.jsx
 #: src/pages/ShotAnalyzer/components/shotChart/controls/chartReplayControls.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 #: src/pages/ShotHistory/index.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Cancel"
@@ -871,6 +874,7 @@ msgstr "クリックしてライブラリを開きます。下のインポート
 #: src/pages/Home/BrewConfirmModal.jsx
 #: src/pages/Settings/PatchNotes.jsx
 #: src/pages/ShotHistory/ConfirmDeleteModal.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Close"
 msgstr "閉じる"
 
@@ -1095,6 +1099,10 @@ msgstr "収束ゲイン"
 msgid "Convert to Pro"
 msgstr "Pro に変換"
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Could not create a profile from this shot."
+msgstr "このショットからプロファイルを作成できませんでした。"
+
 #: src/components/PumpFlowCalibration/usePumpFlowCalibration.js
 msgid "Could not delete calibration profile: {message}"
 msgstr "キャリブレーションプロファイルを削除できませんでした: {message}"
@@ -1145,6 +1153,10 @@ msgstr "画像を削除できませんでした"
 msgid "Could not restore previous profile: {message}"
 msgstr "以前のプロファイルを復元できませんでした: {message}"
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Could not save the profile."
+msgstr "プロファイルを保存できませんでした。"
+
 #: src/pages/Settings/tabs/BluetoothTab.jsx
 msgid "Couldn't connect to {errorAddress}"
 msgstr "{errorAddress} に接続できませんでした"
@@ -1164,6 +1176,11 @@ msgstr "<1>Caffinnova S.r.l.</1> がイタリアで <0>{randomIcon}</0> を込�
 #: src/pages/ProfileEdit/index.jsx
 msgid "Create Profile"
 msgstr "プロファイルを作成"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+#: src/pages/ShotHistory/HistoryCard.jsx
+msgid "Create profile from this shot"
+msgstr "このショットからプロファイルを作成"
 
 #: src/utils/pumpFlowCalibration.js
 msgid "Current coefficients are not numeric: \"{raw}\""
@@ -1466,12 +1483,17 @@ msgid "Descaling due"
 msgstr "デスケーリングの時期です"
 
 #: src/pages/ProfileEdit/ProfileMainInformation.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Description"
 msgstr "説明"
 
 #: src/pages/Statistics/components/StatisticsMultiSelectDropdown.jsx
 msgid "Deselect {itemName}"
 msgstr "{itemName} の選択を解除"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Detail"
+msgstr "詳細度"
 
 #: src/pages/Settings/PatchNotes.jsx
 msgid "Details"
@@ -3080,6 +3102,7 @@ msgid "Must match the physical RATE-jumper configuration on the HX711 board. Thi
 msgstr "HX711 基板の RATE ジャンパーの物理的な設定と一致させる必要があります。この設定で RATE ピンが切り替わるわけではありません。"
 
 #: src/pages/ShotAnalyzer/components/library/LibrarySection.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 msgid "Name"
 msgstr "名前"
 
@@ -3410,6 +3433,10 @@ msgstr "ライブラリを開く"
 #: src/pages/ShotAnalyzer/components/EmptyState.jsx
 msgid "Open or close the library."
 msgstr "ライブラリを開閉します。"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "Open profile"
+msgstr "プロファイルを開く"
 
 #: src/pages/ShotAnalyzer/components/library/LibraryRow.jsx
 msgid "Open profile actions menu"
@@ -4489,6 +4516,7 @@ msgstr "土曜日"
 #: src/app/MachineSetup.jsx
 #: src/pages/ProfileEdit/ExtendedProfileForm.jsx
 #: src/pages/ProfileEdit/StandardProfileForm.jsx
+#: src/pages/ShotHistory/CreateProfileModal.jsx
 #: src/pages/ShotHistory/ShotNotesCard.jsx
 msgid "Save"
 msgstr "保存"
@@ -5854,6 +5882,10 @@ msgstr "有効にしたプラグインは、次回マシンの電源を入れた
 msgid "The profile was probably updated since this shot was recorded. You can select the matching profile manually in the profile picker. Tip: For larger profile changes, duplicate the profile and add a version number to its name."
 msgstr "このショットの記録後にプロファイルが更新された可能性があります。プロファイル選択で、対応するプロファイルを手動で選べます。ヒント：大きな変更を加える場合は、プロファイルを複製し、名前にバージョン番号を追加してください。"
 
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "The profile was saved."
+msgstr "プロファイルを保存しました。"
+
 #: src/pages/Settings/PluginCard.jsx
 msgid "The profile's dose is saved to the shot history."
 msgstr "プロファイルのドーズがショット履歴に保存されます。"
@@ -5889,6 +5921,10 @@ msgstr "温度センサーが無効な値を返しました。熱電対とその
 #: src/pages/SetupWizard/TestStep.jsx
 msgid "The test was stopped before it finished."
 msgstr "テストは完了前に停止されました。"
+
+#: src/pages/ShotHistory/CreateProfileModal.jsx
+msgid "The thin lines show the targets of the manual shot."
+msgstr "細い線は手動ショットの目標値を示します。"
 
 #: src/pages/Settings/tabs/SystemTab.jsx
 msgid "The update could not be completed and the device kept its current firmware. Check the network connection and start the update again."
