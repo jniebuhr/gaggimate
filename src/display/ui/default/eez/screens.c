@@ -347,8 +347,7 @@ static const char *object_names[] = {"standby_screen",
                                      "status_1",
                                      "qrcode_welcome",
                                      "obj73",
-                                     "manual_current_temp",
-                                     "manual_current_pressure",
+                                     "manual_status",
                                      "manual_time",
                                      "manual_weight",
                                      "manual_targets",
@@ -7474,65 +7473,11 @@ void create_screen_manual_screen() {
             lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
         {
-            // manualCurrentTemp
-            lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.manual_current_temp = obj;
-            lv_obj_set_pos(obj, -50, -205);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "");
-        }
-        {
-            // manualCurrentPressure
-            lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.manual_current_pressure = obj;
-            lv_obj_set_pos(obj, 50, -205);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "");
-        }
-        {
-            // manualTime
-            lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.manual_time = obj;
-            lv_obj_set_pos(obj, -68, 200);
-            lv_obj_set_size(obj, 80, 24);
-            lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
-            lv_obj_set_style_text_font(obj, &lv_font_montserrat_18, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "");
-        }
-        {
-            // manualWeight
-            lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.manual_weight = obj;
-            lv_obj_set_pos(obj, 68, 200);
-            lv_obj_set_size(obj, 80, 24);
-            lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
-            lv_obj_set_style_text_font(obj, &lv_font_montserrat_18, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "");
-        }
-        {
-            // manualTargets
+            // manualStatus
             lv_obj_t *obj = lv_obj_create(parent_obj);
-            objects.manual_targets = obj;
-            lv_obj_set_pos(obj, 0, -166);
-            lv_obj_set_size(obj, 280, 36);
+            objects.manual_status = obj;
+            lv_obj_set_pos(obj, 0, 152);
+            lv_obj_set_size(obj, 230, 30);
             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7551,7 +7496,66 @@ void create_screen_manual_screen() {
             lv_obj_set_style_flex_main_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_flex_cross_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_flex_track_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_column(obj, 24, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_column(obj, 20, LV_PART_MAIN | LV_STATE_DEFAULT);
+            {
+                lv_obj_t *parent_obj = obj;
+                {
+                    // manualTime
+                    lv_obj_t *obj = lv_label_create(parent_obj);
+                    objects.manual_time = obj;
+                    lv_obj_set_pos(obj, 0, 0);
+                    lv_obj_set_size(obj, 80, 30);
+                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
+                    lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                                LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_label_set_text(obj, "");
+                }
+                {
+                    // manualWeight
+                    lv_obj_t *obj = lv_label_create(parent_obj);
+                    objects.manual_weight = obj;
+                    lv_obj_set_pos(obj, 0, 0);
+                    lv_obj_set_size(obj, 100, 30);
+                    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
+                    lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_color(obj, lv_color_hex(theme_colors[eez_flow_get_selected_theme_index()][0]),
+                                                LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_obj_set_style_text_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_label_set_text(obj, "");
+                }
+            }
+        }
+        {
+            // manualTargets
+            lv_obj_t *obj = lv_obj_create(parent_obj);
+            objects.manual_targets = obj;
+            lv_obj_set_pos(obj, 0, -190);
+            lv_obj_set_size(obj, 220, 36);
+            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_bg_opa(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_clear_flag(obj, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_WITH_ARROW);
+            lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
+            lv_obj_set_scroll_dir(obj, LV_DIR_NONE);
+            lv_obj_set_scroll_snap_x(obj, LV_SCROLL_SNAP_NONE);
+            lv_obj_set_scroll_snap_y(obj, LV_SCROLL_SNAP_NONE);
+            lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_layout(obj, LV_LAYOUT_FLEX, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_flex_flow(obj, LV_FLEX_FLOW_ROW, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_flex_main_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_flex_cross_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_flex_track_place(obj, LV_FLEX_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_column(obj, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
                 {
@@ -7559,7 +7563,7 @@ void create_screen_manual_screen() {
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.manual_pressure = obj;
                     lv_obj_set_pos(obj, 0, 0);
-                    lv_obj_set_size(obj, 120, 34);
+                    lv_obj_set_size(obj, 100, 34);
                     lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                     lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7574,7 +7578,7 @@ void create_screen_manual_screen() {
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.manual_flow = obj;
                     lv_obj_set_pos(obj, 0, 0);
-                    lv_obj_set_size(obj, 120, 34);
+                    lv_obj_set_size(obj, 100, 34);
                     lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                     lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7590,7 +7594,7 @@ void create_screen_manual_screen() {
             // manualPad
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.manual_pad = obj;
-            lv_obj_set_pos(obj, 0, 0);
+            lv_obj_set_pos(obj, 0, -14);
             lv_obj_set_size(obj, 400, 360);
             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7610,7 +7614,7 @@ void create_screen_manual_screen() {
             // manualHint
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.manual_hint = obj;
-            lv_obj_set_pos(obj, 0, -11);
+            lv_obj_set_pos(obj, 0, -28);
             lv_obj_set_size(obj, 240, 30);
             lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7625,7 +7629,7 @@ void create_screen_manual_screen() {
             // manualHintDetail
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.manual_hint_detail = obj;
-            lv_obj_set_pos(obj, 0, 21);
+            lv_obj_set_pos(obj, 0, 4);
             lv_obj_set_size(obj, 240, 26);
             lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_18, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -7659,8 +7663,7 @@ void delete_screen_manual_screen() {
     lv_obj_del(objects.manual_screen);
     objects.manual_screen = 0;
     objects.manual_dials = 0;
-    objects.manual_current_temp = 0;
-    objects.manual_current_pressure = 0;
+    objects.manual_status = 0;
     objects.manual_time = 0;
     objects.manual_weight = 0;
     objects.manual_targets = 0;
@@ -7692,25 +7695,7 @@ void tick_screen_manual_screen() {
     (void)flowState;
     tick_user_widget_dials(getFlowState(flowState, 0), 116, &state->manual_dials);
     {
-        const char *new_val = evalTextProperty(flowState, 2, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.manual_current_temp);
-        if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.manual_current_temp;
-            lv_label_set_text(objects.manual_current_temp, new_val);
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
         const char *new_val = evalTextProperty(flowState, 3, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.manual_current_pressure);
-        if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.manual_current_pressure;
-            lv_label_set_text(objects.manual_current_pressure, new_val);
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        const char *new_val = evalTextProperty(flowState, 4, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.manual_time);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.manual_time;
@@ -7719,7 +7704,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 5, 4, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 4, 4, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.manual_weight);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.manual_weight;
@@ -7728,7 +7713,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 5, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 4, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.manual_weight, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.manual_weight;
@@ -7741,7 +7726,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 7, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 6, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.manual_pressure);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.manual_pressure;
@@ -7750,7 +7735,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 8, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 7, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.manual_flow);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.manual_flow;
@@ -7759,7 +7744,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 10, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 9, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.manual_hint, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.manual_hint;
@@ -7772,7 +7757,7 @@ void tick_screen_manual_screen() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 11, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 10, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.manual_hint_detail, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.manual_hint_detail;
@@ -9915,12 +9900,6 @@ void change_color_theme(uint32_t theme_index) {
     {
         screen_manual_screen_state_t *state = &screen_manual_screen_state;
         (void)state;
-        if (objects.manual_current_temp)
-            lv_obj_set_style_text_color(objects.manual_current_temp, lv_color_hex(theme_colors[theme_index][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
-        if (objects.manual_current_pressure)
-            lv_obj_set_style_text_color(objects.manual_current_pressure, lv_color_hex(theme_colors[theme_index][0]),
-                                        LV_PART_MAIN | LV_STATE_DEFAULT);
         if (objects.manual_time)
             lv_obj_set_style_text_color(objects.manual_time, lv_color_hex(theme_colors[theme_index][0]),
                                         LV_PART_MAIN | LV_STATE_DEFAULT);

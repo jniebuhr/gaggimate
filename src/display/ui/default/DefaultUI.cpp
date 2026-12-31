@@ -1369,7 +1369,7 @@ void DefaultUI::updateManualPad() {
     if (objects.manual_pad == nullptr)
         return;
     if (manualPad == nullptr) {
-        const XYPadConfig config = {8.0f, 12.0f, 2, 4, {54, 58, 346, 308}, &lv_font_montserrat_16}; // ml/s, bar
+        const XYPadConfig config = {8.0f, 12.0f, 2, 4, {54, 62, 346, 298}, &lv_font_montserrat_16}; // ml/s, bar
         manualPad = xy_pad_create(objects.manual_pad, config, onManualPadChange, this);
         applyManualPadColors();
     }
