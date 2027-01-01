@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <ExtensionIOXL9555.hpp>
 #include <Preferences.h>
+#include <esp_timer.h>
 #include <peripherals/DimmedPump.h>
 #include <peripherals/SimplePump.h>
 
@@ -13,6 +14,9 @@
 
 constexpr uint32_t ADDON_GEARPUMP = 7;
 constexpr uint32_t ADDON_HW_SCALE = 8;
+
+// Unlike millis(), does not wrap after 49.7 days.
+static int32_t uptimeSeconds() { return static_cast<int32_t>(esp_timer_get_time() / 1000000); }
 
 GaggiMateController::GaggiMateController(String version) : _version(std::move(version)) {
     configs.push_back(GM_STANDARD_REV_1X);
@@ -247,7 +251,7 @@ void GaggiMateController::setup() {
         heater->setFeedforwardScale(0.0f);
     }
     // Initialize last ping time
-    lastPingTime = millis();
+    lastPingTime = uptimeSeconds();
 
     // Output control is split into per-component, device-numbered messages. Each
     // arrives independently (or batched together in one frame for an atomic
@@ -371,7 +375,7 @@ void GaggiMateController::setup() {
     // discovering services. errorState is left alone so a timed-out session only recovers on a real ping.
     _comms.onConnectionChange([this](bool connected) {
         if (connected) {
-            lastPingTime = millis();
+            lastPingTime = uptimeSeconds();
             controllerErrorPending = true;
         }
     });
@@ -433,11 +437,7 @@ void GaggiMateController::loop() {
         hardwareScale->setBrewingActive(scaleActivity);
     }
 
-    // Unsigned difference, so it holds across the millis() wrap. lastPingTime is
-    // read first: a ping recorded after the clock was read would make the age
-    // wrap to a huge value.
-    const unsigned long lastPing = lastPingTime;
-    if ((millis() - lastPing) / 1000 > PING_TIMEOUT_SECONDS) {
+    if (uptimeSeconds() - lastPingTime > PING_TIMEOUT_SECONDS) {
         handlePingTimeout();
     }
     if (_config.capabilites.dualBoiler)
@@ -540,7 +540,7 @@ void GaggiMateController::handlePing() {
     // at the same moment is not cleared.
     size_t timeout = ERROR_CODE_TIMEOUT;
     errorState.compare_exchange_strong(timeout, ERROR_CODE_NONE);
-    lastPingTime = millis();
+    lastPingTime = uptimeSeconds();
     ESP_LOGV(LOG_TAG, "Ping received, system is alive");
 }
 
