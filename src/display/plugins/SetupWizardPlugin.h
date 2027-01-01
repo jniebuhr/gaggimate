@@ -25,7 +25,6 @@ class SetupWizardPlugin : public Plugin {
     void registerWsHandlers(WebSocketHandler *ws);
     void startHeaterTest();
     void startPressureTest();
-    ModeOrigin requestOrigin() const { return {ModeSource::WEB, requestIp}; }
     void loopHeater(unsigned long now);
     void loopPressure(unsigned long now);
     void finish(bool passed, const char *reason);
@@ -41,7 +40,8 @@ class SetupWizardPlugin : public Plugin {
 
     std::atomic<Test> requested{Test::NONE}; // set on the AsyncTCP task, consumed in loop()
     std::atomic<bool> abortRequested{false};
-    std::atomic<uint32_t> requestIp{0}; // client behind the last start or abort
+    std::atomic<uint32_t> startIp{0}; // clients behind the start and the abort
+    std::atomic<uint32_t> abortIp{0};
 
     std::atomic<Test> test{Test::NONE}; // read by the busy check on the AsyncTCP task
     std::shared_ptr<std::atomic<Phase>> phase = std::make_shared<std::atomic<Phase>>(Phase::IDLE);

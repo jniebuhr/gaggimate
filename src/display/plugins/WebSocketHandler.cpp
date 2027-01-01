@@ -579,7 +579,7 @@ void WebSocketHandler::publishTelemetry() {
 void WebSocketHandler::sendJson(uint32_t clientId, JsonDocument &doc) { ws.text(clientId, toWsBuffer(doc)); }
 
 ModeOrigin WebSocketHandler::getOrigin(uint32_t clientId) {
-    AsyncWebSocketClient *client = ws.client(clientId);
+    const AsyncWebSocketClient *client = ws.client(clientId);
     return {ModeSource::WEB, client ? static_cast<uint32_t>(client->remoteIP()) : 0};
 }
 
