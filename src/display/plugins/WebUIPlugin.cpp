@@ -84,6 +84,23 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
             response["error"] = "device_identity_unavailable";
         wsHandler.sendJson(clientId, response);
     });
+    wsHandler.registerRequestHandler("req:mode-log", [this](uint32_t clientId, JsonDocument &request) {
+        JsonDocument response(&psramAllocator);
+        response["tp"] = "res:mode-log";
+        if (request["rid"].is<const char *>())
+            response["rid"] = request["rid"];
+        auto changes = response["changes"].to<JsonArray>();
+        for (const ModeChange &change : controller->getModeLog().get()) {
+            auto item = changes.add<JsonObject>();
+            item["time"] = change.time;
+            item["from"] = change.from;
+            item["to"] = change.to;
+            item["source"] = modeSourceKey(change.origin.source);
+            if (change.origin.source == ModeSource::WEB)
+                item["ip"] = IPAddress(change.origin.ip).toString();
+        }
+        wsHandler.sendJson(clientId, response);
+    });
     wsHandler.onOtaSettings([this](JsonDocument &request) { handleOTASettings(request); });
     wsHandler.onOtaStart([this](JsonDocument &request) { handleOTAStart(request); });
     wsHandler.setUpdateAvailableProvider([this] { return ota->isUpdateAvailable() || ota->isUpdateAvailable(true); });
@@ -447,7 +464,7 @@ void WebUIPlugin::handleSettings(AsyncWebServerRequest *request) {
             return;
         }
         if (profileChanged || hardwareRequest || refillRequest)
-            controller->activateStandby();
+            controller->activateStandby({ModeSource::WEB, static_cast<uint32_t>(request->client()->remoteIP())});
         bool saved = false;
         controller->getSettings().batchUpdate([request, &saved, &profileError](Settings *settings) {
             if (request->hasArg("machineProfileSelection") &&

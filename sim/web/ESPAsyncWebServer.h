@@ -5,6 +5,7 @@
 #pragma once
 
 #include "FS.h"
+#include "IPAddress.h"
 #include "Print.h"
 #include "WString.h"
 #include <cstdint>
@@ -68,9 +69,23 @@ using AwsResponseFiller = std::function<size_t(uint8_t *, size_t, size_t)>;
 
 class AsyncWebServer;
 
+// Address of the peer on a connected socket.
+IPAddress socketRemoteIP(int fd);
+
+class AsyncClient {
+  public:
+    explicit AsyncClient(int fd) : _fd(fd) {}
+    IPAddress remoteIP() const { return socketRemoteIP(_fd); }
+
+  private:
+    int _fd;
+};
+
 class AsyncWebServerRequest {
   public:
-    AsyncWebServerRequest(int fd, AsyncWebServer *server) : _fd(fd), _server(server) {}
+    AsyncWebServerRequest(int fd, AsyncWebServer *server) : _fd(fd), _server(server), _client(fd) {}
+
+    AsyncClient *client() { return &_client; }
 
     const String &url() const { return _url; }
     int method() const { return _method; }
@@ -98,6 +113,7 @@ class AsyncWebServerRequest {
     std::string _body;
     int _fd;
     AsyncWebServer *_server;
+    AsyncClient _client;
 };
 
 using ArRequestHandlerFunction = std::function<void(AsyncWebServerRequest *)>;
@@ -113,6 +129,7 @@ class AsyncWebSocketClient {
     AsyncWebSocketClient(uint32_t id, int fd) : _id(id), _fd(fd) {}
     uint32_t id() const { return _id; }
     int fd() const { return _fd; }
+    IPAddress remoteIP() const { return socketRemoteIP(_fd); }
     void setCloseClientOnQueueFull(bool) {}
     void text(AsyncWebSocketSharedBuffer buffer);
     void text(const String &message);

@@ -14,7 +14,7 @@ void action_on_wakeup(lv_event_t *e) {
     }
     controller.getUI()->changeScreen(SCREEN_ID_BREW_SCREEN);
     controller.deactivate();
-    controller.setMode(MODE_BREW);
+    controller.setMode(MODE_BREW, ModeSource::TOUCH);
 };
 
 void action_on_load_started(lv_event_t *e) {
@@ -23,33 +23,33 @@ void action_on_load_started(lv_event_t *e) {
 
 void action_on_menu_click(lv_event_t *e) {
     controller.deactivate();
-    controller.setMode(MODE_BREW);
+    controller.setMode(MODE_BREW, ModeSource::TOUCH);
     controller.getUI()->changeScreen(SCREEN_ID_MENU_SCREEN_NEW);
 };
 
 void action_on_brew_screen(lv_event_t *e) {
     controller.getUI()->changeScreen(SCREEN_ID_BREW_SCREEN);
     controller.deactivate();
-    controller.setMode(MODE_BREW);
+    controller.setMode(MODE_BREW, ModeSource::TOUCH);
 };
 
 void action_on_steam_screen(lv_event_t *e) {
     controller.getUI()->changeScreen(SCREEN_ID_STEAM_SCREEN);
     if (!controller.getSystemInfo().capabilities.dualBoiler) {
-        controller.setMode(MODE_STEAM);
+        controller.setMode(MODE_STEAM, ModeSource::TOUCH);
     }
     controller.deactivate();
 };
 
 void action_on_water_screen(lv_event_t *e) {
     controller.getUI()->changeScreen(SCREEN_ID_WATER_SCREEN);
-    controller.setMode(MODE_WATER);
+    controller.setMode(MODE_WATER, ModeSource::TOUCH);
     controller.deactivate();
 };
 
 void action_on_grind_screen(lv_event_t *e) {
     controller.getUI()->changeScreen(SCREEN_ID_GRIND_SCREEN);
-    controller.setMode(MODE_GRIND);
+    controller.setMode(MODE_GRIND, ModeSource::TOUCH);
     controller.deactivate();
 };
 
@@ -264,7 +264,7 @@ void action_on_brew_cancel(lv_event_t *e) {
 
 void action_on_manual_stop(lv_event_t *e) { controller.stopManualBrew(); }
 
-void action_on_standby(lv_event_t *e) { controller.activateStandby(); }
+void action_on_standby(lv_event_t *e) { controller.activateStandby(ModeSource::TOUCH); }
 
 void applyClickArea(lv_obj_t *obj, lv_coord_t size) {
     if (obj == nullptr) {

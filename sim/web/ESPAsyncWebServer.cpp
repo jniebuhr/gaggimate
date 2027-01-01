@@ -218,6 +218,14 @@ static std::string httpReason(int code) {
     }
 }
 
+IPAddress socketRemoteIP(int fd) {
+    sockaddr_in peer{};
+    socklen_t len = sizeof(peer);
+    if (getpeername(fd, reinterpret_cast<sockaddr *>(&peer), &len) != 0 || peer.sin_family != AF_INET)
+        return IPAddress();
+    return IPAddress(static_cast<uint32_t>(peer.sin_addr.s_addr));
+}
+
 static void writeResponse(int fd, AsyncWebServerResponse *resp) {
     const uint8_t *body = resp->_blob ? resp->_blob : (const uint8_t *)resp->_body.data();
     size_t bodyLen = resp->_blob ? resp->_blobLen : resp->_body.size();
