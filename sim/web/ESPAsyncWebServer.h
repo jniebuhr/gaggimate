@@ -152,6 +152,12 @@ class AsyncWebSocket {
     void textAll(AsyncWebSocketSharedBuffer buffer);
     void cleanupClients() {}
     void closeAll();
+    AsyncWebSocketClient *client(uint32_t id) const {
+        for (auto *c : _clients)
+            if (c->id() == id)
+                return c;
+        return nullptr;
+    }
     const std::vector<AsyncWebSocketClient *> &getClients() const { return _clients; }
 
     // Used by the server implementation.

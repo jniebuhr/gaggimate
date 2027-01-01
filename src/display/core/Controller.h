@@ -92,7 +92,7 @@ class Controller {
 
     bool isTaskHealthy() const { return is_task_healthy(eTaskGetState(logicTaskHandle)); }
 
-    void autotune(int testTime, int samples, int heaterWattage);
+    void autotune(int testTime, int samples, int heaterWattage, ModeOrigin origin = {});
     void startProcess(Process *process);
     // Dereferencing the returned pointers requires holding getProcessLock() — the
     // logic task and control entry points delete them at any time (GM-147).

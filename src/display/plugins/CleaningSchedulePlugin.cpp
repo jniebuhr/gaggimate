@@ -43,11 +43,11 @@ void CleaningSchedulePlugin::registerWsHandlers(WebSocketHandler *ws) {
         resp["success"] = success;
         ws->sendJson(clientId, resp);
     };
-    ws->registerRequestHandler("req:cleaning:backflush:start", [this, reply](uint32_t clientId, JsonDocument &request) {
-        reply(clientId, request, "res:cleaning:backflush:start", startCleaning(BACKFLUSH_PROFILE_ID));
+    ws->registerRequestHandler("req:cleaning:backflush:start", [this, ws, reply](uint32_t clientId, JsonDocument &request) {
+        reply(clientId, request, "res:cleaning:backflush:start", startCleaning(BACKFLUSH_PROFILE_ID, ws->getOrigin(clientId)));
     });
-    ws->registerRequestHandler("req:cleaning:descaling:start", [this, reply](uint32_t clientId, JsonDocument &request) {
-        reply(clientId, request, "res:cleaning:descaling:start", startCleaning(DESCALING_PROFILE_ID));
+    ws->registerRequestHandler("req:cleaning:descaling:start", [this, ws, reply](uint32_t clientId, JsonDocument &request) {
+        reply(clientId, request, "res:cleaning:descaling:start", startCleaning(DESCALING_PROFILE_ID, ws->getOrigin(clientId)));
     });
     ws->registerRequestHandler("req:cleaning:backflush:complete", [this, reply](uint32_t clientId, JsonDocument &request) {
         completeBackflush();
@@ -86,7 +86,7 @@ bool CleaningSchedulePlugin::isDescalingDue(const Settings &settings) {
 }
 
 // Selects the cleaning profile and starts it; error-level warnings still go through the brew confirmation.
-bool CleaningSchedulePlugin::startCleaning(const char *profileId) {
+bool CleaningSchedulePlugin::startCleaning(const char *profileId, ModeOrigin origin) {
     if (controller->isActive())
         return false;
     ESP_LOGI("CleaningSchedulePlugin", "Starting cleaning profile %s", profileId);
@@ -94,7 +94,7 @@ bool CleaningSchedulePlugin::startCleaning(const char *profileId) {
         ESP_LOGW("CleaningSchedulePlugin", "Cleaning profile %s could not be selected", profileId);
         return false;
     }
-    controller->setMode(MODE_BREW, {ModeSource::CLEANING});
+    controller->setMode(MODE_BREW, origin);
     controller->activate();
     return true;
 }

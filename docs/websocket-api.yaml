@@ -293,7 +293,7 @@ components:
                   type: integer
                 source:
                   type: string
-                  enum: [system, touch, button, web, schedule, idle, homekit, cleaning, grinder]
+                  enum: [system, touch, button, web, schedule, idle, homekit, grinder]
                 ip:
                   type: string
                   description: Address of the client, only for source web.

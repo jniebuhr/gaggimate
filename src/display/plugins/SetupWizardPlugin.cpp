@@ -129,11 +129,14 @@ void SetupWizardPlugin::registerWsHandlers(WebSocketHandler *handler) {
             error = "busy";
         if (error == nullptr && (!controller->isReady() || controller->isErrorState()))
             error = "notReady";
-        if (error == nullptr)
+        if (error == nullptr) {
+            requestIp = ws->getOrigin(clientId).ip;
             requested = wanted;
+        }
         reply(clientId, request, "res:setup:test:start", error);
     });
     ws->registerRequestHandler("req:setup:test:abort", [this, reply](uint32_t clientId, JsonDocument &request) {
+        requestIp = ws->getOrigin(clientId).ip;
         abortRequested = true;
         reply(clientId, request, "res:setup:test:abort", nullptr);
     });
@@ -171,7 +174,7 @@ void SetupWizardPlugin::loop() {
     }
     if (abortRequested.exchange(false)) {
         *phase = Phase::DONE;
-        controller->activateStandby();
+        controller->activateStandby(requestOrigin());
         if (test == Test::HEATER)
             controller->setBrewHeaterTestActive(false);
         publish("aborted");
@@ -211,7 +214,7 @@ void SetupWizardPlugin::startHeaterTest() {
     // A dual boiler heats its brew boiler in brew mode. Suppress steam heat even
     // when independent steam control is disabled or the enabled state is remembered.
     controller->setBrewHeaterTestActive(dualBoiler);
-    controller->setMode(dualBoiler ? MODE_BREW : MODE_STEAM);
+    controller->setMode(dualBoiler ? MODE_BREW : MODE_STEAM, requestOrigin());
     *phase = Phase::HEATING;
     phaseStarted = millis();
     publish("running");
@@ -248,7 +251,7 @@ void SetupWizardPlugin::startPressureTest() {
     maxPressure = 0.0f;
     riseRef = 0.0f;
     residualPressure = 0.0f;
-    controller->activateStandby(); // heater off, nothing else may drive the pump or valve
+    controller->activateStandby(requestOrigin()); // heater off, nothing else may drive the pump or valve
     *phase = Phase::BUILDING;
     phaseStarted = millis();
     lastRise = phaseStarted;

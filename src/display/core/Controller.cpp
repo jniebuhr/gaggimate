@@ -831,12 +831,12 @@ bool Controller::isVolumetricAvailable() const {
 #endif
 }
 
-void Controller::autotune(int testTime, int samples, int heaterWattage) {
+void Controller::autotune(int testTime, int samples, int heaterWattage, ModeOrigin origin) {
     if (isActive() || !isReady()) {
         return;
     }
     if (mode != MODE_STANDBY) {
-        activateStandby();
+        activateStandby(origin);
     }
     autotuning = true;
     comms.sendAutotune(testTime, samples, heaterWattage);

@@ -6,11 +6,11 @@
 #include <mutex>
 #include <vector>
 
-enum class ModeSource : uint8_t { SYSTEM, TOUCH, BUTTON, WEB, SCHEDULE, IDLE, HOMEKIT, CLEANING, GRINDER };
+enum class ModeSource : uint8_t { SYSTEM, TOUCH, BUTTON, WEB, SCHEDULE, IDLE, HOMEKIT, GRINDER };
 
 inline const char *modeSourceKey(ModeSource source) {
-    static constexpr std::array<const char *, 9> KEYS = {"system", "touch",   "button",   "web",    "schedule",
-                                                         "idle",   "homekit", "cleaning", "grinder"};
+    static constexpr std::array<const char *, 8> KEYS = {"system",   "touch", "button",  "web",
+                                                         "schedule", "idle",  "homekit", "grinder"};
     return KEYS[static_cast<uint8_t>(source)];
 }
 
