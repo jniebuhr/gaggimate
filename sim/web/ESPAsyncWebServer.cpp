@@ -223,7 +223,8 @@ IPAddress socketRemoteIP(int fd) {
     socklen_t len = sizeof(peer);
     if (getpeername(fd, reinterpret_cast<sockaddr *>(&peer), &len) != 0 || peer.sin_family != AF_INET)
         return IPAddress();
-    return IPAddress(static_cast<uint32_t>(peer.sin_addr.s_addr));
+    const auto *octets = reinterpret_cast<const uint8_t *>(&peer.sin_addr.s_addr);
+    return IPAddress(octets[0], octets[1], octets[2], octets[3]);
 }
 
 static void writeResponse(int fd, AsyncWebServerResponse *resp) {
