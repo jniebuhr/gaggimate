@@ -157,6 +157,7 @@ export function startCalibrationShot(
   let lastOwnElapsed = null; // ... with this elapsed time (ms)
   let ended = false; // ... and then no longer
   let gap = false; // the connection was lost since the machine last reported whether a process is active
+  let changedInGap = false; // ... and its first report after that showed another mode or profile than the run's
   let other = false; // the machine reported another process active
   let stopSent = false;
   let brewModeSet = false;
@@ -190,7 +191,8 @@ export function startCalibrationShot(
       wait?.resolve();
       return;
     }
-    if (own && !ended) {
+    // After a reconnect, the process may be another one until the machine's first report says whose it is.
+    if (own && !ended && !gap) {
       // The socket can be closed already while the app still counts as connected.
       try {
         sendStop();
@@ -273,7 +275,11 @@ export function startCalibrationShot(
           (ended || restarted(m.process) || (gap && startedAfterOwn(m.process)))
         )
           seen = 'other';
-        gap = false;
+        if (gap) {
+          const { mode, selectedProfileId } = machine.value.status;
+          changedInGap ||= mode !== MODE_BREW || selectedProfileId !== profile.id;
+          gap = false;
+        }
         if (seen === 'own') {
           own = true;
           lastOwnAt = Date.now();
@@ -419,9 +425,10 @@ export function startCalibrationShot(
     Number.isFinite(process.e) &&
     Date.now() - process.e > lastOwnAt + SAME_RUN_MARGIN_MS;
 
-  // One try at the clean-up, which throws when the connection is lost. After a reconnect (`resumed`) the status is the
-  // machine's fresh report, which also shows what somebody did at the machine meanwhile. Returns the error to end the run
-  // with, or null.
+  // One try at the clean-up, which throws when the connection is lost. `resumed`: after a reconnect whose first report
+  // the run has not seen yet, or which showed another mode or profile. The status is then a report from after the
+  // reconnect, which also shows what somebody did at the machine meanwhile. Returns the error to end the run with, or
+  // null.
   const tryCleanUp = async (previousProfileId, resumed) => {
     const { status } = machine.value;
     let seen = processInFrame(status, profile);
@@ -469,8 +476,8 @@ export function startCalibrationShot(
   const cleanUp = async previousProfileId => {
     detach();
     for (let tries = 1; ; tries++) {
-      const resumed = tries > 1 || !machine.value.connected;
-      if (resumed) {
+      const needsReport = tries > 1 || gap || !machine.value.connected;
+      if (needsReport) {
         // A try can also end on a request without an answer, with the connection up: nothing waits for it then.
         if (!machine.value.connected) {
           log(
@@ -483,7 +490,7 @@ export function startCalibrationShot(
         await nextReport();
       }
       try {
-        return await tryCleanUp(previousProfileId, resumed);
+        return await tryCleanUp(previousProfileId, needsReport || changedInGap);
       } catch (e) {
         if (tries < CLEAN_UP_TRIES) continue;
         const reason = e.message;

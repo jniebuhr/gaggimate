@@ -842,6 +842,56 @@ test('a run that goes on over a lost connection is still this run', async () => 
   assert.equal((await run.done).leftToOther, false);
 });
 
+for (const [what, process, leftToOther] of [
+  ['leaves another process running', shot, true],
+  ["stops the run's own process", { ...own, e: 3300 }, false],
+]) {
+  test(`a Stop pressed after a reconnect waits for the first report and ${what}`, async () => {
+    const { run, later } = await ownRun();
+    api.disconnect();
+    globalThis.testMachine = { ...globalThis.testMachine, connected: true };
+    api.down = false;
+    run.stop();
+    assert.deepEqual(later(), []);
+    api.status(process);
+    assert.equal(later().includes('req:process:deactivate'), !leftToOther);
+    if (!leftToOther) api.status(null);
+    assert.equal((await run.done).leftToOther, leftToOther);
+    assert.equal(later().includes('req:process:deactivate'), !leftToOther);
+  });
+}
+
+test('a Stop pressed after a reconnect sends nothing as long as no report comes', async () => {
+  const { run, settled, later } = await ownRun();
+  api.disconnect();
+  globalThis.testMachine = { ...globalThis.testMachine, connected: true };
+  api.down = false;
+  run.stop();
+  // Longer than the wait for the end after a Stop (STOP_GRACE_MS).
+  await wait(3100);
+  assert.equal(settled(), false);
+  assert.deepEqual(later(), []);
+  api.status(shot);
+  assert.equal((await run.done).leftToOther, true);
+  assert.ok(!later().includes('req:process:deactivate'));
+});
+
+test('a profile chosen while the connection was down stays, also without a Stop', async () => {
+  const { run, later } = await ownRun();
+  api.disconnect();
+  api.reconnect(null, { mode: MODE_STANDBY, selectedProfileId: 'espresso' });
+  assert.deepEqual(await run.done, { stopped: false, shot: null, leftToOther: false });
+  assert.deepEqual(later(), ['req:profiles:delete']);
+});
+
+test('a run that ended while the connection was down is cleaned up, also without a Stop', async () => {
+  const { run, later } = await ownRun();
+  api.disconnect();
+  api.reconnect(null);
+  await run.done;
+  assert.deepEqual(later(), CLEAN_UP);
+});
+
 test('a start that cannot be sent leaves no wait behind', async t => {
   const clears = t.mock.method(globalThis, 'clearTimeout');
   const send = api.send.bind(api);
