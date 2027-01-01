@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <ctime>
 #include <mutex>
@@ -8,16 +9,14 @@
 enum class ModeSource : uint8_t { SYSTEM, TOUCH, BUTTON, WEB, SCHEDULE, IDLE, HOMEKIT, CLEANING, GRINDER };
 
 inline const char *modeSourceKey(ModeSource source) {
-    static constexpr const char *KEYS[] = {"system", "touch",   "button",   "web",    "schedule",
-                                           "idle",   "homekit", "cleaning", "grinder"};
+    static constexpr std::array<const char *, 9> KEYS = {"system", "touch",   "button",   "web",    "schedule",
+                                                         "idle",   "homekit", "cleaning", "grinder"};
     return KEYS[static_cast<uint8_t>(source)];
 }
 
 struct ModeOrigin {
-    ModeSource source;
-    uint32_t ip; // only set for WEB
-
-    ModeOrigin(ModeSource source = ModeSource::SYSTEM, uint32_t ip = 0) : source(source), ip(ip) {}
+    ModeSource source = ModeSource::SYSTEM;
+    uint32_t ip = 0; // only set for WEB
 };
 
 struct ModeChange {

@@ -95,9 +95,9 @@ void HomekitPlugin::loop() {
     if (!actionRequired || controller == nullptr || accessory == nullptr)
         return;
     if (accessory->getState() && controller->getMode() == MODE_STANDBY) {
-        controller->deactivateStandby(ModeSource::HOMEKIT);
+        controller->deactivateStandby({ModeSource::HOMEKIT});
     } else if (!accessory->getState() && controller->getMode() != MODE_STANDBY) {
-        controller->activateStandby(ModeSource::HOMEKIT);
+        controller->activateStandby({ModeSource::HOMEKIT});
     }
     controller->setTargetTemp(accessory->getTargetTemperature());
     actionRequired = false;

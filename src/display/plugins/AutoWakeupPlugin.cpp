@@ -45,7 +45,7 @@ void AutoWakeupPlugin::loop() {
         } else if (!controller->isActive() && now - controller->getLastActionAt() >= SWITCH_OFF_IDLE_MS) {
             ESP_LOGI(LOG_TAG.c_str(), "Auto-wakeup off time reached, switching to standby");
             switchOffPending = false;
-            controller->activateStandby(ModeSource::SCHEDULE);
+            controller->activateStandby({ModeSource::SCHEDULE});
             pluginManager->trigger("autowakeup:deactivated");
         }
     }
@@ -76,7 +76,7 @@ void AutoWakeupPlugin::checkAutoWakeup() {
             ESP_LOGI(LOG_TAG.c_str(), "Auto-wakeup schedule matched (time: %s, day: %d), switching to brew mode",
                      schedule.time.c_str(), currentDayOfWeek);
 
-            controller->setMode(MODE_BREW, ModeSource::SCHEDULE);
+            controller->setMode(MODE_BREW, {ModeSource::SCHEDULE});
 
             // Trigger plugin events
             pluginManager->trigger("autowakeup:activated", "time", schedule.time);

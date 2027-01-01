@@ -756,7 +756,7 @@ void Controller::loopLogic() {
     if (grindActiveUntil != 0 && now > grindActiveUntil)
         deactivateGrind();
     if (mode != MODE_STANDBY && settings.getStandbyTimeout() > 0 && now > lastAction + settings.getStandbyTimeout())
-        activateStandby(ModeSource::IDLE);
+        activateStandby({ModeSource::IDLE});
 
     loopControl();
 }
@@ -1845,7 +1845,7 @@ void Controller::handleBrewButton(bool pressed) {
     }
     switch (getMode()) {
     case MODE_STANDBY:
-        deactivateStandby(ModeSource::BUTTON);
+        deactivateStandby({ModeSource::BUTTON});
         break;
     case MODE_BREW:
         if (!isActive()) {
@@ -1868,7 +1868,7 @@ void Controller::handleBrewButton(bool pressed) {
         break;
     case MODE_STEAM:
         deactivate();
-        setMode(MODE_BREW, ModeSource::BUTTON);
+        setMode(MODE_BREW, {ModeSource::BUTTON});
         break;
     default:
         break;
@@ -1883,14 +1883,14 @@ void Controller::handleSteamButton(bool pressed) {
     }
     if (pressed) {
         if (getMode() != MODE_STEAM) {
-            setMode(MODE_STEAM, ModeSource::BUTTON);
+            setMode(MODE_STEAM, {ModeSource::BUTTON});
         } else if (settings.isMomentaryButtons()) { // second press leaves steam mode
             deactivate();
-            setMode(MODE_BREW, ModeSource::BUTTON);
+            setMode(MODE_BREW, {ModeSource::BUTTON});
         }
     } else if (getMode() == MODE_STEAM) {
         deactivate();
-        setMode(MODE_BREW, ModeSource::BUTTON);
+        setMode(MODE_BREW, {ModeSource::BUTTON});
     }
     if (!settings.isMomentaryButtons()) {
         steamSwitchOn = pressed; // the "steam switch left on" warning only makes sense for a latching switch
@@ -1924,7 +1924,7 @@ void Controller::handleWaterButton(bool pressed) {
 
     if (pressed) {
         if (getMode() != MODE_WATER) {
-            setMode(MODE_WATER, ModeSource::BUTTON);
+            setMode(MODE_WATER, {ModeSource::BUTTON});
         } else if (!isActive()) {
             activate();
         } else if (settings.isMomentaryButtons()) { // second press stops the water
@@ -1941,10 +1941,10 @@ void Controller::handleFlushButton(bool pressed) {
         return;
     }
     if (getMode() == MODE_STANDBY) {
-        deactivateStandby(ModeSource::BUTTON);
+        deactivateStandby({ModeSource::BUTTON});
     }
     if (getMode() != MODE_BREW && !isActive()) {
-        setMode(MODE_BREW, ModeSource::BUTTON); // land in brew mode so the flush UI renders, never mid-process
+        setMode(MODE_BREW, {ModeSource::BUTTON}); // land in brew mode so the flush UI renders, never mid-process
     }
     onFlush(); // no-op while a process runs, so repeated presses don't queue
 }
@@ -1956,11 +1956,11 @@ void Controller::handleProfileButton(bool pressed, const String &id) {
         return;
     }
     if (getMode() == MODE_STANDBY) {
-        deactivateStandby(ModeSource::BUTTON);
+        deactivateStandby({ModeSource::BUTTON});
         return;
     }
     if (getMode() != MODE_BREW) {
-        setMode(MODE_BREW, ModeSource::BUTTON);
+        setMode(MODE_BREW, {ModeSource::BUTTON});
     }
     if (isActive()) { // pressing again stops the running shot
         deactivate();

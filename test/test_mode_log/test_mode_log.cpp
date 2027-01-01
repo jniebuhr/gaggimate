@@ -1,12 +1,12 @@
 #include <display/core/ModeLog.h>
 #include <unity.h>
 
-void setUp() {}
-void tearDown() {}
+void setUp() { /* no shared fixture state */ }
+void tearDown() { /* no shared fixture state */ }
 
 static void test_newest_first() {
     ModeLog log;
-    log.add({1, 0, 1, ModeSource::BUTTON});
+    log.add({1, 0, 1, {ModeSource::BUTTON}});
     log.add({2, 1, 2, {ModeSource::WEB, 0x0100A8C0}});
     const auto changes = log.get();
     TEST_ASSERT_EQUAL(2, changes.size());
