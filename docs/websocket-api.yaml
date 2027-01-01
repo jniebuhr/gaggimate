@@ -27,6 +27,7 @@ channels:
         oneOf:
           - $ref: '#/components/messages/StatusEvent'
           - $ref: '#/components/messages/IdentityResponse'
+          - $ref: '#/components/messages/ModeLogResponse'
           - $ref: '#/components/messages/OtaSettingsResponse'
           - $ref: '#/components/messages/OtaProgressEvent'
           - $ref: '#/components/messages/AutotuneResultEvent'
@@ -56,6 +57,7 @@ channels:
       message:
         oneOf:
           - $ref: '#/components/messages/IdentityRequest'
+          - $ref: '#/components/messages/ModeLogRequest'
           - $ref: '#/components/messages/OtaSettingsRequest'
           - $ref: '#/components/messages/OtaStartRequest'
           - $ref: '#/components/messages/AutotuneStartRequest'
@@ -254,6 +256,49 @@ components:
         oneOf:
           - required: [deviceId]
           - required: [error]
+    ModeLogRequest:
+      summary: Read the last 32 mode changes since the display started.
+      payload:
+        type: object
+        properties:
+          tp:
+            type: string
+            enum: ['req:mode-log']
+          rid:
+            type: string
+        required: [tp]
+    ModeLogResponse:
+      summary: Sent only to the requesting client, echoing rid if supplied.
+      payload:
+        type: object
+        properties:
+          tp:
+            type: string
+            enum: ['res:mode-log']
+          rid:
+            type: string
+          changes:
+            type: array
+            description: Newest first.
+            items:
+              type: object
+              properties:
+                time:
+                  type: integer
+                  description: Unix time in seconds, or seconds since the display started while its clock is not set.
+                from:
+                  type: integer
+                  description: 0 standby, 1 brew, 2 steam, 3 hot water, 4 grind.
+                to:
+                  type: integer
+                source:
+                  type: string
+                  enum: [system, touch, button, web, schedule, idle, homekit, grinder]
+                ip:
+                  type: string
+                  description: Address of the client, only for source web.
+              required: [time, from, to, source]
+        required: [tp, changes]
     OtaSettingsResponse:
       payload:
         $ref: '#/components/schemas/OtaSettingsPayload'

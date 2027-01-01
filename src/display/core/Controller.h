@@ -3,6 +3,7 @@
 
 #include "DeviceIdentity.h"
 #include "GaggiMateClient.h"
+#include "ModeLog.h"
 #include "PluginManager.h"
 #include "Settings.h"
 #include "SystemInfo.h"
@@ -47,7 +48,8 @@ class Controller {
     void loopLogic();
     void loopControl();
 
-    void setMode(int newMode);
+    void setMode(int newMode, ModeOrigin origin = {});
+    const ModeLog &getModeLog() const { return modeLog; }
     void setTargetTemp(float temperature);
     void setPressureScale();
     void setScaleFactors();
@@ -90,7 +92,7 @@ class Controller {
 
     bool isTaskHealthy() const { return is_task_healthy(eTaskGetState(logicTaskHandle)); }
 
-    void autotune(int testTime, int samples, int heaterWattage);
+    void autotune(int testTime, int samples, int heaterWattage, ModeOrigin origin = {});
     void startProcess(Process *process);
     // Dereferencing the returned pointers requires holding getProcessLock() — the
     // logic task and control entry points delete them at any time (GM-147).
@@ -138,8 +140,8 @@ class Controller {
     void clear();
     void activateGrind();
     void deactivateGrind();
-    void activateStandby();
-    void deactivateStandby();
+    void activateStandby(ModeOrigin origin = {});
+    void deactivateStandby(ModeOrigin origin = {});
     void onOTAUpdate();
     void onScreenReady();
     void onTargetToggle();
@@ -267,6 +269,7 @@ class Controller {
     PluginManager *pluginManager{};
     ProfileManager *profileManager{};
     WarningManager warnings;
+    ModeLog modeLog;
 
     int mode = MODE_BREW;
     float currentTemp = 0.0f;

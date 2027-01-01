@@ -275,7 +275,7 @@ void WebSocketHandler::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocke
                         auto mode = doc["mode"].as<uint8_t>();
                         controller->deactivate();
                         controller->clear();
-                        controller->setMode(mode);
+                        controller->setMode(mode, getOrigin(cid));
                     }
                 } else if (msgType == "req:change-brew-target") {
                     if (doc["target"].is<uint8_t>()) {
@@ -323,7 +323,7 @@ void WebSocketHandler::handleAutotuneStart(uint32_t clientId, JsonDocument &requ
     // UI builds omit the field. WebUI form default is 680 W (Gaggia Classic
     // Pro 2019 / E24, 230 V boiler).
     int heaterWattage = request["wattage"] | 0;
-    controller->autotune(testTime, samples, heaterWattage);
+    controller->autotune(testTime, samples, heaterWattage, getOrigin(clientId));
 }
 
 void WebSocketHandler::handleProfileRequest(uint32_t clientId, JsonDocument &request) {
@@ -577,6 +577,11 @@ void WebSocketHandler::publishTelemetry() {
 }
 
 void WebSocketHandler::sendJson(uint32_t clientId, JsonDocument &doc) { ws.text(clientId, toWsBuffer(doc)); }
+
+ModeOrigin WebSocketHandler::getOrigin(uint32_t clientId) {
+    const AsyncWebSocketClient *client = ws.client(clientId);
+    return {ModeSource::WEB, client ? static_cast<uint32_t>(client->remoteIP()) : 0};
+}
 
 void WebSocketHandler::broadcastJson(JsonDocument &doc) {
     if (ws.getClients().empty()) {

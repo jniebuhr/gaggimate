@@ -3,6 +3,7 @@
 
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
+#include <display/core/ModeLog.h>
 #include <display/util/PsramAllocator.h>
 #include <functional>
 #include <map>
@@ -33,6 +34,7 @@ class WebSocketHandler {
     bool hasClients() { return !ws.getClients().empty(); }
     void broadcastJson(JsonDocument &doc);
     void sendJson(uint32_t clientId, JsonDocument &doc);
+    ModeOrigin getOrigin(uint32_t clientId);
 
     // Plugin hook: handles a request `tp` the built-in dispatch does not know; runs on the AsyncTCP task.
     void registerRequestHandler(const String &type, ClientRequestHandler handler) {

@@ -1,6 +1,7 @@
 #ifndef CLEANINGSCHEDULEPLUGIN_H
 #define CLEANINGSCHEDULEPLUGIN_H
 
+#include <display/core/ModeLog.h>
 #include <display/core/Plugin.h>
 
 class Controller;
@@ -19,7 +20,7 @@ class CleaningSchedulePlugin : public Plugin {
 
   private:
     void registerWsHandlers(WebSocketHandler *ws);
-    bool startCleaning(const char *profileId);
+    bool startCleaning(const char *profileId, ModeOrigin origin);
     void completeBackflush();
     void completeDescaling();
     void onBrewStart();

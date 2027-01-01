@@ -311,7 +311,7 @@ void MahlkonigPlugin::startRequestedBrew() {
     }
     ESP_LOGI(TAG, "Grinder starts a brew");
     if (controller->getMode() != MODE_BREW)
-        controller->setMode(MODE_BREW);
+        controller->setMode(MODE_BREW, {ModeSource::GRINDER});
     controller->activate();
 }
 
